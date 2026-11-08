@@ -65,6 +65,11 @@ switch ($Command) {
         dotnet run --project $proj.FullName
     }
     'check' {
+        $proj = Get-ChildItem -Path "$root/src" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($proj) {
+            $appName = [System.IO.Path]::GetFileNameWithoutExtension($proj.Name)
+            Get-Process -Name $appName -ErrorAction SilentlyContinue | Stop-Process -Force
+        }
         & "$root/.agents/skills/ui-dod-audit/scripts/audit-dod.ps1" -TargetRoot $root
     }
     default {
