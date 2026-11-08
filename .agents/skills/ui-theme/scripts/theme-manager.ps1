@@ -114,7 +114,7 @@ switch ($Action) {
             $firstLine = (Get-Content $targetTokens.FullName -TotalCount 4)[2]
             Write-Host "Active theme: $firstLine" -ForegroundColor Cyan
         } else {
-            Write-Host "Default template theme: neo-dark" -ForegroundColor Cyan
+            Write-Host "Default template theme: deep-space" -ForegroundColor Cyan
         }
     }
 }

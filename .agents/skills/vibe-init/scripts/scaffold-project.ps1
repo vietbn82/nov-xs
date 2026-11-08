@@ -6,7 +6,7 @@ param(
     [string]$FirstSlice = 'Workspace',
     [string]$Mission = 'Deliver focused user outcomes with zero architectural bloat.',
     [string]$TargetRoot = '',
-    [string]$Theme = 'neo-dark',
+    [string]$Theme = 'deep-space',
     [switch]$InitGit
 )
 $ErrorActionPreference = 'Stop'
@@ -151,6 +151,19 @@ foreach ($webComp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-t
     }
 }
 
+# 5b. Copy Theme Studio Gallery and 22+ Themes
+$dstGallery = Join-Path $appDir 'wwwroot/theme-gallery.html'
+if (-not (Test-Path -LiteralPath $dstGallery -PathType Leaf)) {
+    $galleryTpl = Join-Path $repoRoot '.specify/templates/web/theme-gallery.html'
+    if (Test-Path -LiteralPath $galleryTpl) { [System.IO.File]::Copy($galleryTpl, $dstGallery, $true) }
+}
+$dstThemesDir = Join-Path $appDir 'wwwroot/themes'
+New-Item -ItemType Directory -Path $dstThemesDir -Force | Out-Null
+$srcThemesDir = Join-Path $repoRoot '.specify/themes'
+if (Test-Path -LiteralPath $srcThemesDir) {
+    Copy-Item "$srcThemesDir/*.css" $dstThemesDir -Force
+}
+
 # 6. Create thin App Shell index.html (idempotent: preserve existing index.html if present)
 $indexPath = Join-Path $appDir 'wwwroot/index.html'
 if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
@@ -181,16 +194,8 @@ if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
   <app-drawer drawer-id="app-inspector-drawer" title="System & AI Inspector">
     <p class="card__subtitle">Press Ctrl+K for Command Palette, Ctrl+J for AI Assistant, or inspect live UI geometry below.</p>
   </app-drawer>
-  <button type="button" class="btn btn--ai ai-fab" data-open-ai aria-label="Open AI Assistant">
-    <span>✨ AI Assistant</span>
-  </button>
   <app-cmd-palette></app-cmd-palette>
   <app-toast></app-toast>
-  <script type="module">
-    document.querySelector('[data-open-ai]')?.addEventListener('click', (e) => {
-      window.TopLayer?.openModal('app-ai-drawer', e.currentTarget);
-    });
-  </script>
 </body>
 </html>
 "@

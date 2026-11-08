@@ -73,6 +73,16 @@ if (Test-Path $defaultTheme) {
     Copy-Item -LiteralPath $defaultTheme -Destination $targetTokens.FullName -Force
 }
 
+# 4. Execute Real Headless Chrome Browser Automation Suite across all 22 themes
+$browserTestScript = Join-Path $scriptDir "browser-test-themes.mjs"
+if (Test-Path $browserTestScript) {
+    Write-Host "`n🌐 Launching Real Headless Chrome Browser Suite ($Passes loops across all 22 themes)..." -ForegroundColor Cyan
+    & node $browserTestScript
+    if ($LASTEXITCODE -ne 0) {
+        $allPassed = $false
+    }
+}
+
 Write-Host "`n────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
 if ($allPassed) {
     Write-Host "🎉 ALL $totalChecks CHECKS PASSED ACROSS $Passes PASSES!" -ForegroundColor Green

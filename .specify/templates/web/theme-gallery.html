@@ -28,6 +28,7 @@
     .preview-canvas { border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-6); background-color: var(--color-bg-root); box-shadow: var(--shadow-float); }
   </style>
   <script type="module" src="/js/top-layer.js"></script>
+  <script type="module" src="/js/ui-health-probe.js"></script>
   <script type="module" src="/components/app-header.js"></script>
   <script type="module" src="/components/app-dialog.js"></script>
   <script type="module" src="/components/app-drawer.js"></script>
@@ -144,8 +145,9 @@
       { id: 'solar-clean', name: 'Solar Clean', archetype: 'Solar Amber / Radiant Day', primary: 'oklch(0.74 0.18 70)', bg: 'oklch(0.98 0.005 85)' },
       { id: 'dracula-vamp', name: 'Dracula Modern', archetype: 'Dracula Purple / Toxic Green', primary: 'oklch(0.72 0.18 310)', bg: 'oklch(0.16 0.025 280)' }
     ];
+    window.THEMES = THEMES;
 
-    let currentTheme = 'neo-dark';
+    let currentTheme = 'deep-space';
     const picker = document.getElementById('theme-picker');
     const styleEl = document.getElementById('theme-tokens');
     const activeLabel = document.getElementById('active-theme-name');
@@ -159,14 +161,18 @@
       });
 
       try {
-        const res = await fetch(`/themes/${themeId}.css`);
+        let res = await fetch(`/themes/${themeId}.css`);
+        if (!res.ok) {
+          res = await fetch(`themes/${themeId}.css`);
+        }
         if (res.ok) {
           styleEl.textContent = await res.text();
         }
       } catch (err) {
-        console.warn('Could not load theme directly, using token fallback');
+        console.warn('Could not load theme directly:', err);
       }
     }
+    window.applyTheme = applyTheme;
 
     THEMES.forEach(t => {
       const card = document.createElement('div');
@@ -192,7 +198,7 @@
       window.AppToast?.show({ title: `Copied command: ${cmd}`, variant: 'success' });
     });
 
-    applyTheme('neo-dark');
+    applyTheme('deep-space');
   </script>
 </body>
 </html>

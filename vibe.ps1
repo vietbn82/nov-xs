@@ -46,10 +46,10 @@ switch ($Command) {
 
         if ($Theme -in @('pick', 'preview')) {
             & "$root/.agents/skills/ui-theme/scripts/theme-manager.ps1" preview
-            $chosen = Read-Host "Enter Theme ID from gallery (or press Enter for neo-dark)"
-            $Theme = if ($chosen) { $chosen.Trim() } else { 'neo-dark' }
+            $chosen = Read-Host "Enter Theme ID from gallery (or press Enter for deep-space)"
+            $Theme = if ($chosen) { $chosen.Trim() } else { 'deep-space' }
         } elseif (-not $Theme) {
-            $Theme = 'neo-dark'
+            $Theme = 'deep-space'
         }
 
         & "$root/.agents/skills/vibe-init/scripts/scaffold-project.ps1" `

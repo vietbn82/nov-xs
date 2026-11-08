@@ -45,6 +45,9 @@ export const UiHealthProbe = {
       for (let j = i + 1; j < rects.length; j++) {
         const other = rects[j];
         if (el.contains(other.el) || other.el.contains(el)) continue;
+        const dialogA = el.closest('dialog[open]');
+        const dialogB = other.el.closest('dialog[open]');
+        if (dialogA !== dialogB) continue;
 
         const overlapX = Math.max(0, Math.min(rect.right, other.rect.right) - Math.max(rect.left, other.rect.left));
         const overlapY = Math.max(0, Math.min(rect.bottom, other.rect.bottom) - Math.max(rect.top, other.rect.top));
