@@ -6,6 +6,7 @@ param(
     [string]$FirstSlice = 'Workspace',
     [string]$Mission = 'Deliver focused user outcomes with zero architectural bloat.',
     [string]$TargetRoot = '',
+    [string]$Theme = 'neo-dark',
     [switch]$InitGit
 )
 $ErrorActionPreference = 'Stop'
@@ -128,9 +129,12 @@ foreach ($tpl in @('SqliteDatabase.cs.template', 'ResilientAiPipeline.cs.templat
     }
 }
 
-# 5. Copy Studio-Grade Web Tokens, Top-Layer, Health Probe & Open-Code Component Kit
+# 5. Copy Studio-Grade Web Tokens (chosen theme), Top-Layer, Health Probe & Open-Code Component Kit
+$themePath = Join-Path $repoRoot ".specify/themes/$Theme.css"
+$tokenSrc = if (Test-Path -LiteralPath $themePath) { ".specify/themes/$Theme.css" } else { '.specify/templates/tokens-template.css' }
+
 foreach ($pair in @(
-    @{ Src = '.specify/templates/tokens-template.css'; Dst = (Join-Path $cssDir 'tokens.css') },
+    @{ Src = $tokenSrc; Dst = (Join-Path $cssDir 'tokens.css') },
     @{ Src = '.specify/templates/web/styles-template.css'; Dst = (Join-Path $cssDir 'styles.css') },
     @{ Src = '.specify/templates/web/top-layer.js'; Dst = (Join-Path $jsDir 'top-layer.js') },
     @{ Src = '.specify/templates/web/ui-health-probe.js'; Dst = (Join-Path $jsDir 'ui-health-probe.js') }

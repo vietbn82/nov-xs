@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nov-XS Theme Studio — 22 Studio-Grade Themes</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <style id="theme-tokens"></style>
+  <style>
+    .studio-shell { max-width: 1400px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-6); }
+    .studio-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
+    .theme-card {
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      background-color: var(--color-bg-surface);
+      border: 1px solid var(--color-border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      transition: transform 120ms var(--ease-out), border-color 150ms var(--ease-out);
+    }
+    .theme-card:hover { transform: translateY(-2px); border-color: var(--color-primary); }
+    .theme-card.is-active { border-color: var(--color-primary); outline: 2px solid var(--color-primary); }
+    .swatch-row { display: flex; gap: var(--space-1); }
+    .swatch { width: 20px; height: 20px; border-radius: var(--radius-pill); border: 1px solid var(--color-border-strong); }
+    .preview-canvas { border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-6); background-color: var(--color-bg-root); box-shadow: var(--shadow-float); }
+  </style>
+  <script type="module" src="/js/top-layer.js"></script>
+  <script type="module" src="/components/app-header.js"></script>
+  <script type="module" src="/components/app-dialog.js"></script>
+  <script type="module" src="/components/app-drawer.js"></script>
+  <script type="module" src="/components/app-toast.js"></script>
+  <script type="module" src="/components/app-cmd-palette.js"></script>
+  <script type="module" src="/components/app-ai-assistant.js"></script>
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <div class="l-stack" style="gap: var(--space-1);">
+        <div class="l-cluster" style="gap: var(--space-2);">
+          <span style="font-size: var(--font-xl); font-weight: 800; color: var(--color-primary);">◆</span>
+          <h1 style="margin: 0; font-size: var(--font-xl); font-weight: 700;">Nov-XS Theme Studio</h1>
+          <span class="badge" id="theme-count-badge">22 Themes</span>
+        </div>
+        <p style="margin: 0; font-size: var(--font-sm); color: var(--color-text-muted);">
+          Explore 22 studio-grade OKLCH design archetypes. Click any theme to transform the live component playground instantly.
+        </p>
+      </div>
+      <div class="l-cluster" style="gap: var(--space-3);">
+        <button type="button" class="btn" id="copy-cmd-btn" aria-label="Copy CLI Command">
+          <span>Copy Apply Command</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="l-stack" style="gap: var(--space-3);">
+      <div class="l-split">
+        <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">Select Theme Archetype</h2>
+        <span id="active-theme-name" class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Active: Neo Dark</span>
+      </div>
+      <div class="theme-grid" id="theme-picker"></div>
+    </div>
+
+    <div class="l-stack" style="gap: var(--space-3);">
+      <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">Live Interactive Component Playground</h2>
+      <div class="preview-canvas l-stack" style="gap: var(--space-6);">
+        <app-header brand="StudioPreview" active="home"></app-header>
+        <div class="l-grid" style="--grid-min: 340px; gap: var(--space-6);">
+          <section class="card l-stack" style="gap: var(--space-4);">
+            <div class="card__header">
+              <div class="l-cluster">
+                <h3 class="card__title">3D Print Models Dashboard</h3>
+                <span class="badge">12 Active</span>
+              </div>
+              <span class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">100% OKLCH</span>
+            </div>
+            <p class="card__subtitle">Testing token responsiveness, fluid typography, and interactive controls.</p>
+            <form class="l-stack" style="gap: var(--space-3); padding: var(--space-4); background-color: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: var(--radius-sm);" onsubmit="event.preventDefault();">
+              <div class="l-grid" style="--grid-min: 160px; gap: var(--space-2);">
+                <input class="input-field" type="text" value="3DBenchy Speedboat" aria-label="Model Name" />
+                <select class="input-field" aria-label="Filament Type">
+                  <option selected>PLA Silk Emerald</option>
+                  <option>PETG Carbon Fiber</option>
+                  <option>TPU 95A Flexible</option>
+                </select>
+              </div>
+              <div class="l-split">
+                <span style="font-size: var(--font-xs); color: var(--color-text-muted);">Estimated print: 1h 45m</span>
+                <div class="l-cluster">
+                  <button type="button" class="btn btn--ghost">Reset</button>
+                  <button type="submit" class="btn">Queue Job</button>
+                </div>
+              </div>
+            </form>
+            <ul class="item-list">
+              <li class="item-row">
+                <span>Voron 2.4 Cable Chain Mount</span>
+                <span class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Printing (68%)</span>
+              </li>
+              <li class="item-row">
+                <span>Ender 3 V3 Nozzle Fan Duct</span>
+                <span class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">Completed</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="card l-stack" style="gap: var(--space-4);">
+            <div class="card__header">
+              <h3 class="card__title">Interactive AI Assistant</h3>
+              <span class="badge" style="background-color: var(--color-ai-soft); color: var(--color-ai);">✨ SSE Stream</span>
+            </div>
+            <app-ai-assistant></app-ai-assistant>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <app-toast></app-toast>
+
+  <script type="module">
+    const THEMES = [
+      { id: 'neo-dark', name: 'Neo Dark', archetype: 'Obsidian / Electric Indigo', primary: 'oklch(0.72 0.19 250)', bg: 'oklch(0.12 0.014 260)' },
+      { id: 'deep-space', name: 'Deep Space', archetype: 'Cosmic Cyan / Star Violet', primary: 'oklch(0.75 0.18 200)', bg: 'oklch(0.08 0.015 270)' },
+      { id: 'universal-light', name: 'Universal Light', archetype: 'Apple / Stripe Clean Light', primary: 'oklch(0.55 0.20 250)', bg: 'oklch(0.97 0.004 260)' },
+      { id: 'universal-dark', name: 'Universal Dark', archetype: 'Vercel / GitHub Slate', primary: 'oklch(0.72 0.16 230)', bg: 'oklch(0.14 0.008 260)' },
+      { id: 'fantasy-arcane', name: 'Fantasy Arcane', archetype: 'Arcane Gold / Crimson', primary: 'oklch(0.78 0.17 75)', bg: 'oklch(0.11 0.020 45)' },
+      { id: 'forest-emerald', name: 'Forest Emerald', archetype: 'Lush Emerald / Earth Wood', primary: 'oklch(0.76 0.19 155)', bg: 'oklch(0.12 0.025 145)' },
+      { id: 'cyber-neon', name: 'Cyber Neon', archetype: 'Neon Magenta / Electric Teal', primary: 'oklch(0.70 0.25 330)', bg: 'oklch(0.09 0.020 320)' },
+      { id: 'nordic-frost', name: 'Nordic Frost', archetype: 'Scandinavian Arctic Blue', primary: 'oklch(0.58 0.16 225)', bg: 'oklch(0.96 0.008 220)' },
+      { id: 'sunset-amber', name: 'Sunset Amber', archetype: 'Terracotta / Warm Amber', primary: 'oklch(0.74 0.18 55)', bg: 'oklch(0.12 0.020 50)' },
+      { id: 'editorial-swiss', name: 'Editorial Swiss', archetype: 'Bauhaus Signal Red / Mono', primary: 'oklch(0.62 0.24 25)', bg: 'oklch(0.10 0 0)' },
+      { id: 'fintech-sapphire', name: 'Fintech Sapphire', archetype: 'Mercury Sapphire / Navy', primary: 'oklch(0.66 0.20 245)', bg: 'oklch(0.11 0.025 250)' },
+      { id: 'retro-terminal', name: 'Retro Terminal', archetype: '1980s CRT Green Matrix', primary: 'oklch(0.80 0.22 145)', bg: 'oklch(0.08 0.015 140)' },
+      { id: 'aurora-borealis', name: 'Aurora Borealis', archetype: 'Emerald / Purple Aurora', primary: 'oklch(0.78 0.18 165)', bg: 'oklch(0.10 0.020 210)' },
+      { id: 'pastel-modern', name: 'Pastel Modern', archetype: 'Soft Lavender / Notion Clay', primary: 'oklch(0.65 0.16 300)', bg: 'oklch(0.96 0.010 80)' },
+      { id: 'tokyo-night', name: 'Tokyo Night', archetype: 'Akihabara Pink / Cyber Blue', primary: 'oklch(0.72 0.22 340)', bg: 'oklch(0.10 0.030 275)' },
+      { id: 'luxury-monochrome', name: 'Luxury Monochrome', archetype: 'Liquid Platinum / Black', primary: 'oklch(0.88 0.01 260)', bg: 'oklch(0.08 0 0)' },
+      { id: 'coffee-roast', name: 'Coffee Roast', archetype: 'Espresso / Warm Caramel', primary: 'oklch(0.74 0.15 65)', bg: 'oklch(0.12 0.025 45)' },
+      { id: 'crimson-forge', name: 'Crimson Forge', archetype: 'Molten Lava / Forge Basalt', primary: 'oklch(0.68 0.22 35)', bg: 'oklch(0.11 0.015 20)' },
+      { id: 'ocean-abyss', name: 'Ocean Abyss', archetype: 'Deep Trench / Aqua Marine', primary: 'oklch(0.76 0.16 195)', bg: 'oklch(0.09 0.025 230)' },
+      { id: 'vapor-synth', name: 'Vapor Synth', archetype: 'Outrun Fuchsia / Grid Cyan', primary: 'oklch(0.74 0.22 335)', bg: 'oklch(0.11 0.035 300)' },
+      { id: 'solar-clean', name: 'Solar Clean', archetype: 'Solar Amber / Radiant Day', primary: 'oklch(0.74 0.18 70)', bg: 'oklch(0.98 0.005 85)' },
+      { id: 'dracula-vamp', name: 'Dracula Modern', archetype: 'Dracula Purple / Toxic Green', primary: 'oklch(0.72 0.18 310)', bg: 'oklch(0.16 0.025 280)' }
+    ];
+
+    let currentTheme = 'neo-dark';
+    const picker = document.getElementById('theme-picker');
+    const styleEl = document.getElementById('theme-tokens');
+    const activeLabel = document.getElementById('active-theme-name');
+    const copyBtn = document.getElementById('copy-cmd-btn');
+
+    async function applyTheme(themeId) {
+      currentTheme = themeId;
+      activeLabel.textContent = `Active: ${THEMES.find(t => t.id === themeId)?.name || themeId}`;
+      document.querySelectorAll('.theme-card').forEach(c => {
+        c.classList.toggle('is-active', c.getAttribute('data-theme') === themeId);
+      });
+
+      try {
+        const res = await fetch(`/themes/${themeId}.css`);
+        if (res.ok) {
+          styleEl.textContent = await res.text();
+        }
+      } catch (err) {
+        console.warn('Could not load theme directly, using token fallback');
+      }
+    }
+
+    THEMES.forEach(t => {
+      const card = document.createElement('div');
+      card.className = `theme-card ${t.id === currentTheme ? 'is-active' : ''}`;
+      card.setAttribute('data-theme', t.id);
+      card.innerHTML = `
+        <div class="l-split">
+          <strong style="font-size: var(--font-sm);">${t.name}</strong>
+          <div class="swatch-row">
+            <span class="swatch" style="background: ${t.bg};" title="Background"></span>
+            <span class="swatch" style="background: ${t.primary};" title="Primary Accent"></span>
+          </div>
+        </div>
+        <span style="font-size: var(--font-xs); color: var(--color-text-muted);">${t.archetype}</span>
+      `;
+      card.addEventListener('click', () => applyTheme(t.id));
+      picker.appendChild(card);
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      const cmd = `./vibe.ps1 theme apply ${currentTheme}`;
+      await navigator.clipboard?.writeText(cmd);
+      window.AppToast?.show({ title: `Copied command: ${cmd}`, variant: 'success' });
+    });
+
+    applyTheme('neo-dark');
+  </script>
+</body>
+</html>

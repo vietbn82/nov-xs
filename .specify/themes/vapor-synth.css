@@ -1,0 +1,113 @@
+@layer tokens, base, components, utilities;
+
+/* Nov-XS Theme: Vapor Synth (vapor-synth) */
+@layer tokens {
+  :root {
+    /* 1. Fluid Typography Scale & Monospace */
+    --font-sans:  Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+    --font-mono: JetBrains Mono, ui-monospace, Cascadia Code, Fira Code, monospace;
+
+    --font-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+    --font-sm: clamp(0.84375rem, 0.8rem + 0.2vw, 0.90625rem);
+    --font-base: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0rem);
+    --font-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
+    --font-xl: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+    --font-2xl: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+
+    /* 2. Spatial Rhythm, Geometry & Hit Targets */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1.0rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2.0rem;
+
+    --header-height: 3.75rem;
+    --drawer-width: 420px;
+    --max-content-width: 1200px;
+    --touch-target-min: 44px;
+
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1.0rem;
+    --radius-pill: 9999px;
+
+    /* 3. Studio-Grade OKLCH Surface & Contrast Palette (WCAG 2.2 AA >= 4.5:1) */
+    --color-bg-root: oklch(0.11 0.035 300);
+    --color-bg-surface: oklch(0.15 0.040 300);
+    --color-bg-elevated: oklch(0.19 0.045 300);
+    --color-bg-glass: oklch(0.14 0.040 300 / 0.85);
+
+    --color-text-main: oklch(0.98 0.010 300);
+    --color-text-muted: oklch(0.76 0.025 300);
+
+    --color-border: oklch(0.98 0.01 300 / 0.10);
+    --color-border-strong: oklch(0.98 0.01 300 / 0.20);
+
+    --color-primary: oklch(0.74 0.22 335);
+    --color-primary-soft: oklch(0.74 0.22 335 / 0.18);
+    --color-accent: oklch(0.78 0.18 200);
+    --color-accent-soft: oklch(0.78 0.18 200 / 0.16);
+    --color-ai: oklch(0.82 0.18 80);
+    --color-ai-soft: oklch(0.82 0.18 80 / 0.16);
+    --color-warning: oklch(0.82 0.15 80);
+    --color-danger: oklch(0.66 0.20 25);
+    --color-danger-soft: oklch(0.66 0.20 25 / 0.14);
+
+    /* 4. Elevation, Specular Highlights & Motion Physics */
+    --shadow-card: 0 1px 0 0 oklch(1 0 0 / 0.08) inset, 0 12px 32px -8px oklch(0 0 0 / 0.55);
+    --shadow-float: 0 1px 0 0 oklch(1 0 0 / 0.12) inset, 0 24px 48px -12px oklch(0 0 0 / 0.70);
+    --shadow-glow: 0 0 24px -4px var(--color-primary-soft);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* 5. Z-Index Hierarchy */
+    --z-sticky: 30;
+    --z-drawer: 40;
+    --z-popover: 50;
+  }
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-bg-root);
+    background-image: radial-gradient(ellipse 75% 45% at 50% -15%, var(--color-primary-soft), transparent 70%), radial-gradient(ellipse 55% 35% at 80% 15%, var(--color-accent-soft), transparent 60%);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: var(--font-base);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, [role="button"], input, select, textarea {
+    font: inherit;
+    min-height: var(--touch-target-min);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  dialog {
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-main);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-float);
+    padding: var(--space-6);
+    max-width: min(92vw, 560px);
+    width: 100%;
+  }
+
+  dialog::backdrop {
+    background: oklch(0.06 0.01 265 / 0.72);
+    backdrop-filter: blur(6px);
+  }
+}
