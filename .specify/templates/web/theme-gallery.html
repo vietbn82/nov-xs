@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nov-XS Design Studio — Layout Archetypes & 22 Themes</title>
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style id="nov-xs-core-styles"></style>
   <style id="theme-tokens"></style>
   <style id="layout-styles"></style>
   <style>
@@ -50,14 +51,14 @@
     .swatch { width: 16px; height: 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-border-strong); }
     .preview-canvas { border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-6); background-color: var(--color-bg-root); box-shadow: var(--shadow-float); min-width: 0; overflow-wrap: anywhere; }
   </style>
-  <script type="module" src="/js/top-layer.js"></script>
-  <script type="module" src="/js/ui-health-probe.js"></script>
-  <script type="module" src="/components/app-header.js"></script>
-  <script type="module" src="/components/app-dialog.js"></script>
-  <script type="module" src="/components/app-drawer.js"></script>
-  <script type="module" src="/components/app-toast.js"></script>
-  <script type="module" src="/components/app-cmd-palette.js"></script>
-  <script type="module" src="/components/app-ai-assistant.js"></script>
+  <script type="module" src="./js/top-layer.js"></script>
+  <script type="module" src="./js/ui-health-probe.js"></script>
+  <script type="module" src="./components/app-header.js"></script>
+  <script type="module" src="./components/app-dialog.js"></script>
+  <script type="module" src="./components/app-drawer.js"></script>
+  <script type="module" src="./components/app-toast.js"></script>
+  <script type="module" src="./components/app-cmd-palette.js"></script>
+  <script type="module" src="./components/app-ai-assistant.js"></script>
 </head>
 <body>
   <div class="studio-shell">
@@ -167,9 +168,13 @@
       document.querySelectorAll('.theme-card').forEach(c => {
         c.classList.toggle('is-active', c.getAttribute('data-theme') === themeId);
       });
+      if (window.THEMES_CSS && window.THEMES_CSS[themeId]) {
+        themeStyleEl.textContent = window.THEMES_CSS[themeId];
+        return;
+      }
       try {
-        let res = await fetch(`/themes/${themeId}.css`);
-        if (!res.ok) res = await fetch(`themes/${themeId}.css`);
+        let res = await fetch(`themes/${themeId}.css`);
+        if (!res.ok) res = await fetch(`/themes/${themeId}.css`);
         if (res.ok) themeStyleEl.textContent = await res.text();
       } catch (err) {
         console.warn('Could not load theme stylesheet directly:', err);
@@ -185,12 +190,16 @@
         p.classList.toggle('is-active', p.getAttribute('data-layout') === layoutId);
       });
 
-      try {
-        let res = await fetch(`/layouts/layout-${layoutId}.css`);
-        if (!res.ok) res = await fetch(`layouts/layout-${layoutId}.css`);
-        if (res.ok) layoutStyleEl.textContent = await res.text();
-      } catch (err) {
-        console.warn('Could not load layout stylesheet directly:', err);
+      if (window.LAYOUTS_CSS && window.LAYOUTS_CSS[layoutId]) {
+        layoutStyleEl.textContent = window.LAYOUTS_CSS[layoutId];
+      } else {
+        try {
+          let res = await fetch(`layouts/layout-${layoutId}.css`);
+          if (!res.ok) res = await fetch(`/layouts/layout-${layoutId}.css`);
+          if (res.ok) layoutStyleEl.textContent = await res.text();
+        } catch (err) {
+          console.warn('Could not load layout stylesheet directly:', err);
+        }
       }
 
       renderLayoutMarkup(layoutId, layoutObj);

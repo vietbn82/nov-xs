@@ -47,7 +47,7 @@ switch ($Action) {
             exit 1
         }
 
-        # Build self-contained standalone preview runner in temporary directory
+        # 1. Prepare directory structure in temp folder
         $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "nov-xs-theme-preview"
         New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
         $cssDir = Join-Path $tempDir "css"
@@ -57,8 +57,10 @@ switch ($Action) {
         $lyDir = Join-Path $tempDir "layouts"
         foreach ($d in @($cssDir, $jsDir, $compDir, $thDir, $lyDir)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 
-        Copy-Item (Join-Path $templateRoot ".specify/templates/web/styles-template.css") (Join-Path $cssDir "styles.css") -Force
-        Copy-Item (Join-Path $templateRoot ".specify/templates/tokens-template.css") (Join-Path $cssDir "tokens.css") -Force
+        $tokensSrc = Join-Path $templateRoot ".specify/templates/tokens-template.css"
+        $stylesSrc = Join-Path $templateRoot ".specify/templates/web/styles-template.css"
+        Copy-Item $stylesSrc (Join-Path $cssDir "styles.css") -Force
+        Copy-Item $tokensSrc (Join-Path $cssDir "tokens.css") -Force
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/top-layer.js") (Join-Path $jsDir "top-layer.js") -Force
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/ui-health-probe.js") (Join-Path $jsDir "ui-health-probe.js") -Force
 
@@ -67,18 +69,89 @@ switch ($Action) {
             if (Test-Path $srcC) { Copy-Item $srcC (Join-Path $compDir $comp) -Force }
         }
 
-        # Copy themes and layouts
+        # Copy individual themes and layouts
         Copy-Item "$themesDir/*.css" $thDir -Force
         $layoutsDir = Join-Path $templateRoot '.specify/layouts'
         if (Test-Path $layoutsDir) { Copy-Item "$layoutsDir/*.css" $lyDir -Force }
 
-        Copy-Item $gallerySrc (Join-Path $tempDir "index.html") -Force
+        # 2. Bundle all CSS dictionaries for 100% unbreakable offline/file:// rendering
+        $themesDict = [System.Collections.Generic.Dictionary[string, string]]::new()
+        foreach ($file in (Get-ChildItem -Path "$themesDir/*.css")) {
+            $thId = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
+            $themesDict[$thId] = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
+        }
+        $themesJson = ($themesDict | ConvertTo-Json -Compress)
+
+        $layoutsDict = [System.Collections.Generic.Dictionary[string, string]]::new()
+        if (Test-Path $layoutsDir) {
+            foreach ($file in (Get-ChildItem -Path "$layoutsDir/*.css")) {
+                $lyId = [System.IO.Path]::GetFileNameWithoutExtension($file.Name).Replace('layout-', '')
+                $layoutsDict[$lyId] = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
+            }
+        }
+        $layoutsJson = ($layoutsDict | ConvertTo-Json -Compress)
+
+        $coreTokens = if (Test-Path $tokensSrc) { [System.IO.File]::ReadAllText($tokensSrc, [System.Text.Encoding]::UTF8) } else { '' }
+        $coreStyles = if (Test-Path $stylesSrc) { [System.IO.File]::ReadAllText($stylesSrc, [System.Text.Encoding]::UTF8) } else { '' }
+
+        # Inject inlined core styles and pre-bundled dictionaries into index.html
+        $galleryHtml = [System.IO.File]::ReadAllText($gallerySrc, [System.Text.Encoding]::UTF8)
+        $inlinedStyles = "<style id=`"nov-xs-core-styles`">`n$coreTokens`n$coreStyles`n</style>"
+        $galleryHtml = $galleryHtml.Replace('<style id="nov-xs-core-styles"></style>', $inlinedStyles)
+
+        $bundleScript = @"
+<script>
+  window.THEMES_CSS = $themesJson;
+  window.LAYOUTS_CSS = $layoutsJson;
+</script>
+"@
+        $galleryHtml = $galleryHtml.Replace('</head>', "$bundleScript`n</head>")
+
         $previewUrl = Join-Path $tempDir "index.html"
-        
+        [System.IO.File]::WriteAllText($previewUrl, $galleryHtml, [System.Text.UTF8Encoding]::new($false))
+
+        # 3. Start lightweight local HTTP server for zero-CORS browser viewing
+        $serverScript = Join-Path $tempDir "server.mjs"
+        $safeDir = $tempDir.Replace('\', '/')
+        $serverCode = @"
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+const server = http.createServer((req, res) => {
+  const p = path.join('$safeDir', req.url.split('?')[0] === '/' ? 'index.html' : req.url.split('?')[0]);
+  if (fs.existsSync(p) && !fs.statSync(p).isDirectory()) {
+    res.writeHead(200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' });
+    fs.createReadStream(p).pipe(res);
+  } else {
+    res.writeHead(404); res.end('Not Found');
+  }
+});
+server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127.0.0.1:5252'));
+"@
+        [System.IO.File]::WriteAllText($serverScript, $serverCode, [System.Text.UTF8Encoding]::new($false))
+
+        # Check if port 5252 is already open; if not, spawn background server
+        $portOpen = $false
+        try {
+            $tcp = [System.Net.Sockets.TcpClient]::new()
+            $connect = $tcp.BeginConnect('127.0.0.1', 5252, $null, $null)
+            $success = $connect.AsyncWaitHandle.WaitOne(300, $false)
+            if ($success -and $tcp.Connected) { $portOpen = $true; $tcp.EndConnect($connect) }
+            $tcp.Close()
+        } catch { $portOpen = $false }
+
+        if (-not $portOpen) {
+            Start-Process -FilePath "node" -ArgumentList $serverScript -WindowStyle Hidden
+            Start-Sleep -Milliseconds 600
+        }
+
+        $httpUrl = "http://127.0.0.1:5252/"
         Write-Host "`n🚀 Launching Nov-XS Design Studio in your browser..." -ForegroundColor Green
-        Write-Host "Preview file: $previewUrl" -ForegroundColor Cyan
-        Start-Process $previewUrl
-        Start-Process $previewUrl
+        Write-Host "Studio URL:   $httpUrl" -ForegroundColor Cyan
+        Write-Host "Offline File: $previewUrl`n" -ForegroundColor DarkGray
+        Start-Process $httpUrl
     }
 
     'apply' {
