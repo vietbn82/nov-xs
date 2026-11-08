@@ -8,9 +8,10 @@ param(
 )
 $ErrorActionPreference = 'SilentlyContinue'
 
-# Drain stdin JSON payload if piped
+# Drain stdin JSON payload if piped (bounded wait: never hang if the runner keeps stdin open)
 if ([Console]::IsInputRedirected) {
-    $null = [Console]::In.ReadToEnd()
+    $readTask = [Console]::In.ReadToEndAsync()
+    $null = $readTask.Wait(2000)
 }
 
 if ($Event -eq 'SessionStart') {

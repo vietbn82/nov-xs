@@ -3,7 +3,8 @@
 
 export const TopLayer = {
   dismissAllPopovers() {
-    document.querySelectorAll('[popover]').forEach((el) => {
+    // Only light-dismiss popover="auto"; popover="manual" (e.g. <app-toast> stack) must survive modal changes.
+    document.querySelectorAll('[popover]:not([popover="manual"])').forEach((el) => {
       try {
         if (el.matches(':popover-open')) {
           el.hidePopover();

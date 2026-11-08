@@ -205,6 +205,9 @@ public static class ${SliceName}Endpoints
         if (Test-Path -LiteralPath $programPath -PathType Leaf) {
             $progRaw = [System.IO.File]::ReadAllText($programPath, [System.Text.Encoding]::UTF8)
             if ($progRaw -notmatch "Map${SliceName}Endpoints") {
+                if ($progRaw -notmatch 'var app = builder\.Build\(\);' -or $progRaw -notmatch 'app\.Run\(\);') {
+                    Write-Warning "Program.cs anchors ('var app = builder.Build();' / 'app.Run();') not found. Register ${SliceName}Service, ISliceStore<${SliceName}Item>, and app.Map${SliceName}Endpoints() manually."
+                }
                 $usingLine = "using $ProjectName.Features.$SliceName;`n"
                 $diBlock = @"
 builder.Services.AddSingleton<ISliceStore<${SliceName}Item>>(sp =>

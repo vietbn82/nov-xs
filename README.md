@@ -9,7 +9,7 @@
 ## 🛡️ How Nov-XS Permanently Prevents UI Breakage & Regression
 
 See [docs/UI_ANTI_BREAKAGE_SYSTEM.md](docs/UI_ANTI_BREAKAGE_SYSTEM.md) for full details:
-1. **Zero Shared DOM/JS State (`<slice-*>` Web Components)**: `index.html` is a thin `<30 line` App Shell. Every vertical slice generates its own isolated `wwwroot/components/slice-<name>.js` using scoped `this.querySelector()`. Fixing Slice B can **never** break Slice A.
+1. **Zero Shared DOM/JS State (`<slice-*>` Web Components)**: `index.html` is a thin (`<= 150 line`) App Shell. Every vertical slice generates its own isolated `wwwroot/components/slice-<name>.js` using scoped `this.querySelector()`. Fixing Slice B can **never** break Slice A.
 2. **Hard Anti-Monolith Ceilings (Enforced by `audit-dod.ps1`)**: Build fails automatically if `index.html > 150 lines` or any `.js`/`.css` file exceeds `300 lines`.
 3. **Studio-Grade Dark Craft Out of the Box**: Pre-configured 4-tier `oklch()` surface hierarchy, `1px` specular borders, radial ambient glow, `@container` responsive cards, `.empty-state`, and zero-jank CSS Grid `0fr/1fr` accordions.
 4. **Live Bounding-Box Collision Probe (`ui-health-probe.js`)**: `window.UiHealthProbe.runAudit()` mathematically verifies zero overlapping buttons/inputs, zero horizontal overflow, and valid touch targets across viewports.
@@ -17,6 +17,8 @@ See [docs/UI_ANTI_BREAKAGE_SYSTEM.md](docs/UI_ANTI_BREAKAGE_SYSTEM.md) for full 
 ---
 
 ## 🚀 How to Use (Zero Friction)
+
+> **Prerequisites**: [.NET 10 SDK](https://dotnet.microsoft.com/download) and [PowerShell 7+](https://aka.ms/powershell) (`pwsh`). No Node.js, Docker, or database server required.
 
 ### Option A: Pure AI Chat (0 Commands to Remember)
 Just open your AI assistant in this folder and type what you want in plain English:

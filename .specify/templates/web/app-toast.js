@@ -15,9 +15,9 @@ class AppToast extends HTMLElement {
   show({ title, variant = 'info', durationMs = 3200 }) {
     if (!this.stackEl) return;
     try {
-      if (!this.stackEl.matches(':popover-open')) {
-        this.stackEl.showPopover();
-      }
+      // Re-insert into the Top-Layer so toasts always render above any <dialog> opened after the stack.
+      if (this.stackEl.matches(':popover-open')) this.stackEl.hidePopover();
+      this.stackEl.showPopover();
     } catch {
       // Fallback if popover API is unsupported in test runner
     }
