@@ -31,8 +31,8 @@ If you prefer running commands yourself, use [`vibe.ps1`](vibe.ps1):
 
 | What you want | Command |
 | :--- | :--- |
-| **Start app in this folder** | `./vibe.ps1 new MyApp` |
-| **Start app in a new `../MyApp` folder + fresh Git** | `./vibe.ps1 new MyApp -Out` |
+| **Start app in new `../MyApp` folder + fresh Git (default)** | `./vibe.ps1 new MyApp` |
+| **Start app right here in current folder** | `./vibe.ps1 new MyApp -Here` |
 | **Add a new feature slice** | `./vibe.ps1 slice Bookmarks` |
 | **Run the web app** | `./vibe.ps1 run` |
 | **Run tests + UI health check** | `./vibe.ps1 check` |

@@ -1,6 +1,7 @@
 #!/usr/bin/env pwsh
 # Nov-XS 1-Word CLI:
-#   ./vibe.ps1 new <AppName> [FirstSlice]   -> Scaffold app in current folder (or ../<AppName> with -Out)
+#   ./vibe.ps1 new <AppName> [FirstSlice]   -> Scaffold app in sibling folder ../<AppName> with fresh Git repo (default)
+#   ./vibe.ps1 new <AppName> -Here          -> Scaffold app right here in current folder
 #   ./vibe.ps1 slice <SliceName>            -> Add a new vertical slice + isolated UI component
 #   ./vibe.ps1 run                          -> Run the .NET 10 app
 #   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit
@@ -15,7 +16,7 @@ param(
     [Parameter(Position = 2)]
     [string]$SliceOrDesc = '',
 
-    [switch]$Out
+    [switch]$Here
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -34,15 +35,23 @@ function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
 switch ($Command) {
     'new' {
         if (-not $Name) { $Name = Read-Host "App Name (e.g. PulseNotes)" }
+        $folderName = ($Name -split '[\\/]')[-1].Trim()
         $cleanName = ConvertTo-PascalIdentifier $Name 'VibeApp'
         $firstSlice = ConvertTo-PascalIdentifier $(if ($SliceOrDesc) { $SliceOrDesc } else { 'Items' }) 'Items'
-        $target = if ($Out) { Join-Path (Split-Path $root -Parent) $cleanName } else { $root }
+        $target = if ($Here) { $root } elseif ((Split-Path $root -Leaf) -ieq $folderName -or (Split-Path $root -Leaf) -ieq $cleanName) { $root } else { Join-Path (Split-Path $root -Parent) $folderName }
+        $initGit = ($target -ne $root)
         & "$root/.agents/skills/vibe-init/scripts/scaffold-project.ps1" `
             -ProjectName $cleanName `
             -FirstSlice $firstSlice `
             -Mission "$cleanName application" `
             -TargetRoot $target `
-            -InitGit:$Out
+            -InitGit:$initGit
+        if ($target -ne $root) {
+            Write-Host "`n🚀 Success! Created new project at: $target" -ForegroundColor Green
+            Write-Host "To start working in your new project:" -ForegroundColor Cyan
+            Write-Host "  cd `"$target`"" -ForegroundColor White
+            Write-Host "  ./vibe.ps1 run`n" -ForegroundColor White
+        }
     }
     'slice' {
         if (-not $Name) { $Name = Read-Host "Slice Name (e.g. Bookmarks)" }
@@ -60,8 +69,8 @@ switch ($Command) {
     }
     default {
         Write-Host "`n⚡ Nov-XS Vibe Commands:" -ForegroundColor Cyan
-        Write-Host "  ./vibe.ps1 new MyApp          # Scaffold app right here"
-        Write-Host "  ./vibe.ps1 new MyApp -Out     # Create ../MyApp with fresh Git repo"
+        Write-Host "  ./vibe.ps1 new MyApp          # Create ../MyApp sibling with fresh Git repo (default)"
+        Write-Host "  ./vibe.ps1 new MyApp -Here    # Scaffold right here in the current folder"
         Write-Host "  ./vibe.ps1 slice Bookmarks    # Add a new feature slice + UI card"
         Write-Host "  ./vibe.ps1 run                # Start the web app"
         Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check`n"

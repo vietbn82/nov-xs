@@ -25,21 +25,26 @@ $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 $FirstSlice = ConvertTo-PascalIdentifier $FirstSlice 'Workspace'
 
 $templateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
-if ($TargetRoot) {
-    if (-not (Test-Path -LiteralPath $TargetRoot -PathType Container)) {
-        New-Item -ItemType Directory -Path $TargetRoot -Force | Out-Null
+if (-not $TargetRoot) {
+    if ((Split-Path $templateRoot -Leaf) -ieq $ProjectName) {
+        $TargetRoot = $templateRoot
+    } else {
+        $TargetRoot = Join-Path (Split-Path $templateRoot -Parent) $ProjectName
+        $InitGit = $true
     }
-    $repoRoot = (Resolve-Path -LiteralPath $TargetRoot).Path
-    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.specify') -PathType Container)) {
-        foreach ($item in @('AGENTS.md', 'README.md', 'vibe.ps1', '.editorconfig', '.gitignore', '.agents', '.specify', 'docs')) {
-            $srcItem = Join-Path $templateRoot $item
-            if (Test-Path -LiteralPath $srcItem) {
-                Copy-Item -LiteralPath $srcItem -Destination $repoRoot -Recurse -Force
-            }
+}
+
+if (-not (Test-Path -LiteralPath $TargetRoot -PathType Container)) {
+    New-Item -ItemType Directory -Path $TargetRoot -Force | Out-Null
+}
+$repoRoot = (Resolve-Path -LiteralPath $TargetRoot).Path
+if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.specify') -PathType Container)) {
+    foreach ($item in @('AGENTS.md', 'README.md', 'vibe.ps1', '.editorconfig', '.gitignore', '.agents', '.specify', 'docs')) {
+        $srcItem = Join-Path $templateRoot $item
+        if (Test-Path -LiteralPath $srcItem) {
+            Copy-Item -LiteralPath $srcItem -Destination $repoRoot -Recurse -Force
         }
     }
-} else {
-    $repoRoot = $templateRoot
 }
 
 if ($InitGit -and -not (Test-Path -LiteralPath (Join-Path $repoRoot '.git') -PathType Container)) {

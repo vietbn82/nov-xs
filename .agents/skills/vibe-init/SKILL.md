@@ -24,7 +24,7 @@ Only ask if the user literally said *"init"* with zero context about what they a
 ```powershell
 pwsh -NoProfile -File ./vibe.ps1 new "<ProjectName>" "<FirstSlice>"
 ```
-*(Or add `-Out` to create a brand-new sibling directory `../<ProjectName>` with a fresh Git repo without touching `Nov-xs`.)*
+*(Defaults to creating a brand-new sibling directory `../<ProjectName>` with a fresh Git repo without touching `Nov-xs`; use `-Here` to scaffold in the current folder.)*
 
 This script automatically:
 - Updates [`.specify/memory/constitution.md`](../../../.specify/memory/constitution.md) with the project name and mission.

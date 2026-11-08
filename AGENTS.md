@@ -9,8 +9,8 @@
   - Co-locate `<Slice>Models.cs` (`record` DTOs), `<Slice>Service.cs` (primary constructors, file-scoped namespaces), and `<Slice>Endpoints.cs` (`MapGroup` + `TypedResults`).
   - Document APIs via `Microsoft.AspNetCore.OpenApi` + `Scalar.AspNetCore` (`/scalar/v1`).
 - **Persistence (Zero-Ops SQLite WAL Hybrid Store)**:
-  - **Unified Engine**: Embedded **SQLite in `WAL` mode** (`busy_timeout = 5000`, `synchronous = NORMAL`, `foreign_keys = ON`). See [`.specify/templates/csharp/SqliteDatabase.cs.template`](.specify/templates/csharp/SqliteDatabase.cs.template).
-  - **Zero-Migration Slice Store (`ISliceStore<T>`)**: Vertical slices default to `SqliteSliceStore<T>` backed by `slice_items(slice, id, payload_json, updated_at_utc)` so C# `record` models evolve with **zero EF Core migration breakage**, retaining ACID transactions and raw SQL/`FTS5` via `ISqliteConnectionFactory`.
+  - **Unified Engine**: Embedded **SQLite in `WAL` mode** (`busy_timeout=5000`, `synchronous=NORMAL`, `foreign_keys=ON`). See [`.specify/templates/csharp/SqliteDatabase.cs.template`](.specify/templates/csharp/SqliteDatabase.cs.template).
+  - **Zero-Migration Slice Store (`ISliceStore<T>`)**: Vertical slices default to `SqliteSliceStore<T>` (`slice_items` table) so C# `record` models evolve with **zero EF Core migration breakage**, retaining ACID transactions and raw SQL/`FTS5` via `ISqliteConnectionFactory`.
 - **Frontend (5 Iron Laws of Unbreakable UI — [Full Spec](docs/UI_ANTI_BREAKAGE_SYSTEM.md))**:
   1. **Strict Slice Isolation**: `wwwroot/index.html` is a thin App Shell (`<= 150 lines`). Every feature slice lives in its own Native Web Component (`wwwroot/components/slice-<name>.js`) using scoped `this.querySelector()` (never `document.getElementById()`).
   2. **Anti-Monolith Ceiling**: No `.js` or `.css` file in `wwwroot/` may exceed `300 lines` (enforced by `audit-dod.ps1`).
@@ -25,7 +25,7 @@
 
 - **Zero-Interrogation Rule**: When the user asks to build an app or feature in plain English, **never** interrogate them for `ProjectName` or `FirstSlice`—auto-infer them and run [`./vibe.ps1`](vibe.ps1) immediately.
 - **4-Stage Execution via [`./vibe.ps1`](vibe.ps1)**:
-  1. **Bootstrap App**: `./vibe.ps1 new <AppName> [FirstSlice]` (or `-Out` to create `../<AppName>` with a fresh Git repo).
+  1. **Bootstrap App**: `./vibe.ps1 new <AppName> [FirstSlice]` (defaults to `../<AppName>` with a fresh Git repo; or `-Here` for current folder).
   2. **Add Feature Slice**: `./vibe.ps1 slice <SliceName>` (scaffolds `specs/###-<slice>/`, SQLite WAL slice, and `<slice-*>` Web Component).
   3. **TDD Implementation**: Customize `src/<App>/Features/<Slice>/`, `wwwroot/components/slice-<name>.js`, and `xUnit` tests.
   4. **Verify Gate**: `./vibe.ps1 check` (`dotnet test -warnaserror` + UI/token/isolation audit) and `./vibe.ps1 run`.
