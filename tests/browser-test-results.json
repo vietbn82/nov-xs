@@ -10,60 +10,12 @@
       "id": "bento-grid",
       "passed": true,
       "issues": [],
-      "elapsedMs": 120
+      "elapsedMs": 121
     },
     {
       "type": "layout",
       "pass": 1,
       "id": "centered-hero",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 111
-    },
-    {
-      "type": "layout",
-      "pass": 1,
-      "id": "split-masthead",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 115
-    },
-    {
-      "type": "layout",
-      "pass": 1,
-      "id": "ledger-dossier",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 115
-    },
-    {
-      "type": "layout",
-      "pass": 1,
-      "id": "catalog-showcase",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 111
-    },
-    {
-      "type": "layout",
-      "pass": 1,
-      "id": "magazine-shelf",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 120
-    },
-    {
-      "type": "layout",
-      "pass": 1,
-      "id": "sidebar-deck",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 125
-    },
-    {
-      "type": "layout",
-      "pass": 1,
-      "id": "fluid-split",
       "passed": true,
       "issues": [],
       "elapsedMs": 117
@@ -71,10 +23,58 @@
     {
       "type": "layout",
       "pass": 1,
+      "id": "split-masthead",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 110
+    },
+    {
+      "type": "layout",
+      "pass": 1,
+      "id": "ledger-dossier",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 117
+    },
+    {
+      "type": "layout",
+      "pass": 1,
+      "id": "catalog-showcase",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 1,
+      "id": "magazine-shelf",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 113
+    },
+    {
+      "type": "layout",
+      "pass": 1,
+      "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 1,
+      "id": "fluid-split",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 123
+    },
+    {
+      "type": "layout",
+      "pass": 1,
       "id": "arcane-codex",
       "passed": true,
       "issues": [],
-      "elapsedMs": 111
+      "elapsedMs": 117
     },
     {
       "type": "layout",
@@ -82,7 +82,7 @@
       "id": "zen-masonry",
       "passed": true,
       "issues": [],
-      "elapsedMs": 112
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -90,7 +90,7 @@
       "id": "bento-grid",
       "passed": true,
       "issues": [],
-      "elapsedMs": 113
+      "elapsedMs": 107
     },
     {
       "type": "layout",
@@ -98,7 +98,7 @@
       "id": "centered-hero",
       "passed": true,
       "issues": [],
-      "elapsedMs": 119
+      "elapsedMs": 107
     },
     {
       "type": "layout",
@@ -106,7 +106,7 @@
       "id": "split-masthead",
       "passed": true,
       "issues": [],
-      "elapsedMs": 110
+      "elapsedMs": 105
     },
     {
       "type": "layout",
@@ -114,7 +114,7 @@
       "id": "ledger-dossier",
       "passed": true,
       "issues": [],
-      "elapsedMs": 120
+      "elapsedMs": 109
     },
     {
       "type": "layout",
@@ -122,7 +122,7 @@
       "id": "catalog-showcase",
       "passed": true,
       "issues": [],
-      "elapsedMs": 109
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -130,44 +130,60 @@
       "id": "magazine-shelf",
       "passed": true,
       "issues": [],
-      "elapsedMs": 111
+      "elapsedMs": 109
     },
     {
       "type": "layout",
       "pass": 2,
       "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "fluid-split",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "arcane-codex",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "zen-masonry",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "bento-grid",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 111
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "centered-hero",
       "passed": true,
       "issues": [],
       "elapsedMs": 118
     },
     {
       "type": "layout",
-      "pass": 2,
-      "id": "fluid-split",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 109
-    },
-    {
-      "type": "layout",
-      "pass": 2,
-      "id": "arcane-codex",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 121
-    },
-    {
-      "type": "layout",
-      "pass": 2,
-      "id": "zen-masonry",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 111
-    },
-    {
-      "type": "layout",
       "pass": 3,
-      "id": "bento-grid",
+      "id": "split-masthead",
       "passed": true,
       "issues": [],
       "elapsedMs": 108
@@ -175,26 +191,10 @@
     {
       "type": "layout",
       "pass": 3,
-      "id": "centered-hero",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 109
-    },
-    {
-      "type": "layout",
-      "pass": 3,
-      "id": "split-masthead",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 121
-    },
-    {
-      "type": "layout",
-      "pass": 3,
       "id": "ledger-dossier",
       "passed": true,
       "issues": [],
-      "elapsedMs": 113
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -202,7 +202,7 @@
       "id": "catalog-showcase",
       "passed": true,
       "issues": [],
-      "elapsedMs": 120
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -218,7 +218,7 @@
       "id": "sidebar-deck",
       "passed": true,
       "issues": [],
-      "elapsedMs": 109
+      "elapsedMs": 107
     },
     {
       "type": "layout",
@@ -226,7 +226,7 @@
       "id": "fluid-split",
       "passed": true,
       "issues": [],
-      "elapsedMs": 107
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -250,95 +250,95 @@
       "id": "bento-grid",
       "passed": true,
       "issues": [],
-      "elapsedMs": 109
+      "elapsedMs": 106
     },
     {
       "type": "layout",
       "pass": 4,
       "id": "centered-hero",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "split-masthead",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "ledger-dossier",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "catalog-showcase",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 106
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "magazine-shelf",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "fluid-split",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "arcane-codex",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "zen-masonry",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "bento-grid",
       "passed": true,
       "issues": [],
       "elapsedMs": 110
     },
     {
       "type": "layout",
-      "pass": 4,
-      "id": "split-masthead",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 122
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "ledger-dossier",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 109
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "catalog-showcase",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 122
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "magazine-shelf",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 121
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "sidebar-deck",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 108
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "fluid-split",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 121
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "arcane-codex",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 109
-    },
-    {
-      "type": "layout",
-      "pass": 4,
-      "id": "zen-masonry",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 108
-    },
-    {
-      "type": "layout",
-      "pass": 5,
-      "id": "bento-grid",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 107
-    },
-    {
-      "type": "layout",
       "pass": 5,
       "id": "centered-hero",
       "passed": true,
       "issues": [],
-      "elapsedMs": 107
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -346,7 +346,7 @@
       "id": "split-masthead",
       "passed": true,
       "issues": [],
-      "elapsedMs": 109
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -354,7 +354,7 @@
       "id": "ledger-dossier",
       "passed": true,
       "issues": [],
-      "elapsedMs": 125
+      "elapsedMs": 107
     },
     {
       "type": "layout",
@@ -362,7 +362,7 @@
       "id": "catalog-showcase",
       "passed": true,
       "issues": [],
-      "elapsedMs": 107
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -378,7 +378,7 @@
       "id": "sidebar-deck",
       "passed": true,
       "issues": [],
-      "elapsedMs": 123
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -386,7 +386,7 @@
       "id": "fluid-split",
       "passed": true,
       "issues": [],
-      "elapsedMs": 109
+      "elapsedMs": 108
     },
     {
       "type": "layout",
@@ -394,7 +394,7 @@
       "id": "arcane-codex",
       "passed": true,
       "issues": [],
-      "elapsedMs": 107
+      "elapsedMs": 109
     },
     {
       "type": "layout",
@@ -402,7 +402,7 @@
       "id": "zen-masonry",
       "passed": true,
       "issues": [],
-      "elapsedMs": 106
+      "elapsedMs": 119
     },
     {
       "type": "theme",
@@ -418,7 +418,7 @@
       "id": "deep-space",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 94
     },
     {
       "type": "theme",
@@ -426,28 +426,12 @@
       "id": "universal-light",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 87
     },
     {
       "type": "theme",
       "pass": 1,
       "id": "universal-dark",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 97
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "fantasy-arcane",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 95
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "forest-emerald",
       "passed": true,
       "issues": [],
       "elapsedMs": 88
@@ -455,7 +439,79 @@
     {
       "type": "theme",
       "pass": 1,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 100
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 1,
       "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 97
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "pastel-modern",
       "passed": true,
       "issues": [],
       "elapsedMs": 95
@@ -463,66 +519,10 @@
     {
       "type": "theme",
       "pass": 1,
-      "id": "nordic-frost",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 92
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "sunset-amber",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 104
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "editorial-swiss",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 96
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "fintech-sapphire",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 94
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "retro-terminal",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 96
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "aurora-borealis",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 89
-    },
-    {
-      "type": "theme",
-      "pass": 1,
-      "id": "pastel-modern",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 102
-    },
-    {
-      "type": "theme",
-      "pass": 1,
       "id": "tokyo-night",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 100
     },
     {
       "type": "theme",
@@ -530,7 +530,7 @@
       "id": "luxury-monochrome",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 88
     },
     {
       "type": "theme",
@@ -538,7 +538,7 @@
       "id": "coffee-roast",
       "passed": true,
       "issues": [],
-      "elapsedMs": 96
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -546,7 +546,7 @@
       "id": "crimson-forge",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 101
     },
     {
       "type": "theme",
@@ -554,7 +554,7 @@
       "id": "ocean-abyss",
       "passed": true,
       "issues": [],
-      "elapsedMs": 90
+      "elapsedMs": 89
     },
     {
       "type": "theme",
@@ -562,7 +562,7 @@
       "id": "vapor-synth",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 100
     },
     {
       "type": "theme",
@@ -570,7 +570,7 @@
       "id": "solar-clean",
       "passed": true,
       "issues": [],
-      "elapsedMs": 102
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -578,7 +578,7 @@
       "id": "dracula-vamp",
       "passed": true,
       "issues": [],
-      "elapsedMs": 89
+      "elapsedMs": 94
     },
     {
       "type": "theme",
@@ -586,7 +586,7 @@
       "id": "neo-dark",
       "passed": true,
       "issues": [],
-      "elapsedMs": 96
+      "elapsedMs": 105
     },
     {
       "type": "theme",
@@ -594,7 +594,7 @@
       "id": "deep-space",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 102
     },
     {
       "type": "theme",
@@ -618,219 +618,43 @@
       "id": "fantasy-arcane",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "forest-emerald",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 89
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "cyber-neon",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 116
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "nordic-frost",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 111
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "sunset-amber",
-      "passed": true,
-      "issues": [],
       "elapsedMs": 90
     },
     {
       "type": "theme",
       "pass": 2,
-      "id": "editorial-swiss",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 108
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "fintech-sapphire",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 89
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "retro-terminal",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 104
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "aurora-borealis",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 91
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "pastel-modern",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 97
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "tokyo-night",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 89
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "luxury-monochrome",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 93
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "coffee-roast",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 91
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "crimson-forge",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 93
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "ocean-abyss",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 91
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "vapor-synth",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 93
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "solar-clean",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 96
-    },
-    {
-      "type": "theme",
-      "pass": 2,
-      "id": "dracula-vamp",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 92
-    },
-    {
-      "type": "theme",
-      "pass": 3,
-      "id": "neo-dark",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 93
-    },
-    {
-      "type": "theme",
-      "pass": 3,
-      "id": "deep-space",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 92
-    },
-    {
-      "type": "theme",
-      "pass": 3,
-      "id": "universal-light",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 111
-    },
-    {
-      "type": "theme",
-      "pass": 3,
-      "id": "universal-dark",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 104
-    },
-    {
-      "type": "theme",
-      "pass": 3,
-      "id": "fantasy-arcane",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 92
-    },
-    {
-      "type": "theme",
-      "pass": 3,
       "id": "forest-emerald",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 147
     },
     {
       "type": "theme",
-      "pass": 3,
+      "pass": 2,
       "id": "cyber-neon",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 137
     },
     {
       "type": "theme",
-      "pass": 3,
+      "pass": 2,
       "id": "nordic-frost",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 112
     },
     {
       "type": "theme",
-      "pass": 3,
+      "pass": 2,
       "id": "sunset-amber",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 98
     },
     {
       "type": "theme",
-      "pass": 3,
+      "pass": 2,
       "id": "editorial-swiss",
       "passed": true,
       "issues": [],
@@ -838,11 +662,187 @@
     },
     {
       "type": "theme",
+      "pass": 2,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "pastel-modern",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "tokyo-night",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "luxury-monochrome",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "coffee-roast",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "crimson-forge",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "ocean-abyss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "vapor-synth",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "solar-clean",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "dracula-vamp",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "neo-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "deep-space",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "universal-light",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "universal-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
       "pass": 3,
       "id": "fintech-sapphire",
       "passed": true,
       "issues": [],
-      "elapsedMs": 104
+      "elapsedMs": 90
     },
     {
       "type": "theme",
@@ -850,7 +850,7 @@
       "id": "retro-terminal",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 94
     },
     {
       "type": "theme",
@@ -866,7 +866,7 @@
       "id": "pastel-modern",
       "passed": true,
       "issues": [],
-      "elapsedMs": 95
+      "elapsedMs": 93
     },
     {
       "type": "theme",
@@ -874,7 +874,7 @@
       "id": "tokyo-night",
       "passed": true,
       "issues": [],
-      "elapsedMs": 90
+      "elapsedMs": 89
     },
     {
       "type": "theme",
@@ -890,7 +890,7 @@
       "id": "coffee-roast",
       "passed": true,
       "issues": [],
-      "elapsedMs": 89
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -898,7 +898,7 @@
       "id": "crimson-forge",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -906,7 +906,7 @@
       "id": "ocean-abyss",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -914,7 +914,7 @@
       "id": "vapor-synth",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 106
     },
     {
       "type": "theme",
@@ -922,7 +922,7 @@
       "id": "solar-clean",
       "passed": true,
       "issues": [],
-      "elapsedMs": 97
+      "elapsedMs": 87
     },
     {
       "type": "theme",
@@ -930,7 +930,7 @@
       "id": "dracula-vamp",
       "passed": true,
       "issues": [],
-      "elapsedMs": 90
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -938,7 +938,7 @@
       "id": "neo-dark",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 88
     },
     {
       "type": "theme",
@@ -954,7 +954,7 @@
       "id": "universal-light",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -962,7 +962,7 @@
       "id": "universal-dark",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -970,7 +970,7 @@
       "id": "fantasy-arcane",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -978,7 +978,7 @@
       "id": "forest-emerald",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 94
     },
     {
       "type": "theme",
@@ -986,7 +986,7 @@
       "id": "cyber-neon",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 97
     },
     {
       "type": "theme",
@@ -994,7 +994,7 @@
       "id": "nordic-frost",
       "passed": true,
       "issues": [],
-      "elapsedMs": 89
+      "elapsedMs": 87
     },
     {
       "type": "theme",
@@ -1010,7 +1010,7 @@
       "id": "editorial-swiss",
       "passed": true,
       "issues": [],
-      "elapsedMs": 89
+      "elapsedMs": 88
     },
     {
       "type": "theme",
@@ -1026,7 +1026,7 @@
       "id": "retro-terminal",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 89
     },
     {
       "type": "theme",
@@ -1034,7 +1034,7 @@
       "id": "aurora-borealis",
       "passed": true,
       "issues": [],
-      "elapsedMs": 107
+      "elapsedMs": 93
     },
     {
       "type": "theme",
@@ -1050,7 +1050,7 @@
       "id": "tokyo-night",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 96
     },
     {
       "type": "theme",
@@ -1058,7 +1058,7 @@
       "id": "luxury-monochrome",
       "passed": true,
       "issues": [],
-      "elapsedMs": 89
+      "elapsedMs": 88
     },
     {
       "type": "theme",
@@ -1066,7 +1066,7 @@
       "id": "coffee-roast",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 96
     },
     {
       "type": "theme",
@@ -1074,7 +1074,7 @@
       "id": "crimson-forge",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 90
     },
     {
       "type": "theme",
@@ -1090,7 +1090,7 @@
       "id": "vapor-synth",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -1098,7 +1098,7 @@
       "id": "solar-clean",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 89
     },
     {
       "type": "theme",
@@ -1106,7 +1106,7 @@
       "id": "dracula-vamp",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 94
     },
     {
       "type": "theme",
@@ -1114,7 +1114,7 @@
       "id": "neo-dark",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 90
     },
     {
       "type": "theme",
@@ -1122,7 +1122,7 @@
       "id": "deep-space",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -1130,7 +1130,7 @@
       "id": "universal-light",
       "passed": true,
       "issues": [],
-      "elapsedMs": 91
+      "elapsedMs": 88
     },
     {
       "type": "theme",
@@ -1138,7 +1138,7 @@
       "id": "universal-dark",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -1146,12 +1146,52 @@
       "id": "fantasy-arcane",
       "passed": true,
       "issues": [],
-      "elapsedMs": 104
+      "elapsedMs": 94
     },
     {
       "type": "theme",
       "pass": 5,
       "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "fintech-sapphire",
       "passed": true,
       "issues": [],
       "elapsedMs": 96
@@ -1159,50 +1199,10 @@
     {
       "type": "theme",
       "pass": 5,
-      "id": "cyber-neon",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 90
-    },
-    {
-      "type": "theme",
-      "pass": 5,
-      "id": "nordic-frost",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 94
-    },
-    {
-      "type": "theme",
-      "pass": 5,
-      "id": "sunset-amber",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 106
-    },
-    {
-      "type": "theme",
-      "pass": 5,
-      "id": "editorial-swiss",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 94
-    },
-    {
-      "type": "theme",
-      "pass": 5,
-      "id": "fintech-sapphire",
-      "passed": true,
-      "issues": [],
-      "elapsedMs": 105
-    },
-    {
-      "type": "theme",
-      "pass": 5,
       "id": "retro-terminal",
       "passed": true,
       "issues": [],
-      "elapsedMs": 95
+      "elapsedMs": 89
     },
     {
       "type": "theme",
@@ -1210,7 +1210,7 @@
       "id": "aurora-borealis",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 95
     },
     {
       "type": "theme",
@@ -1226,7 +1226,7 @@
       "id": "tokyo-night",
       "passed": true,
       "issues": [],
-      "elapsedMs": 97
+      "elapsedMs": 93
     },
     {
       "type": "theme",
@@ -1234,7 +1234,7 @@
       "id": "luxury-monochrome",
       "passed": true,
       "issues": [],
-      "elapsedMs": 90
+      "elapsedMs": 92
     },
     {
       "type": "theme",
@@ -1242,7 +1242,7 @@
       "id": "coffee-roast",
       "passed": true,
       "issues": [],
-      "elapsedMs": 109
+      "elapsedMs": 94
     },
     {
       "type": "theme",
@@ -1250,7 +1250,7 @@
       "id": "crimson-forge",
       "passed": true,
       "issues": [],
-      "elapsedMs": 90
+      "elapsedMs": 96
     },
     {
       "type": "theme",
@@ -1258,7 +1258,7 @@
       "id": "ocean-abyss",
       "passed": true,
       "issues": [],
-      "elapsedMs": 94
+      "elapsedMs": 90
     },
     {
       "type": "theme",
@@ -1266,7 +1266,7 @@
       "id": "vapor-synth",
       "passed": true,
       "issues": [],
-      "elapsedMs": 90
+      "elapsedMs": 114
     },
     {
       "type": "theme",
@@ -1274,7 +1274,7 @@
       "id": "solar-clean",
       "passed": true,
       "issues": [],
-      "elapsedMs": 93
+      "elapsedMs": 99
     },
     {
       "type": "theme",
@@ -1282,7 +1282,7 @@
       "id": "dracula-vamp",
       "passed": true,
       "issues": [],
-      "elapsedMs": 92
+      "elapsedMs": 91
     }
   ]
 }
