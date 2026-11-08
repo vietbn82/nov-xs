@@ -140,7 +140,7 @@ foreach ($pair in @(
     }
 }
 
-foreach ($webComp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-toast.js', 'app-cmd-palette.js')) {
+foreach ($webComp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-toast.js', 'app-cmd-palette.js', 'app-ai-assistant.js')) {
     $dstComp = Join-Path $compDir $webComp
     if (-not (Test-Path -LiteralPath $dstComp -PathType Leaf)) {
         [System.IO.File]::Copy((Join-Path $repoRoot ".specify/templates/web/$webComp"), $dstComp, $true)
@@ -165,16 +165,28 @@ if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
   <script type="module" src="/components/app-drawer.js"></script>
   <script type="module" src="/components/app-toast.js"></script>
   <script type="module" src="/components/app-cmd-palette.js"></script>
+  <script type="module" src="/components/app-ai-assistant.js"></script>
 </head>
 <body>
   <app-header brand="$ProjectName" active="home"></app-header>
   <main class="app-shell">
   </main>
-  <app-drawer drawer-id="app-inspector-drawer" title="System & AI Inspector">
-    <p class="card__subtitle">Press Ctrl+K anywhere to launch the Command Palette or run a live UI geometry audit.</p>
+  <app-drawer drawer-id="app-ai-drawer" title="AI Assistant">
+    <app-ai-assistant></app-ai-assistant>
   </app-drawer>
+  <app-drawer drawer-id="app-inspector-drawer" title="System & AI Inspector">
+    <p class="card__subtitle">Press Ctrl+K for Command Palette, Ctrl+J for AI Assistant, or inspect live UI geometry below.</p>
+  </app-drawer>
+  <button type="button" class="btn btn--ai ai-fab" data-open-ai aria-label="Open AI Assistant">
+    <span>✨ AI Assistant</span>
+  </button>
   <app-cmd-palette></app-cmd-palette>
   <app-toast></app-toast>
+  <script type="module">
+    document.querySelector('[data-open-ai]')?.addEventListener('click', (e) => {
+      window.TopLayer?.openModal('app-ai-drawer', e.currentTarget);
+    });
+  </script>
 </body>
 </html>
 "@
@@ -238,7 +250,48 @@ app.MapScalarApiReference();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+// Built-in Resilient AI Assistant Endpoints
+app.MapPost("/api/ai/chat", async (AiPromptRequest request, IChatClient chatClient, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Prompt))
+    {
+        return Results.BadRequest(new { error = "Prompt cannot be empty." });
+    }
+
+    var response = await chatClient.GetResponseAsync(request.Prompt, cancellationToken: ct);
+    return Results.Ok(new AiChatResponse(response.Text ?? "No response generated."));
+});
+
+app.MapPost("/api/ai/stream", (AiPromptRequest request, IChatClient chatClient, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Prompt))
+    {
+        return Results.BadRequest(new { error = "Prompt cannot be empty." });
+    }
+
+    return TypedResults.ServerSentEvents(
+        StreamAiTokensAsync(request.Prompt, chatClient, ct),
+        eventType: "token");
+});
+
+static async IAsyncEnumerable<string> StreamAiTokensAsync(
+    string prompt,
+    IChatClient chatClient,
+    [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+{
+    await foreach (var update in chatClient.GetStreamingResponseAsync(prompt, cancellationToken: ct))
+    {
+        if (!string.IsNullOrEmpty(update.Text))
+        {
+            yield return update.Text;
+        }
+    }
+}
+
 app.Run();
+
+public sealed record AiPromptRequest(string Prompt);
+public sealed record AiChatResponse(string Reply);
 
 public partial class Program;
 "@

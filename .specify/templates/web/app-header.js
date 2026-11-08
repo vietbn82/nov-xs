@@ -19,6 +19,9 @@ class AppHeader extends HTMLElement {
                ${active === 'home' ? 'aria-current="page"' : ''}>
               Workspace
             </a>
+            <button type="button" class="btn btn--ai" data-action="open-ai" aria-label="Open AI Assistant">
+              <span>✨ AI</span>
+            </button>
             <button type="button" class="btn btn--ghost" data-action="open-cmd" aria-label="Open Command Palette">
               <span>Command</span>
               <kbd class="kbd">Ctrl K</kbd>
@@ -30,6 +33,10 @@ class AppHeader extends HTMLElement {
         </div>
       </header>
     `;
+
+    this.querySelector('[data-action="open-ai"]')?.addEventListener('click', (e) => {
+      window.TopLayer?.openModal('app-ai-drawer', e.currentTarget);
+    });
 
     this.querySelector('[data-action="open-cmd"]')?.addEventListener('click', (e) => {
       document.querySelector('app-cmd-palette')?.open(e.currentTarget);

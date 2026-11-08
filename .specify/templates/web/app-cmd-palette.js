@@ -8,6 +8,9 @@ class AppCmdPalette extends HTMLElement {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         this.open();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        window.TopLayer?.openModal('app-ai-drawer');
       }
     };
   }
@@ -18,6 +21,12 @@ class AppCmdPalette extends HTMLElement {
     this.setAttribute('rendered', 'true');
 
     this.commands = [
+      {
+        id: 'open-ai',
+        label: 'Open AI Assistant',
+        shortcut: 'Ctrl J',
+        run: (returnTrigger) => window.TopLayer?.openModal('app-ai-drawer', returnTrigger)
+      },
       {
         id: 'audit-ui',
         label: 'Run Live UI Geometry & Health Audit',

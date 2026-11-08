@@ -9,7 +9,7 @@
 ## The 5 Iron Laws of AI-First Unbreakable UI
 
 ### Law 1: Strict Slice & Style Isolation (`<slice-*>` + CSS `@scope`)
-- `index.html` is a **pure App Shell (`<= 150 lines`)** containing only `<app-header>`, `<main class="app-shell">`, `<app-drawer>`, `<app-cmd-palette>`, `<app-toast>`, and `<slice-*>` custom element tags.
+- `index.html` is a **pure App Shell (`<= 150 lines`)** containing only `<app-header>`, `<main class="app-shell">`, `<app-drawer>`, `<app-cmd-palette>`, `<app-toast>`, `<app-ai-assistant>`, and `<slice-*>` custom element tags.
 - Every Vertical Slice (`Features/Tasks`) owns its own isolated Web Component (`wwwroot/components/slice-tasks.js`).
 - **Scoped Queries Only**: Inside a `<slice-*>` Web Component, `document.getElementById()` and global `document.querySelector()` are **banned**. Always query against `this` (`this.querySelector(...)`).
 - **CSS `@scope` Boundary**: Any slice-specific CSS must be wrapped in `@scope (slice-name) { ... }` so selectors can never bleed into sibling components.
@@ -24,7 +24,7 @@
 [`tokens-template.css`](../.specify/templates/tokens-template.css) and [`styles-template.css`](../.specify/templates/web/styles-template.css) bake in Linear/Raycast-grade dark craft by default:
 - **Semantic Intent Tokens (`oklch`)**: Deep canvas (`--color-bg-root`) $\rightarrow$ Elevated card (`--color-bg-surface`) $\rightarrow$ Interactive hover (`--color-bg-elevated`) $\rightarrow$ Translucent glass (`--color-bg-glass`).
 - **Specular Hairline Borders**: Subtle `1px` borders (`oklch(0.98 0.01 265 / 0.09)`) with inset top-edge specular highlights (`--shadow-card`).
-- **Open-Code Primitives**: All shared components (`app-header.js`, `app-dialog.js`, `app-drawer.js`, `app-cmd-palette.js`, `app-toast.js`, `slice-component.js.template`) live transparently inside the repository as `<110-line` vanilla Custom Elements.
+- **Open-Code Primitives**: All shared components (`app-header.js`, `app-ai-assistant.js`, `app-dialog.js`, `app-drawer.js`, `app-cmd-palette.js`, `app-toast.js`, `slice-component.js.template`) live transparently inside the repository as clean vanilla Custom Elements under 300 lines.
 
 ### Law 4: Intrinsic Zero-Jank Layouts ("Every Layout" Primitives & 4-State Completeness)
 AI agents are **forbidden** from writing fragile `@media` queries or hardcoded pixel margins when the 5 algorithmic primitives in `styles.css` can be composed:

@@ -158,14 +158,21 @@
     border-radius: var(--radius-sm);
     border: 1px solid transparent;
     cursor: pointer;
-    background-color: var(--color-primary);
-    color: var(--color-bg-root);
-    transition: transform 100ms var(--ease-out), opacity 150ms var(--ease-out);
+    background: linear-gradient(180deg, var(--color-primary), oklch(0.64 0.20 250));
+    color: oklch(0.98 0 0);
+    box-shadow: 0 1px 3px oklch(0 0 0 / 0.4), 0 1px 0 0 oklch(1 0 0 / 0.2) inset;
+    transition: transform 120ms var(--ease-out), opacity 150ms var(--ease-out);
   }
-  .btn:hover { opacity: 0.92; }
+  .btn:hover { opacity: 0.94; transform: translateY(-1px); }
   .btn:active { transform: translateY(1px); }
-  .btn--ghost { background-color: transparent; color: var(--color-text-main); border-color: var(--color-border); }
-  .btn--ghost:hover { background-color: var(--color-bg-elevated); }
+  .btn--ghost { background: transparent; color: var(--color-text-main); border: 1px solid var(--color-border); box-shadow: none; }
+  .btn--ghost:hover { background: var(--color-bg-elevated); border-color: var(--color-border-strong); }
+  .btn--ai {
+    background: linear-gradient(135deg, var(--color-primary), var(--color-ai));
+    color: oklch(0.98 0 0);
+    box-shadow: 0 0 16px -2px var(--color-primary-soft), 0 1px 0 0 oklch(1 0 0 / 0.25) inset;
+  }
+  .btn--ai:hover { opacity: 0.96; transform: translateY(-1px); }
 
   .input-group { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
   .input-field {
@@ -176,9 +183,10 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     font-size: var(--font-sm);
-    transition: border-color 150ms var(--ease-out);
+    box-shadow: 0 1px 2px oklch(0 0 0 / 0.25) inset;
+    transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
   }
-  .input-field:focus { border-color: var(--color-primary); }
+  .input-field:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-soft); }
 
   .item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .item-row, .cmd-item {
@@ -197,61 +205,63 @@
     border-radius: var(--radius-sm);
     font-size: var(--font-sm);
     text-align: left;
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
   }
+  .item-row:hover { background-color: var(--color-bg-elevated); border-color: var(--color-border-strong); }
   .item-row > span, .cmd-item > span { min-width: 0; overflow-wrap: anywhere; flex: 1 1 auto; }
   .cmd-item:hover { background-color: var(--color-bg-elevated); border-color: var(--color-border-strong); cursor: pointer; }
 
-  .empty-state {
-    text-align: center;
-    padding: var(--space-6) var(--space-4);
-    border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
+  /* 3. AI Assistant Native UI Component Primitives */
+  .ai-chat { display: flex; flex-direction: column; height: 100%; min-height: 400px; gap: var(--space-3); }
+  .ai-msgs { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding-inline-end: var(--space-1); }
+  .ai-bubble {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
     font-size: var(--font-sm);
+    max-width: 90%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+  .ai-bubble--user { align-self: flex-end; background-color: var(--color-primary-soft); border: 1px solid var(--color-primary); color: var(--color-text-main); }
+  .ai-bubble--bot { align-self: flex-start; background-color: var(--color-bg-root); border: 1px solid var(--color-border-strong); color: var(--color-text-main); }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .ai-chip {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-root);
+    color: var(--color-text-muted);
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+    min-height: var(--touch-target-min);
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+  .ai-chip:hover { background-color: var(--color-bg-elevated); color: var(--color-text-main); border-color: var(--color-border-strong); }
+  .ai-fab {
+    position: fixed;
+    inset: auto var(--space-5) var(--space-5) auto;
+    z-index: var(--z-sticky);
+    border-radius: var(--radius-pill);
+    padding: 0 var(--space-4);
+    box-shadow: var(--shadow-float);
   }
 
-  .skeleton {
-    height: var(--touch-target-min);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(90deg, var(--color-bg-root) 25%, var(--color-bg-elevated) 50%, var(--color-bg-root) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-  }
+  .empty-state { text-align: center; padding: var(--space-6) var(--space-4); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-sm); }
+  .skeleton { height: var(--touch-target-min); border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--color-bg-root) 25%, var(--color-bg-elevated) 50%, var(--color-bg-root) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
   @keyframes shimmer { to { background-position: -200% 0; } }
 
   .collapsible { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms var(--ease-out); }
   .collapsible[data-open="true"] { grid-template-rows: 1fr; }
   .collapsible__inner { overflow: hidden; }
 
-  /* 3. Top-Layer Drawer, Command Palette & Toast Stack */
-  .app-drawer {
-    margin: 0 0 0 auto;
-    height: 100dvh;
-    max-height: 100dvh;
-    max-width: min(100vw, var(--drawer-width));
-    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-  }
-
-  .app-toast-stack {
-    position: fixed;
-    inset: auto var(--space-4) var(--space-4) auto;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .app-toast {
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-sm);
-    background-color: var(--color-bg-elevated);
-    color: var(--color-text-main);
-    border: 1px solid var(--color-border-strong);
-    box-shadow: var(--shadow-float);
-    font-size: var(--font-sm);
-  }
+  /* 4. Top-Layer Drawer, Command Palette & Toast Stack */
+  .app-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: min(100vw, var(--drawer-width)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+  .app-toast-stack { position: fixed; inset: auto var(--space-4) var(--space-4) auto; margin: 0; padding: 0; border: none; background: transparent; display: grid; gap: var(--space-2); }
+  .app-toast { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background-color: var(--color-bg-elevated); color: var(--color-text-main); border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-float); font-size: var(--font-sm); }
   .app-toast--success { border-color: var(--color-accent); }
   .app-toast--danger { border-color: var(--color-danger); }
   .app-dialog__header { margin-bottom: var(--space-4); }
