@@ -4,6 +4,7 @@ const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe
   '--headless=new',
   '--remote-debugging-port=9344',
   '--disable-gpu',
+  '--allow-file-access-from-files',
   'about:blank'
 ]);
 
