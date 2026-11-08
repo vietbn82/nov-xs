@@ -1,0 +1,79 @@
+/* Nov-XS Layout Archetype: sidebar-deck
+   Inspiration: Deep Space / Mission Control
+   Pattern: Vertical Navigation Rail, Orbital Status Bar & Telemetry HUD
+*/
+
+@layer layouts {
+  .app-shell--deck {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: calc(100vh - var(--header-height));
+    max-width: 100vw;
+  }
+
+  @media (max-width: 860px) {
+    .app-shell--deck { grid-template-columns: 1fr; }
+    .deck-sidebar { display: none; }
+  }
+
+  .deck-sidebar {
+    background-color: var(--color-bg-surface);
+    border-right: 1px solid var(--color-border);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .deck-sidebar__nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .deck-nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-sm);
+    color: var(--color-text-muted);
+    text-decoration: none;
+    min-height: var(--touch-target-min);
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+
+  .deck-nav-item:hover, .deck-nav-item.is-active {
+    background-color: var(--color-bg-elevated);
+    color: var(--color-primary);
+  }
+
+  .deck-main {
+    padding: var(--space-6) var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  .deck-hud-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .deck-hud-badge {
+    font-family: var(--font-mono);
+    font-size: var(--font-xs);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

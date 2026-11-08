@@ -1,0 +1,76 @@
+/* Nov-XS Layout Archetype: arcane-codex
+   Inspiration: Fantasy Arcane (Arcane Grimoire / Quest Codex)
+   Pattern: Illuminated Tome, Ornate Corner Flourishes & Spellbook Action Deck
+*/
+
+@layer layouts {
+  .app-shell--codex {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .codex-crest {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .codex-rune {
+    font-size: var(--font-2xl);
+    color: var(--color-primary);
+    text-shadow: 0 0 12px var(--color-primary-soft);
+  }
+
+  .codex-title {
+    margin: 0;
+    font-size: clamp(var(--font-2xl), 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-family: serif;
+    color: var(--color-text-main);
+  }
+
+  .codex-tome {
+    background-color: var(--color-bg-surface);
+    border: 2px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-float);
+    padding: var(--space-8);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .codex-tome::before {
+    content: "❖";
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-3);
+    font-size: var(--font-sm);
+    color: var(--color-primary);
+    opacity: 0.6;
+  }
+
+  .codex-tome::after {
+    content: "❖";
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-3);
+    font-size: var(--font-sm);
+    color: var(--color-primary);
+    opacity: 0.6;
+  }
+
+  .codex-deck {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--space-6);
+  }
+}

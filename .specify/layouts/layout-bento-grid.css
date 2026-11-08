@@ -1,0 +1,115 @@
+/* Nov-XS Layout Archetype: bento-grid
+   Inspiration: Kombai hero-web-73 (Rookwood Understudy)
+   Pattern: Asymmetric Bento Box, Telemetry Tiles & Boxed Checklist Console
+*/
+
+@layer layouts {
+  .app-shell--bento {
+    max-width: var(--max-content-width);
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4);
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .bento-hero {
+    grid-column: span 12;
+    padding: var(--space-6);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+  }
+
+  .bento-hero__tag {
+    font-family: var(--font-mono);
+    font-size: var(--font-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+
+  .bento-hero__title {
+    margin: var(--space-2) 0 var(--space-3) 0;
+    font-size: clamp(var(--font-xl), 3vw, var(--font-3xl));
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .bento-hero__lede {
+    margin: 0 0 var(--space-4) 0;
+    font-size: var(--font-base);
+    color: var(--color-text-muted);
+    max-width: 65ch;
+  }
+
+  .bento-span-8 { grid-column: span 8; }
+  .bento-span-4 { grid-column: span 4; }
+  .bento-span-6 { grid-column: span 6; }
+  .bento-span-12 { grid-column: span 12; }
+
+  @container (max-width: 840px) {
+    .bento-span-8, .bento-span-4, .bento-span-6 {
+      grid-column: span 12;
+    }
+  }
+
+  @media (max-width: 840px) {
+    .app-shell--bento { grid-template-columns: 1fr; }
+    .bento-span-8, .bento-span-4, .bento-span-6, .bento-span-12 { grid-column: 1 / -1; }
+  }
+
+  .bento-tile {
+    padding: var(--space-4);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .bento-tile__num {
+    font-family: var(--font-mono);
+    font-size: var(--font-2xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-main);
+  }
+
+  .bento-tile__label {
+    font-size: var(--font-xs);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .bento-console {
+    padding: var(--space-4);
+    background-color: var(--color-bg-root);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--font-xs);
+    color: var(--color-text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .bento-console__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .bento-console__step {
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+}

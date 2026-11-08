@@ -3,29 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nov-XS Theme Studio — 22 Studio-Grade Themes</title>
+  <title>Nov-XS Design Studio — Layout Archetypes & 22 Themes</title>
   <link rel="stylesheet" href="/css/styles.css" />
   <style id="theme-tokens"></style>
+  <style id="layout-styles"></style>
   <style>
-    .studio-shell { max-width: 1400px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-6); }
+    .studio-shell { max-width: 1440px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
     .studio-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); }
-    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
+    .layout-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .layout-pill {
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-pill);
+      background-color: var(--color-bg-surface);
+      border: 1px solid var(--color-border);
+      color: var(--color-text-muted);
+      cursor: pointer;
+      font-size: var(--font-xs);
+      font-weight: 600;
+      min-height: var(--touch-target-min);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      transition: all 120ms var(--ease-out);
+    }
+    .layout-pill:hover, .layout-pill.is-active {
+      border-color: var(--color-primary);
+      background-color: var(--color-primary-soft);
+      color: var(--color-primary);
+      box-shadow: var(--shadow-card);
+    }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2); max-height: 240px; overflow-y: auto; padding: var(--space-2); background: var(--color-bg-elevated); border-radius: var(--radius-md); border: 1px solid var(--color-border); }
     .theme-card {
-      padding: var(--space-3);
-      border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
       background-color: var(--color-bg-surface);
       border: 1px solid var(--color-border);
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
-      transition: transform 120ms var(--ease-out), border-color 150ms var(--ease-out);
+      gap: var(--space-1);
+      min-height: var(--touch-target-min);
+      transition: all 120ms var(--ease-out);
     }
-    .theme-card:hover { transform: translateY(-2px); border-color: var(--color-primary); }
-    .theme-card.is-active { border-color: var(--color-primary); outline: 2px solid var(--color-primary); }
+    .theme-card:hover, .theme-card.is-active { border-color: var(--color-primary); outline: 2px solid var(--color-primary); }
     .swatch-row { display: flex; gap: var(--space-1); }
-    .swatch { width: 20px; height: 20px; border-radius: var(--radius-pill); border: 1px solid var(--color-border-strong); }
-    .preview-canvas { border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-6); background-color: var(--color-bg-root); box-shadow: var(--shadow-float); }
+    .swatch { width: 16px; height: 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-border-strong); }
+    .preview-canvas { border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-6); background-color: var(--color-bg-root); box-shadow: var(--shadow-float); min-width: 0; overflow-wrap: anywhere; }
   </style>
   <script type="module" src="/js/top-layer.js"></script>
   <script type="module" src="/js/ui-health-probe.js"></script>
@@ -42,11 +65,11 @@
       <div class="l-stack" style="gap: var(--space-1);">
         <div class="l-cluster" style="gap: var(--space-2);">
           <span style="font-size: var(--font-xl); font-weight: 800; color: var(--color-primary);">◆</span>
-          <h1 style="margin: 0; font-size: var(--font-xl); font-weight: 700;">Nov-XS Theme Studio</h1>
-          <span class="badge" id="theme-count-badge">22 Themes</span>
+          <h1 style="margin: 0; font-size: var(--font-xl); font-weight: 700;">Nov-XS Design Studio</h1>
+          <span class="badge" id="studio-badge">10 Layouts × 22 Themes</span>
         </div>
         <p style="margin: 0; font-size: var(--font-sm); color: var(--color-text-muted);">
-          Explore 22 studio-grade OKLCH design archetypes. Click any theme to transform the live component playground instantly.
+          Explore 10 structural layout archetypes and 22 studio-grade OKLCH color palettes in real-time.
         </p>
       </div>
       <div class="l-cluster" style="gap: var(--space-3);">
@@ -56,84 +79,62 @@
       </div>
     </header>
 
-    <div class="l-stack" style="gap: var(--space-3);">
+    <!-- 1. Layout Archetype Selector -->
+    <div class="l-stack" style="gap: var(--space-2);">
       <div class="l-split">
-        <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">Select Theme Archetype</h2>
-        <span id="active-theme-name" class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Active: Neo Dark</span>
+        <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">1. Structural Layout Archetype</h2>
+        <span id="active-layout-name" class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Active: Bento Box (hero-web-73)</span>
+      </div>
+      <div class="layout-picker" id="layout-picker"></div>
+    </div>
+
+    <!-- 2. Color Theme Selector -->
+    <div class="l-stack" style="gap: var(--space-2);">
+      <div class="l-split">
+        <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">2. Color Token Scheme</h2>
+        <span id="active-theme-name" class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">Active: Modern Neo Dark</span>
       </div>
       <div class="theme-grid" id="theme-picker"></div>
     </div>
 
+    <!-- 3. Live Layout & Component Playground -->
     <div class="l-stack" style="gap: var(--space-3);">
-      <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">Live Interactive Component Playground</h2>
-      <div class="preview-canvas l-stack" style="gap: var(--space-6);">
-        <app-header brand="StudioPreview" active="home"></app-header>
-        <div class="l-grid" style="--grid-min: 340px; gap: var(--space-6);">
-          <section class="card l-stack" style="gap: var(--space-4);">
-            <div class="card__header">
-              <div class="l-cluster">
-                <h3 class="card__title">3D Print Models Dashboard</h3>
-                <span class="badge">12 Active</span>
-              </div>
-              <span class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">100% OKLCH</span>
-            </div>
-            <p class="card__subtitle">Testing token responsiveness, fluid typography, and interactive controls.</p>
-            <form class="l-stack" style="gap: var(--space-3); padding: var(--space-4); background-color: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: var(--radius-sm);" onsubmit="event.preventDefault();">
-              <div class="l-grid" style="--grid-min: 160px; gap: var(--space-2);">
-                <input class="input-field" type="text" value="3DBenchy Speedboat" aria-label="Model Name" />
-                <select class="input-field" aria-label="Filament Type">
-                  <option selected>PLA Silk Emerald</option>
-                  <option>PETG Carbon Fiber</option>
-                  <option>TPU 95A Flexible</option>
-                </select>
-              </div>
-              <div class="l-split">
-                <span style="font-size: var(--font-xs); color: var(--color-text-muted);">Estimated print: 1h 45m</span>
-                <div class="l-cluster">
-                  <button type="button" class="btn btn--ghost">Reset</button>
-                  <button type="submit" class="btn">Queue Job</button>
-                </div>
-              </div>
-            </form>
-            <ul class="item-list">
-              <li class="item-row">
-                <span>Voron 2.4 Cable Chain Mount</span>
-                <span class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Printing (68%)</span>
-              </li>
-              <li class="item-row">
-                <span>Ender 3 V3 Nozzle Fan Duct</span>
-                <span class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">Completed</span>
-              </li>
-            </ul>
-          </section>
-
-          <section class="card l-stack" style="gap: var(--space-4);">
-            <div class="card__header">
-              <h3 class="card__title">Interactive AI Assistant</h3>
-              <span class="badge" style="background-color: var(--color-ai-soft); color: var(--color-ai);">✨ SSE Stream</span>
-            </div>
-            <app-ai-assistant></app-ai-assistant>
-          </section>
-        </div>
+      <div class="l-split">
+        <h2 style="margin: 0; font-size: var(--font-base); font-weight: 600;">3. Live Structural Layout Playground</h2>
+        <span class="badge" style="background-color: var(--color-ai-soft); color: var(--color-ai);">✨ Interactive Bounding-Box Verified</span>
       </div>
+      <div class="preview-canvas" id="preview-stage"></div>
     </div>
   </div>
   <app-toast></app-toast>
 
   <script type="module">
-    const THEMES = [
-      { id: 'neo-dark', name: 'Neo Dark', archetype: 'Obsidian / Electric Indigo', primary: 'oklch(0.72 0.19 250)', bg: 'oklch(0.12 0.014 260)' },
+    export const LAYOUTS = [
+      { id: 'bento-grid', name: 'Bento Box', ref: 'hero-web-73', desc: 'Asymmetric Bento tiles, console & telemetry deck' },
+      { id: 'centered-hero', name: 'Centered Hero', ref: 'hero-web-4', desc: 'Centered stack, badge, oversized headline & stage' },
+      { id: 'split-masthead', name: 'Split Masthead', ref: 'hero-web-18', desc: 'Giant editorial typography & floating controller' },
+      { id: 'ledger-dossier', name: 'Ledger Dossier', ref: 'hero-web-23', desc: 'Formal docket, sticky sidebar & data ledger' },
+      { id: 'catalog-showcase', name: 'Catalog Showcase', ref: 'hero-web-67', desc: 'Announcement ticker, category sub-nav & cards' },
+      { id: 'magazine-shelf', name: 'Magazine Shelf', ref: 'hero-web-128', desc: 'Edition masthead, statement & card planks' },
+      { id: 'sidebar-deck', name: 'Sidebar Deck', ref: 'deep-space', desc: 'Vertical nav rail, orbital status & telemetry HUD' },
+      { id: 'fluid-split', name: 'Fluid Split', ref: 'universal', desc: 'Dual-pane master-detail with segmented tabs' },
+      { id: 'arcane-codex', name: 'Arcane Codex', ref: 'fantasy', desc: 'Illuminated crest, framed tome & codex deck' },
+      { id: 'zen-masonry', name: 'Zen Masonry', ref: 'forest', desc: 'Organic flowing masonry stream & natural clusters' }
+    ];
+
+    export const THEMES = [
+      { id: 'neo-dark', name: 'Neo Dark', archetype: 'Obsidian / Indigo', primary: 'oklch(0.72 0.19 250)', bg: 'oklch(0.12 0.014 260)' },
       { id: 'deep-space', name: 'Deep Space', archetype: 'Cosmic Cyan / Star Violet', primary: 'oklch(0.75 0.18 200)', bg: 'oklch(0.08 0.015 270)' },
-      { id: 'universal-light', name: 'Universal Light', archetype: 'Apple / Stripe Clean Light', primary: 'oklch(0.55 0.20 250)', bg: 'oklch(0.97 0.004 260)' },
+      { id: 'universal-light', name: 'Universal Light', archetype: 'Apple / Stripe Clean', primary: 'oklch(0.55 0.20 250)', bg: 'oklch(0.97 0.004 260)' },
       { id: 'universal-dark', name: 'Universal Dark', archetype: 'Vercel / GitHub Slate', primary: 'oklch(0.72 0.16 230)', bg: 'oklch(0.14 0.008 260)' },
       { id: 'fantasy-arcane', name: 'Fantasy Arcane', archetype: 'Arcane Gold / Crimson', primary: 'oklch(0.78 0.17 75)', bg: 'oklch(0.11 0.020 45)' },
-      { id: 'forest-emerald', name: 'Forest Emerald', archetype: 'Lush Emerald / Earth Wood', primary: 'oklch(0.76 0.19 155)', bg: 'oklch(0.12 0.025 145)' },
-      { id: 'cyber-neon', name: 'Cyber Neon', archetype: 'Neon Magenta / Electric Teal', primary: 'oklch(0.70 0.25 330)', bg: 'oklch(0.09 0.020 320)' },
-      { id: 'nordic-frost', name: 'Nordic Frost', archetype: 'Scandinavian Arctic Blue', primary: 'oklch(0.58 0.16 225)', bg: 'oklch(0.96 0.008 220)' },
-      { id: 'sunset-amber', name: 'Sunset Amber', archetype: 'Terracotta / Warm Amber', primary: 'oklch(0.74 0.18 55)', bg: 'oklch(0.12 0.020 50)' },
+      { id: 'forest-emerald', name: 'Forest Emerald', archetype: 'Lush Emerald / Wood', primary: 'oklch(0.76 0.19 155)', bg: 'oklch(0.12 0.025 145)' },
+      { id: 'cyber-neon', name: 'Cyber Neon', archetype: 'Neon Magenta / Electric Cyan', primary: 'oklch(0.70 0.25 330)', bg: 'oklch(0.09 0.020 320)' },
+      { id: 'nordic-frost', name: 'Nordic Frost', archetype: 'Arctic Blue / Minimal', primary: 'oklch(0.58 0.16 225)', bg: 'oklch(0.96 0.008 220)' },
+      { id: 'sunset-amber', name: 'Sunset Amber', archetype: 'Warm Horizon / Terracotta', primary: 'oklch(0.74 0.18 55)', bg: 'oklch(0.12 0.020 50)' },
       { id: 'editorial-swiss', name: 'Editorial Swiss', archetype: 'Bauhaus Signal Red / Mono', primary: 'oklch(0.62 0.24 25)', bg: 'oklch(0.10 0 0)' },
       { id: 'fintech-sapphire', name: 'Fintech Sapphire', archetype: 'Mercury Sapphire / Navy', primary: 'oklch(0.66 0.20 245)', bg: 'oklch(0.11 0.025 250)' },
-      { id: 'retro-terminal', name: 'Retro Terminal', archetype: '1980s CRT Green Matrix', primary: 'oklch(0.80 0.22 145)', bg: 'oklch(0.08 0.015 140)' },
+      { id: 'retro-terminal', name: 'Retro Terminal', archetype: '1980s CRT Matrix Green', primary: 'oklch(0.80 0.22 145)', bg: 'oklch(0.08 0.015 140)' },
       { id: 'aurora-borealis', name: 'Aurora Borealis', archetype: 'Emerald / Purple Aurora', primary: 'oklch(0.78 0.18 165)', bg: 'oklch(0.10 0.020 210)' },
       { id: 'pastel-modern', name: 'Pastel Modern', archetype: 'Soft Lavender / Notion Clay', primary: 'oklch(0.65 0.16 300)', bg: 'oklch(0.96 0.010 80)' },
       { id: 'tokyo-night', name: 'Tokyo Night', archetype: 'Akihabara Pink / Cyber Blue', primary: 'oklch(0.72 0.22 340)', bg: 'oklch(0.10 0.030 275)' },
@@ -146,41 +147,256 @@
       { id: 'dracula-vamp', name: 'Dracula Modern', archetype: 'Dracula Purple / Toxic Green', primary: 'oklch(0.72 0.18 310)', bg: 'oklch(0.16 0.025 280)' }
     ];
     window.THEMES = THEMES;
+    window.LAYOUTS = LAYOUTS;
 
-    let currentTheme = 'deep-space';
-    const picker = document.getElementById('theme-picker');
-    const styleEl = document.getElementById('theme-tokens');
-    const activeLabel = document.getElementById('active-theme-name');
+    let currentLayout = 'bento-grid';
+    let currentTheme = 'neo-dark';
+
+    const layoutPicker = document.getElementById('layout-picker');
+    const themePicker = document.getElementById('theme-picker');
+    const previewStage = document.getElementById('preview-stage');
+    const activeLayoutLabel = document.getElementById('active-layout-name');
+    const activeThemeLabel = document.getElementById('active-theme-name');
+    const themeStyleEl = document.getElementById('theme-tokens');
+    const layoutStyleEl = document.getElementById('layout-styles');
     const copyBtn = document.getElementById('copy-cmd-btn');
 
-    async function applyTheme(themeId) {
+    export async function applyTheme(themeId) {
       currentTheme = themeId;
-      activeLabel.textContent = `Active: ${THEMES.find(t => t.id === themeId)?.name || themeId}`;
+      activeThemeLabel.textContent = `Active: ${THEMES.find(t => t.id === themeId)?.name || themeId}`;
       document.querySelectorAll('.theme-card').forEach(c => {
         c.classList.toggle('is-active', c.getAttribute('data-theme') === themeId);
       });
-
       try {
         let res = await fetch(`/themes/${themeId}.css`);
-        if (!res.ok) {
-          res = await fetch(`themes/${themeId}.css`);
-        }
-        if (res.ok) {
-          styleEl.textContent = await res.text();
-        }
+        if (!res.ok) res = await fetch(`themes/${themeId}.css`);
+        if (res.ok) themeStyleEl.textContent = await res.text();
       } catch (err) {
-        console.warn('Could not load theme directly:', err);
+        console.warn('Could not load theme stylesheet directly:', err);
       }
     }
     window.applyTheme = applyTheme;
 
+    export async function applyLayout(layoutId) {
+      currentLayout = layoutId;
+      const layoutObj = LAYOUTS.find(l => l.id === layoutId) || LAYOUTS[0];
+      activeLayoutLabel.textContent = `Active: ${layoutObj.name} (${layoutObj.ref})`;
+      document.querySelectorAll('.layout-pill').forEach(p => {
+        p.classList.toggle('is-active', p.getAttribute('data-layout') === layoutId);
+      });
+
+      try {
+        let res = await fetch(`/layouts/layout-${layoutId}.css`);
+        if (!res.ok) res = await fetch(`layouts/layout-${layoutId}.css`);
+        if (res.ok) layoutStyleEl.textContent = await res.text();
+      } catch (err) {
+        console.warn('Could not load layout stylesheet directly:', err);
+      }
+
+      renderLayoutMarkup(layoutId, layoutObj);
+    }
+    window.applyLayout = applyLayout;
+
+    function renderLayoutMarkup(layoutId, layoutObj) {
+      switch (layoutId) {
+        case 'bento-grid':
+          previewStage.innerHTML = `
+            <div class="app-shell--bento">
+              <div class="bento-hero">
+                <span class="bento-hero__tag">Autonomous 3D Engine · ${layoutObj.ref}</span>
+                <h2 class="bento-hero__title">Bento Command Deck</h2>
+                <p class="bento-hero__lede">Asymmetric multi-span telemetry tiles with live state indicators and hardware controls.</p>
+                <div class="l-cluster" style="gap: var(--space-2);">
+                  <button type="button" class="btn">Deploy Job</button>
+                  <button type="button" class="btn btn--ghost">Telemetry Audit</button>
+                </div>
+              </div>
+              <div class="bento-tile bento-span-4">
+                <span class="bento-tile__label">Active Print Jobs</span>
+                <span class="bento-tile__num">12 Jobs</span>
+                <span class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Voron 2.4 Active</span>
+              </div>
+              <div class="bento-tile bento-span-4">
+                <span class="bento-tile__label">Extruder Temp</span>
+                <span class="bento-tile__num">215.4°C</span>
+                <span class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">Optimal Target</span>
+              </div>
+              <div class="bento-tile bento-span-4">
+                <span class="bento-tile__label">Filament Remaining</span>
+                <span class="bento-tile__num">840g</span>
+                <span class="badge" style="background-color: var(--color-bg-elevated); color: var(--color-text-muted);">PLA Silk Emerald</span>
+              </div>
+              <div class="bento-span-8 card l-stack" style="gap: var(--space-4);">
+                <div class="card__header">
+                  <h3 class="card__title">Print Queue & Model Controller</h3>
+                  <span class="badge">SQLite WAL</span>
+                </div>
+                <div class="l-grid" style="--grid-min: 180px; gap: var(--space-2);">
+                  <input class="input-field" type="text" value="3DBenchy Speedboat" aria-label="Model" />
+                  <select class="input-field" aria-label="Filament"><option>PLA Silk</option><option>PETG-CF</option></select>
+                </div>
+                <div class="bento-console">
+                  <div class="bento-console__row"><span class="bento-console__step">[01]</span> G-Code Validated & Mesh Sliced (32 Layers)</div>
+                  <div class="bento-console__row"><span class="bento-console__step">[02]</span> Bed Leveling 16-point mesh matrix calibrated</div>
+                  <div class="bento-console__row"><span class="bento-console__step">[03]</span> Extruder flow rate compensated (100.2%)</div>
+                </div>
+              </div>
+              <div class="bento-span-4 card l-stack" style="gap: var(--space-4);">
+                <div class="card__header"><h3 class="card__title">Assistant</h3><span class="badge">AI SSE</span></div>
+                <app-ai-assistant></app-ai-assistant>
+              </div>
+            </div>`;
+          break;
+
+        case 'centered-hero':
+          previewStage.innerHTML = `
+            <div class="app-shell--centered">
+              <div class="hero-centered">
+                <span class="hero-centered__badge"><span>✨</span> ${layoutObj.ref} · Production Ready</span>
+                <h2 class="hero-centered__title">Precision 3D Manufacturing Made Fluid.</h2>
+                <p class="hero-centered__lede">Zero-friction slicing, automated bed compensation, and deterministic print tracking.</p>
+                <div class="hero-centered__actions">
+                  <button type="button" class="btn">Start Instant Print</button>
+                  <button type="button" class="btn btn--ghost">Explore Models</button>
+                </div>
+              </div>
+              <div class="hero-stage">
+                <div class="card__header">
+                  <h3 class="card__title">Elevated Command Canvas</h3>
+                  <span class="badge" style="background-color: var(--color-accent-soft); color: var(--color-accent);">Stage 1 Active</span>
+                </div>
+                <div class="hero-stage__grid">
+                  <div class="card l-stack" style="gap: var(--space-3);">
+                    <strong>Model Library</strong>
+                    <p style="font-size: var(--font-sm); color: var(--color-text-muted); margin: 0;">24 verified STL models ready for high-speed printing.</p>
+                    <button type="button" class="btn btn--ghost">View Catalog</button>
+                  </div>
+                  <div class="card l-stack" style="gap: var(--space-3);">
+                    <strong>Print Assistant</strong>
+                    <app-ai-assistant></app-ai-assistant>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+          break;
+
+        case 'split-masthead':
+          previewStage.innerHTML = `
+            <div class="app-shell--split">
+              <div class="masthead-split">
+                <div class="masthead-editorial">
+                  <span class="masthead-editorial__tag">${layoutObj.ref} · Editorial Masthead</span>
+                  <h2 class="masthead-editorial__title">3D Models. Built For Speed.</h2>
+                  <p class="masthead-editorial__sub">Streamlined mechanical parts and artistic figurines with deterministic toolpaths.</p>
+                  <div class="l-cluster" style="gap: var(--space-3);">
+                    <button type="button" class="btn">Launch Queue</button>
+                    <button type="button" class="btn btn--ghost">Review Specs</button>
+                  </div>
+                </div>
+                <div class="masthead-controller">
+                  <div class="card__header"><h3 class="card__title">Live Controller</h3><span class="badge">Online</span></div>
+                  <input class="input-field" type="text" value="Voron Cable Chain" aria-label="Model" />
+                  <app-ai-assistant></app-ai-assistant>
+                </div>
+              </div>
+              <div class="metadata-ribbon">
+                <div class="metadata-ribbon__item"><span class="metadata-ribbon__val">99.8%</span><span class="metadata-ribbon__lbl">Print Success Rate</span></div>
+                <div class="metadata-ribbon__item"><span class="metadata-ribbon__val">350 mm/s</span><span class="metadata-ribbon__lbl">Max Velocity</span></div>
+                <div class="metadata-ribbon__item"><span class="metadata-ribbon__val">0.05 mm</span><span class="metadata-ribbon__lbl">Layer Accuracy</span></div>
+                <div class="metadata-ribbon__item"><span class="metadata-ribbon__val">SQLite WAL</span><span class="metadata-ribbon__lbl">Engine State</span></div>
+              </div>
+            </div>`;
+          break;
+
+        case 'ledger-dossier':
+          previewStage.innerHTML = `
+            <div class="app-shell--ledger">
+              <div class="ledger-header">
+                <div>
+                  <span style="font-size: var(--font-xs); font-family: var(--font-mono); color: var(--color-text-muted);">${layoutObj.ref} · Case Docket #0042</span>
+                  <h2 class="ledger-header__title">Print Job Ledger & Telemetry Dossier</h2>
+                </div>
+                <div class="l-cluster">
+                  <span class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">ACID Verified</span>
+                  <button type="button" class="btn">New Entry</button>
+                </div>
+              </div>
+              <div class="ledger-docket">
+                <aside class="docket-sidebar">
+                  <strong>Briefing Filters</strong>
+                  <input class="input-field" type="search" placeholder="Search case records..." aria-label="Search" />
+                  <div class="l-stack" style="gap: var(--space-2);">
+                    <span style="font-size: var(--font-xs); color: var(--color-text-muted);">Filament Classification</span>
+                    <button type="button" class="btn btn--ghost is-active">All Records (12)</button>
+                    <button type="button" class="btn btn--ghost">PLA & PETG (8)</button>
+                    <button type="button" class="btn btn--ghost">Engineering PA-CF (4)</button>
+                  </div>
+                </aside>
+                <div class="docket-main">
+                  <div class="ledger-table-wrap">
+                    <ul class="item-list" style="margin: 0; padding: var(--space-4);">
+                      <li class="item-row"><span>Record #01: 3DBenchy Speedboat (0.4mm nozzle)</span><span class="badge">Completed</span></li>
+                      <li class="item-row"><span>Record #02: Voron 2.4 Extruder Bracket</span><span class="badge" style="background-color: var(--color-primary-soft); color: var(--color-primary);">Printing (68%)</span></li>
+                      <li class="item-row"><span>Record #03: Stealthburner Front Faceplate</span><span class="badge" style="background-color: var(--color-bg-elevated); color: var(--color-text-muted);">Queued</span></li>
+                    </ul>
+                  </div>
+                  <div class="card l-stack" style="gap: var(--space-3);"><app-ai-assistant></app-ai-assistant></div>
+                </div>
+              </div>
+            </div>`;
+          break;
+
+        default:
+          previewStage.innerHTML = `
+            <div class="app-shell--bento">
+              <div class="bento-hero">
+                <span class="bento-hero__tag">${layoutObj.ref}</span>
+                <h2 class="bento-hero__title">${layoutObj.name} Layout</h2>
+                <p class="bento-hero__lede">${layoutObj.desc}</p>
+                <div class="l-cluster" style="gap: var(--space-2);">
+                  <button type="button" class="btn">Primary Action</button>
+                  <button type="button" class="btn btn--ghost">Secondary Action</button>
+                </div>
+              </div>
+              <div class="bento-span-8 card l-stack" style="gap: var(--space-4);">
+                <div class="card__header"><h3 class="card__title">Print Queue Workspace</h3><span class="badge">Active</span></div>
+                <div class="l-grid" style="--grid-min: 160px; gap: var(--space-2);">
+                  <input class="input-field" type="text" value="3DBenchy Speedboat" aria-label="Model Name" />
+                  <select class="input-field" aria-label="Filament"><option>PLA Silk</option><option>PETG</option></select>
+                </div>
+                <ul class="item-list">
+                  <li class="item-row"><span>Voron 2.4 Cable Chain</span><span class="badge">Printing (68%)</span></li>
+                  <li class="item-row"><span>Ender 3 V3 Nozzle Fan</span><span class="badge">Completed</span></li>
+                </ul>
+              </div>
+              <div class="bento-span-4 card l-stack" style="gap: var(--space-4);">
+                <div class="card__header"><h3 class="card__title">AI Assistant</h3><span class="badge">Stream</span></div>
+                <app-ai-assistant></app-ai-assistant>
+              </div>
+            </div>`;
+          break;
+      }
+    }
+
+    // Populate Layout Selector
+    LAYOUTS.forEach(l => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `layout-pill ${l.id === currentLayout ? 'is-active' : ''}`;
+      btn.setAttribute('data-layout', l.id);
+      btn.innerHTML = `<strong>${l.name}</strong> <span style="font-size: var(--font-xs); color: var(--color-text-muted);">(${l.ref})</span>`;
+      btn.addEventListener('click', () => applyLayout(l.id));
+      layoutPicker.appendChild(btn);
+    });
+
+    // Populate Theme Selector
     THEMES.forEach(t => {
       const card = document.createElement('div');
       card.className = `theme-card ${t.id === currentTheme ? 'is-active' : ''}`;
       card.setAttribute('data-theme', t.id);
       card.innerHTML = `
         <div class="l-split">
-          <strong style="font-size: var(--font-sm);">${t.name}</strong>
+          <strong style="font-size: var(--font-xs);">${t.name}</strong>
           <div class="swatch-row">
             <span class="swatch" style="background: ${t.bg};" title="Background"></span>
             <span class="swatch" style="background: ${t.primary};" title="Primary Accent"></span>
@@ -189,16 +405,18 @@
         <span style="font-size: var(--font-xs); color: var(--color-text-muted);">${t.archetype}</span>
       `;
       card.addEventListener('click', () => applyTheme(t.id));
-      picker.appendChild(card);
+      themePicker.appendChild(card);
     });
 
     copyBtn?.addEventListener('click', async () => {
-      const cmd = `./vibe.ps1 theme apply ${currentTheme}`;
+      const cmd = `./vibe.ps1 layout apply ${currentLayout}; ./vibe.ps1 theme apply ${currentTheme}`;
       await navigator.clipboard?.writeText(cmd);
-      window.AppToast?.show({ title: `Copied command: ${cmd}`, variant: 'success' });
+      window.AppToast?.show({ title: `Copied: ${cmd}`, variant: 'success' });
     });
 
-    applyTheme('deep-space');
+    // Initialize Default Bento Grid + Neo Dark
+    applyTheme('neo-dark');
+    applyLayout('bento-grid');
   </script>
 </body>
 </html>

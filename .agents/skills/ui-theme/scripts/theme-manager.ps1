@@ -54,7 +54,8 @@ switch ($Action) {
         $jsDir = Join-Path $tempDir "js"
         $compDir = Join-Path $tempDir "components"
         $thDir = Join-Path $tempDir "themes"
-        foreach ($d in @($cssDir, $jsDir, $compDir, $thDir)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+        $lyDir = Join-Path $tempDir "layouts"
+        foreach ($d in @($cssDir, $jsDir, $compDir, $thDir, $lyDir)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/styles-template.css") (Join-Path $cssDir "styles.css") -Force
         Copy-Item (Join-Path $templateRoot ".specify/templates/tokens-template.css") (Join-Path $cssDir "tokens.css") -Force
@@ -66,13 +67,17 @@ switch ($Action) {
             if (Test-Path $srcC) { Copy-Item $srcC (Join-Path $compDir $comp) -Force }
         }
 
-        # Copy all theme files for live fetch
+        # Copy themes and layouts
         Copy-Item "$themesDir/*.css" $thDir -Force
-        Copy-Item $gallerySrc (Join-Path $tempDir "index.html") -Force
+        $layoutsDir = Join-Path $templateRoot '.specify/layouts'
+        if (Test-Path $layoutsDir) { Copy-Item "$layoutsDir/*.css" $lyDir -Force }
 
+        Copy-Item $gallerySrc (Join-Path $tempDir "index.html") -Force
         $previewUrl = Join-Path $tempDir "index.html"
-        Write-Host "`n🚀 Launching Nov-XS Theme Studio in your browser..." -ForegroundColor Green
+        
+        Write-Host "`n🚀 Launching Nov-XS Design Studio in your browser..." -ForegroundColor Green
         Write-Host "Preview file: $previewUrl" -ForegroundColor Cyan
+        Start-Process $previewUrl
         Start-Process $previewUrl
     }
 

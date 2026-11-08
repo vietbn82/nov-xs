@@ -1,0 +1,79 @@
+/* Nov-XS Layout Archetype: catalog-showcase
+   Inspiration: Kombai hero-web-67 (Rookery Coffee)
+   Pattern: Announcement Ticker, Two-Tier Sub-Nav & Faceted Product Showcase Grid
+*/
+
+@layer layouts {
+  .app-shell--catalog {
+    max-width: var(--max-content-width);
+    margin: 0 auto;
+    padding: 0 var(--space-4) var(--space-8) var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .catalog-ticker {
+    background-color: var(--color-bg-elevated);
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-xs);
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  .catalog-nav-tier {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .catalog-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .catalog-tab {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    min-height: var(--touch-target-min);
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+
+  .catalog-tab:hover, .catalog-tab.is-active {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  .catalog-featured {
+    background: linear-gradient(135deg, var(--color-bg-surface), var(--color-bg-elevated));
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
+}

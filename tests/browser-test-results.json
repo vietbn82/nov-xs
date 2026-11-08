@@ -1,1656 +1,1287 @@
 {
-  "totalChecks": 110,
-  "passes": 5,
+  "totalChecks": 163,
+  "layoutChecks": 50,
+  "themeChecks": 110,
   "failures": 0,
   "results": [
     {
+      "type": "layout",
       "pass": 1,
-      "theme": "neo-dark",
-      "name": "Neo Dark",
+      "id": "bento-grid",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.19 250)",
-        "textMain": "oklch(0.98 0.005 260)",
-        "bgSurface": "oklch(0.16 0.016 260)",
-        "bgRoot": "oklch(0.12 0.014 260)"
-      },
-      "elapsedMs": 94
+      "elapsedMs": 120
     },
     {
+      "type": "layout",
       "pass": 1,
-      "theme": "deep-space",
-      "name": "Deep Space",
+      "id": "centered-hero",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.75 0.18 200)",
-        "textMain": "oklch(0.98 0.005 270)",
-        "bgSurface": "oklch(0.13 0.020 270)",
-        "bgRoot": "oklch(0.08 0.015 270)"
-      },
-      "elapsedMs": 87
-    },
-    {
-      "pass": 1,
-      "theme": "universal-light",
-      "name": "Universal Light",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.55 0.20 250)",
-        "textMain": "oklch(0.18 0.02 260)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.97 0.004 260)"
-      },
-      "elapsedMs": 89
-    },
-    {
-      "pass": 1,
-      "theme": "universal-dark",
-      "name": "Universal Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.16 230)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.18 0.010 260)",
-        "bgRoot": "oklch(0.14 0.008 260)"
-      },
-      "elapsedMs": 100
-    },
-    {
-      "pass": 1,
-      "theme": "fantasy-arcane",
-      "name": "Fantasy Arcane",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.17 75)",
-        "textMain": "oklch(0.96 0.020 75)",
-        "bgSurface": "oklch(0.15 0.025 45)",
-        "bgRoot": "oklch(0.11 0.020 45)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 1,
-      "theme": "forest-emerald",
-      "name": "Forest Emerald",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.19 155)",
-        "textMain": "oklch(0.97 0.015 145)",
-        "bgSurface": "oklch(0.16 0.030 145)",
-        "bgRoot": "oklch(0.12 0.025 145)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 1,
-      "theme": "cyber-neon",
-      "name": "Cyber Neon",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.70 0.25 330)",
-        "textMain": "oklch(0.98 0.010 320)",
-        "bgSurface": "oklch(0.13 0.025 320)",
-        "bgRoot": "oklch(0.09 0.020 320)"
-      },
-      "elapsedMs": 109
-    },
-    {
-      "pass": 1,
-      "theme": "nordic-frost",
-      "name": "Nordic Frost",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.58 0.16 225)",
-        "textMain": "oklch(0.17 0.020 230)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.008 220)"
-      },
-      "elapsedMs": 91
-    },
-    {
-      "pass": 1,
-      "theme": "sunset-amber",
-      "name": "Sunset Amber",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 55)",
-        "textMain": "oklch(0.98 0.010 60)",
-        "bgSurface": "oklch(0.16 0.024 50)",
-        "bgRoot": "oklch(0.12 0.020 50)"
-      },
-      "elapsedMs": 102
-    },
-    {
-      "pass": 1,
-      "theme": "editorial-swiss",
-      "name": "Editorial Swiss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.62 0.24 25)",
-        "textMain": "oklch(1.0 0 0)",
-        "bgSurface": "oklch(0.15 0 0)",
-        "bgRoot": "oklch(0.10 0 0)"
-      },
-      "elapsedMs": 99
-    },
-    {
-      "pass": 1,
-      "theme": "fintech-sapphire",
-      "name": "Fintech Sapphire",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.66 0.20 245)",
-        "textMain": "oklch(0.98 0.005 250)",
-        "bgSurface": "oklch(0.15 0.028 250)",
-        "bgRoot": "oklch(0.11 0.025 250)"
-      },
-      "elapsedMs": 93
-    },
-    {
-      "pass": 1,
-      "theme": "retro-terminal",
-      "name": "Retro Terminal",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.80 0.22 145)",
-        "textMain": "oklch(0.92 0.18 145)",
-        "bgSurface": "oklch(0.12 0.020 140)",
-        "bgRoot": "oklch(0.08 0.015 140)"
-      },
-      "elapsedMs": 88
-    },
-    {
-      "pass": 1,
-      "theme": "aurora-borealis",
-      "name": "Aurora Borealis",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.18 165)",
-        "textMain": "oklch(0.98 0.010 210)",
-        "bgSurface": "oklch(0.14 0.025 210)",
-        "bgRoot": "oklch(0.10 0.020 210)"
-      },
-      "elapsedMs": 97
-    },
-    {
-      "pass": 1,
-      "theme": "pastel-modern",
-      "name": "Pastel Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.65 0.16 300)",
-        "textMain": "oklch(0.18 0.025 60)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.010 80)"
-      },
-      "elapsedMs": 92
-    },
-    {
-      "pass": 1,
-      "theme": "tokyo-night",
-      "name": "Tokyo Night",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.22 340)",
-        "textMain": "oklch(0.98 0.010 275)",
-        "bgSurface": "oklch(0.14 0.035 275)",
-        "bgRoot": "oklch(0.10 0.030 275)"
-      },
-      "elapsedMs": 90
-    },
-    {
-      "pass": 1,
-      "theme": "luxury-monochrome",
-      "name": "Luxury Monochrome",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.88 0.01 260)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.12 0 0)",
-        "bgRoot": "oklch(0.08 0 0)"
-      },
-      "elapsedMs": 99
-    },
-    {
-      "pass": 1,
-      "theme": "coffee-roast",
-      "name": "Coffee Roast",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.15 65)",
-        "textMain": "oklch(0.96 0.015 65)",
-        "bgSurface": "oklch(0.16 0.028 45)",
-        "bgRoot": "oklch(0.12 0.025 45)"
-      },
-      "elapsedMs": 99
-    },
-    {
-      "pass": 1,
-      "theme": "crimson-forge",
-      "name": "Crimson Forge",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.68 0.22 35)",
-        "textMain": "oklch(0.98 0.005 20)",
-        "bgSurface": "oklch(0.15 0.020 20)",
-        "bgRoot": "oklch(0.11 0.015 20)"
-      },
-      "elapsedMs": 102
-    },
-    {
-      "pass": 1,
-      "theme": "ocean-abyss",
-      "name": "Ocean Abyss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.16 195)",
-        "textMain": "oklch(0.98 0.010 230)",
-        "bgSurface": "oklch(0.13 0.030 230)",
-        "bgRoot": "oklch(0.09 0.025 230)"
-      },
-      "elapsedMs": 89
-    },
-    {
-      "pass": 1,
-      "theme": "vapor-synth",
-      "name": "Vapor Synth",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.22 335)",
-        "textMain": "oklch(0.98 0.010 300)",
-        "bgSurface": "oklch(0.15 0.040 300)",
-        "bgRoot": "oklch(0.11 0.035 300)"
-      },
-      "elapsedMs": 92
-    },
-    {
-      "pass": 1,
-      "theme": "solar-clean",
-      "name": "Solar Clean",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 70)",
-        "textMain": "oklch(0.18 0.020 70)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.98 0.005 85)"
-      },
-      "elapsedMs": 94
-    },
-    {
-      "pass": 1,
-      "theme": "dracula-vamp",
-      "name": "Dracula Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.18 310)",
-        "textMain": "oklch(0.98 0.010 280)",
-        "bgSurface": "oklch(0.20 0.028 280)",
-        "bgRoot": "oklch(0.16 0.025 280)"
-      },
-      "elapsedMs": 102
-    },
-    {
-      "pass": 2,
-      "theme": "neo-dark",
-      "name": "Neo Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.19 250)",
-        "textMain": "oklch(0.98 0.005 260)",
-        "bgSurface": "oklch(0.16 0.016 260)",
-        "bgRoot": "oklch(0.12 0.014 260)"
-      },
-      "elapsedMs": 97
-    },
-    {
-      "pass": 2,
-      "theme": "deep-space",
-      "name": "Deep Space",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.75 0.18 200)",
-        "textMain": "oklch(0.98 0.005 270)",
-        "bgSurface": "oklch(0.13 0.020 270)",
-        "bgRoot": "oklch(0.08 0.015 270)"
-      },
-      "elapsedMs": 101
-    },
-    {
-      "pass": 2,
-      "theme": "universal-light",
-      "name": "Universal Light",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.55 0.20 250)",
-        "textMain": "oklch(0.18 0.02 260)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.97 0.004 260)"
-      },
-      "elapsedMs": 99
-    },
-    {
-      "pass": 2,
-      "theme": "universal-dark",
-      "name": "Universal Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.16 230)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.18 0.010 260)",
-        "bgRoot": "oklch(0.14 0.008 260)"
-      },
-      "elapsedMs": 94
-    },
-    {
-      "pass": 2,
-      "theme": "fantasy-arcane",
-      "name": "Fantasy Arcane",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.17 75)",
-        "textMain": "oklch(0.96 0.020 75)",
-        "bgSurface": "oklch(0.15 0.025 45)",
-        "bgRoot": "oklch(0.11 0.020 45)"
-      },
-      "elapsedMs": 90
-    },
-    {
-      "pass": 2,
-      "theme": "forest-emerald",
-      "name": "Forest Emerald",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.19 155)",
-        "textMain": "oklch(0.97 0.015 145)",
-        "bgSurface": "oklch(0.16 0.030 145)",
-        "bgRoot": "oklch(0.12 0.025 145)"
-      },
-      "elapsedMs": 97
-    },
-    {
-      "pass": 2,
-      "theme": "cyber-neon",
-      "name": "Cyber Neon",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.70 0.25 330)",
-        "textMain": "oklch(0.98 0.010 320)",
-        "bgSurface": "oklch(0.13 0.025 320)",
-        "bgRoot": "oklch(0.09 0.020 320)"
-      },
-      "elapsedMs": 101
-    },
-    {
-      "pass": 2,
-      "theme": "nordic-frost",
-      "name": "Nordic Frost",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.58 0.16 225)",
-        "textMain": "oklch(0.17 0.020 230)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.008 220)"
-      },
-      "elapsedMs": 94
-    },
-    {
-      "pass": 2,
-      "theme": "sunset-amber",
-      "name": "Sunset Amber",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 55)",
-        "textMain": "oklch(0.98 0.010 60)",
-        "bgSurface": "oklch(0.16 0.024 50)",
-        "bgRoot": "oklch(0.12 0.020 50)"
-      },
-      "elapsedMs": 90
-    },
-    {
-      "pass": 2,
-      "theme": "editorial-swiss",
-      "name": "Editorial Swiss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.62 0.24 25)",
-        "textMain": "oklch(1.0 0 0)",
-        "bgSurface": "oklch(0.15 0 0)",
-        "bgRoot": "oklch(0.10 0 0)"
-      },
-      "elapsedMs": 95
-    },
-    {
-      "pass": 2,
-      "theme": "fintech-sapphire",
-      "name": "Fintech Sapphire",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.66 0.20 245)",
-        "textMain": "oklch(0.98 0.005 250)",
-        "bgSurface": "oklch(0.15 0.028 250)",
-        "bgRoot": "oklch(0.11 0.025 250)"
-      },
-      "elapsedMs": 101
-    },
-    {
-      "pass": 2,
-      "theme": "retro-terminal",
-      "name": "Retro Terminal",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.80 0.22 145)",
-        "textMain": "oklch(0.92 0.18 145)",
-        "bgSurface": "oklch(0.12 0.020 140)",
-        "bgRoot": "oklch(0.08 0.015 140)"
-      },
-      "elapsedMs": 101
-    },
-    {
-      "pass": 2,
-      "theme": "aurora-borealis",
-      "name": "Aurora Borealis",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.18 165)",
-        "textMain": "oklch(0.98 0.010 210)",
-        "bgSurface": "oklch(0.14 0.025 210)",
-        "bgRoot": "oklch(0.10 0.020 210)"
-      },
-      "elapsedMs": 91
-    },
-    {
-      "pass": 2,
-      "theme": "pastel-modern",
-      "name": "Pastel Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.65 0.16 300)",
-        "textMain": "oklch(0.18 0.025 60)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.010 80)"
-      },
-      "elapsedMs": 107
-    },
-    {
-      "pass": 2,
-      "theme": "tokyo-night",
-      "name": "Tokyo Night",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.22 340)",
-        "textMain": "oklch(0.98 0.010 275)",
-        "bgSurface": "oklch(0.14 0.035 275)",
-        "bgRoot": "oklch(0.10 0.030 275)"
-      },
-      "elapsedMs": 92
-    },
-    {
-      "pass": 2,
-      "theme": "luxury-monochrome",
-      "name": "Luxury Monochrome",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.88 0.01 260)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.12 0 0)",
-        "bgRoot": "oklch(0.08 0 0)"
-      },
-      "elapsedMs": 92
-    },
-    {
-      "pass": 2,
-      "theme": "coffee-roast",
-      "name": "Coffee Roast",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.15 65)",
-        "textMain": "oklch(0.96 0.015 65)",
-        "bgSurface": "oklch(0.16 0.028 45)",
-        "bgRoot": "oklch(0.12 0.025 45)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 2,
-      "theme": "crimson-forge",
-      "name": "Crimson Forge",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.68 0.22 35)",
-        "textMain": "oklch(0.98 0.005 20)",
-        "bgSurface": "oklch(0.15 0.020 20)",
-        "bgRoot": "oklch(0.11 0.015 20)"
-      },
-      "elapsedMs": 91
-    },
-    {
-      "pass": 2,
-      "theme": "ocean-abyss",
-      "name": "Ocean Abyss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.16 195)",
-        "textMain": "oklch(0.98 0.010 230)",
-        "bgSurface": "oklch(0.13 0.030 230)",
-        "bgRoot": "oklch(0.09 0.025 230)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 2,
-      "theme": "vapor-synth",
-      "name": "Vapor Synth",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.22 335)",
-        "textMain": "oklch(0.98 0.010 300)",
-        "bgSurface": "oklch(0.15 0.040 300)",
-        "bgRoot": "oklch(0.11 0.035 300)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 2,
-      "theme": "solar-clean",
-      "name": "Solar Clean",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 70)",
-        "textMain": "oklch(0.18 0.020 70)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.98 0.005 85)"
-      },
-      "elapsedMs": 121
-    },
-    {
-      "pass": 2,
-      "theme": "dracula-vamp",
-      "name": "Dracula Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.18 310)",
-        "textMain": "oklch(0.98 0.010 280)",
-        "bgSurface": "oklch(0.20 0.028 280)",
-        "bgRoot": "oklch(0.16 0.025 280)"
-      },
-      "elapsedMs": 104
-    },
-    {
-      "pass": 3,
-      "theme": "neo-dark",
-      "name": "Neo Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.19 250)",
-        "textMain": "oklch(0.98 0.005 260)",
-        "bgSurface": "oklch(0.16 0.016 260)",
-        "bgRoot": "oklch(0.12 0.014 260)"
-      },
       "elapsedMs": 111
     },
     {
-      "pass": 3,
-      "theme": "deep-space",
-      "name": "Deep Space",
+      "type": "layout",
+      "pass": 1,
+      "id": "split-masthead",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.75 0.18 200)",
-        "textMain": "oklch(0.98 0.005 270)",
-        "bgSurface": "oklch(0.13 0.020 270)",
-        "bgRoot": "oklch(0.08 0.015 270)"
-      },
-      "elapsedMs": 139
+      "elapsedMs": 115
     },
     {
-      "pass": 3,
-      "theme": "universal-light",
-      "name": "Universal Light",
+      "type": "layout",
+      "pass": 1,
+      "id": "ledger-dossier",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.55 0.20 250)",
-        "textMain": "oklch(0.18 0.02 260)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.97 0.004 260)"
-      },
-      "elapsedMs": 90
+      "elapsedMs": 115
     },
     {
-      "pass": 3,
-      "theme": "universal-dark",
-      "name": "Universal Dark",
+      "type": "layout",
+      "pass": 1,
+      "id": "catalog-showcase",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.16 230)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.18 0.010 260)",
-        "bgRoot": "oklch(0.14 0.008 260)"
-      },
-      "elapsedMs": 90
+      "elapsedMs": 111
     },
     {
-      "pass": 3,
-      "theme": "fantasy-arcane",
-      "name": "Fantasy Arcane",
+      "type": "layout",
+      "pass": 1,
+      "id": "magazine-shelf",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.17 75)",
-        "textMain": "oklch(0.96 0.020 75)",
-        "bgSurface": "oklch(0.15 0.025 45)",
-        "bgRoot": "oklch(0.11 0.020 45)"
-      },
-      "elapsedMs": 104
+      "elapsedMs": 120
     },
     {
-      "pass": 3,
-      "theme": "forest-emerald",
-      "name": "Forest Emerald",
+      "type": "layout",
+      "pass": 1,
+      "id": "sidebar-deck",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.19 155)",
-        "textMain": "oklch(0.97 0.015 145)",
-        "bgSurface": "oklch(0.16 0.030 145)",
-        "bgRoot": "oklch(0.12 0.025 145)"
-      },
-      "elapsedMs": 131
-    },
-    {
-      "pass": 3,
-      "theme": "cyber-neon",
-      "name": "Cyber Neon",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.70 0.25 330)",
-        "textMain": "oklch(0.98 0.010 320)",
-        "bgSurface": "oklch(0.13 0.025 320)",
-        "bgRoot": "oklch(0.09 0.020 320)"
-      },
-      "elapsedMs": 102
-    },
-    {
-      "pass": 3,
-      "theme": "nordic-frost",
-      "name": "Nordic Frost",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.58 0.16 225)",
-        "textMain": "oklch(0.17 0.020 230)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.008 220)"
-      },
-      "elapsedMs": 93
-    },
-    {
-      "pass": 3,
-      "theme": "sunset-amber",
-      "name": "Sunset Amber",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 55)",
-        "textMain": "oklch(0.98 0.010 60)",
-        "bgSurface": "oklch(0.16 0.024 50)",
-        "bgRoot": "oklch(0.12 0.020 50)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 3,
-      "theme": "editorial-swiss",
-      "name": "Editorial Swiss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.62 0.24 25)",
-        "textMain": "oklch(1.0 0 0)",
-        "bgSurface": "oklch(0.15 0 0)",
-        "bgRoot": "oklch(0.10 0 0)"
-      },
-      "elapsedMs": 102
-    },
-    {
-      "pass": 3,
-      "theme": "fintech-sapphire",
-      "name": "Fintech Sapphire",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.66 0.20 245)",
-        "textMain": "oklch(0.98 0.005 250)",
-        "bgSurface": "oklch(0.15 0.028 250)",
-        "bgRoot": "oklch(0.11 0.025 250)"
-      },
-      "elapsedMs": 93
-    },
-    {
-      "pass": 3,
-      "theme": "retro-terminal",
-      "name": "Retro Terminal",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.80 0.22 145)",
-        "textMain": "oklch(0.92 0.18 145)",
-        "bgSurface": "oklch(0.12 0.020 140)",
-        "bgRoot": "oklch(0.08 0.015 140)"
-      },
-      "elapsedMs": 92
-    },
-    {
-      "pass": 3,
-      "theme": "aurora-borealis",
-      "name": "Aurora Borealis",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.18 165)",
-        "textMain": "oklch(0.98 0.010 210)",
-        "bgSurface": "oklch(0.14 0.025 210)",
-        "bgRoot": "oklch(0.10 0.020 210)"
-      },
-      "elapsedMs": 93
-    },
-    {
-      "pass": 3,
-      "theme": "pastel-modern",
-      "name": "Pastel Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.65 0.16 300)",
-        "textMain": "oklch(0.18 0.025 60)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.010 80)"
-      },
-      "elapsedMs": 91
-    },
-    {
-      "pass": 3,
-      "theme": "tokyo-night",
-      "name": "Tokyo Night",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.22 340)",
-        "textMain": "oklch(0.98 0.010 275)",
-        "bgSurface": "oklch(0.14 0.035 275)",
-        "bgRoot": "oklch(0.10 0.030 275)"
-      },
-      "elapsedMs": 91
-    },
-    {
-      "pass": 3,
-      "theme": "luxury-monochrome",
-      "name": "Luxury Monochrome",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.88 0.01 260)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.12 0 0)",
-        "bgRoot": "oklch(0.08 0 0)"
-      },
-      "elapsedMs": 95
-    },
-    {
-      "pass": 3,
-      "theme": "coffee-roast",
-      "name": "Coffee Roast",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.15 65)",
-        "textMain": "oklch(0.96 0.015 65)",
-        "bgSurface": "oklch(0.16 0.028 45)",
-        "bgRoot": "oklch(0.12 0.025 45)"
-      },
-      "elapsedMs": 105
-    },
-    {
-      "pass": 3,
-      "theme": "crimson-forge",
-      "name": "Crimson Forge",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.68 0.22 35)",
-        "textMain": "oklch(0.98 0.005 20)",
-        "bgSurface": "oklch(0.15 0.020 20)",
-        "bgRoot": "oklch(0.11 0.015 20)"
-      },
-      "elapsedMs": 118
-    },
-    {
-      "pass": 3,
-      "theme": "ocean-abyss",
-      "name": "Ocean Abyss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.16 195)",
-        "textMain": "oklch(0.98 0.010 230)",
-        "bgSurface": "oklch(0.13 0.030 230)",
-        "bgRoot": "oklch(0.09 0.025 230)"
-      },
-      "elapsedMs": 100
-    },
-    {
-      "pass": 3,
-      "theme": "vapor-synth",
-      "name": "Vapor Synth",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.22 335)",
-        "textMain": "oklch(0.98 0.010 300)",
-        "bgSurface": "oklch(0.15 0.040 300)",
-        "bgRoot": "oklch(0.11 0.035 300)"
-      },
-      "elapsedMs": 95
-    },
-    {
-      "pass": 3,
-      "theme": "solar-clean",
-      "name": "Solar Clean",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 70)",
-        "textMain": "oklch(0.18 0.020 70)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.98 0.005 85)"
-      },
-      "elapsedMs": 95
-    },
-    {
-      "pass": 3,
-      "theme": "dracula-vamp",
-      "name": "Dracula Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.18 310)",
-        "textMain": "oklch(0.98 0.010 280)",
-        "bgSurface": "oklch(0.20 0.028 280)",
-        "bgRoot": "oklch(0.16 0.025 280)"
-      },
-      "elapsedMs": 95
-    },
-    {
-      "pass": 4,
-      "theme": "neo-dark",
-      "name": "Neo Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.19 250)",
-        "textMain": "oklch(0.98 0.005 260)",
-        "bgSurface": "oklch(0.16 0.016 260)",
-        "bgRoot": "oklch(0.12 0.014 260)"
-      },
-      "elapsedMs": 114
-    },
-    {
-      "pass": 4,
-      "theme": "deep-space",
-      "name": "Deep Space",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.75 0.18 200)",
-        "textMain": "oklch(0.98 0.005 270)",
-        "bgSurface": "oklch(0.13 0.020 270)",
-        "bgRoot": "oklch(0.08 0.015 270)"
-      },
-      "elapsedMs": 114
-    },
-    {
-      "pass": 4,
-      "theme": "universal-light",
-      "name": "Universal Light",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.55 0.20 250)",
-        "textMain": "oklch(0.18 0.02 260)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.97 0.004 260)"
-      },
-      "elapsedMs": 110
-    },
-    {
-      "pass": 4,
-      "theme": "universal-dark",
-      "name": "Universal Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.16 230)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.18 0.010 260)",
-        "bgRoot": "oklch(0.14 0.008 260)"
-      },
-      "elapsedMs": 88
-    },
-    {
-      "pass": 4,
-      "theme": "fantasy-arcane",
-      "name": "Fantasy Arcane",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.17 75)",
-        "textMain": "oklch(0.96 0.020 75)",
-        "bgSurface": "oklch(0.15 0.025 45)",
-        "bgRoot": "oklch(0.11 0.020 45)"
-      },
-      "elapsedMs": 100
-    },
-    {
-      "pass": 4,
-      "theme": "forest-emerald",
-      "name": "Forest Emerald",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.19 155)",
-        "textMain": "oklch(0.97 0.015 145)",
-        "bgSurface": "oklch(0.16 0.030 145)",
-        "bgRoot": "oklch(0.12 0.025 145)"
-      },
-      "elapsedMs": 100
-    },
-    {
-      "pass": 4,
-      "theme": "cyber-neon",
-      "name": "Cyber Neon",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.70 0.25 330)",
-        "textMain": "oklch(0.98 0.010 320)",
-        "bgSurface": "oklch(0.13 0.025 320)",
-        "bgRoot": "oklch(0.09 0.020 320)"
-      },
-      "elapsedMs": 101
-    },
-    {
-      "pass": 4,
-      "theme": "nordic-frost",
-      "name": "Nordic Frost",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.58 0.16 225)",
-        "textMain": "oklch(0.17 0.020 230)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.008 220)"
-      },
-      "elapsedMs": 100
-    },
-    {
-      "pass": 4,
-      "theme": "sunset-amber",
-      "name": "Sunset Amber",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 55)",
-        "textMain": "oklch(0.98 0.010 60)",
-        "bgSurface": "oklch(0.16 0.024 50)",
-        "bgRoot": "oklch(0.12 0.020 50)"
-      },
-      "elapsedMs": 124
-    },
-    {
-      "pass": 4,
-      "theme": "editorial-swiss",
-      "name": "Editorial Swiss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.62 0.24 25)",
-        "textMain": "oklch(1.0 0 0)",
-        "bgSurface": "oklch(0.15 0 0)",
-        "bgRoot": "oklch(0.10 0 0)"
-      },
-      "elapsedMs": 137
-    },
-    {
-      "pass": 4,
-      "theme": "fintech-sapphire",
-      "name": "Fintech Sapphire",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.66 0.20 245)",
-        "textMain": "oklch(0.98 0.005 250)",
-        "bgSurface": "oklch(0.15 0.028 250)",
-        "bgRoot": "oklch(0.11 0.025 250)"
-      },
-      "elapsedMs": 105
-    },
-    {
-      "pass": 4,
-      "theme": "retro-terminal",
-      "name": "Retro Terminal",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.80 0.22 145)",
-        "textMain": "oklch(0.92 0.18 145)",
-        "bgSurface": "oklch(0.12 0.020 140)",
-        "bgRoot": "oklch(0.08 0.015 140)"
-      },
-      "elapsedMs": 95
-    },
-    {
-      "pass": 4,
-      "theme": "aurora-borealis",
-      "name": "Aurora Borealis",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.18 165)",
-        "textMain": "oklch(0.98 0.010 210)",
-        "bgSurface": "oklch(0.14 0.025 210)",
-        "bgRoot": "oklch(0.10 0.020 210)"
-      },
-      "elapsedMs": 101
-    },
-    {
-      "pass": 4,
-      "theme": "pastel-modern",
-      "name": "Pastel Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.65 0.16 300)",
-        "textMain": "oklch(0.18 0.025 60)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.010 80)"
-      },
-      "elapsedMs": 98
-    },
-    {
-      "pass": 4,
-      "theme": "tokyo-night",
-      "name": "Tokyo Night",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.22 340)",
-        "textMain": "oklch(0.98 0.010 275)",
-        "bgSurface": "oklch(0.14 0.035 275)",
-        "bgRoot": "oklch(0.10 0.030 275)"
-      },
-      "elapsedMs": 103
-    },
-    {
-      "pass": 4,
-      "theme": "luxury-monochrome",
-      "name": "Luxury Monochrome",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.88 0.01 260)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.12 0 0)",
-        "bgRoot": "oklch(0.08 0 0)"
-      },
-      "elapsedMs": 92
-    },
-    {
-      "pass": 4,
-      "theme": "coffee-roast",
-      "name": "Coffee Roast",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.15 65)",
-        "textMain": "oklch(0.96 0.015 65)",
-        "bgSurface": "oklch(0.16 0.028 45)",
-        "bgRoot": "oklch(0.12 0.025 45)"
-      },
-      "elapsedMs": 117
-    },
-    {
-      "pass": 4,
-      "theme": "crimson-forge",
-      "name": "Crimson Forge",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.68 0.22 35)",
-        "textMain": "oklch(0.98 0.005 20)",
-        "bgSurface": "oklch(0.15 0.020 20)",
-        "bgRoot": "oklch(0.11 0.015 20)"
-      },
-      "elapsedMs": 116
-    },
-    {
-      "pass": 4,
-      "theme": "ocean-abyss",
-      "name": "Ocean Abyss",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.16 195)",
-        "textMain": "oklch(0.98 0.010 230)",
-        "bgSurface": "oklch(0.13 0.030 230)",
-        "bgRoot": "oklch(0.09 0.025 230)"
-      },
-      "elapsedMs": 108
-    },
-    {
-      "pass": 4,
-      "theme": "vapor-synth",
-      "name": "Vapor Synth",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.22 335)",
-        "textMain": "oklch(0.98 0.010 300)",
-        "bgSurface": "oklch(0.15 0.040 300)",
-        "bgRoot": "oklch(0.11 0.035 300)"
-      },
-      "elapsedMs": 109
-    },
-    {
-      "pass": 4,
-      "theme": "solar-clean",
-      "name": "Solar Clean",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 70)",
-        "textMain": "oklch(0.18 0.020 70)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.98 0.005 85)"
-      },
-      "elapsedMs": 102
-    },
-    {
-      "pass": 4,
-      "theme": "dracula-vamp",
-      "name": "Dracula Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.18 310)",
-        "textMain": "oklch(0.98 0.010 280)",
-        "bgSurface": "oklch(0.20 0.028 280)",
-        "bgRoot": "oklch(0.16 0.025 280)"
-      },
-      "elapsedMs": 90
-    },
-    {
-      "pass": 5,
-      "theme": "neo-dark",
-      "name": "Neo Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.19 250)",
-        "textMain": "oklch(0.98 0.005 260)",
-        "bgSurface": "oklch(0.16 0.016 260)",
-        "bgRoot": "oklch(0.12 0.014 260)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 5,
-      "theme": "deep-space",
-      "name": "Deep Space",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.75 0.18 200)",
-        "textMain": "oklch(0.98 0.005 270)",
-        "bgSurface": "oklch(0.13 0.020 270)",
-        "bgRoot": "oklch(0.08 0.015 270)"
-      },
-      "elapsedMs": 113
-    },
-    {
-      "pass": 5,
-      "theme": "universal-light",
-      "name": "Universal Light",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.55 0.20 250)",
-        "textMain": "oklch(0.18 0.02 260)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.97 0.004 260)"
-      },
-      "elapsedMs": 96
-    },
-    {
-      "pass": 5,
-      "theme": "universal-dark",
-      "name": "Universal Dark",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.16 230)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.18 0.010 260)",
-        "bgRoot": "oklch(0.14 0.008 260)"
-      },
-      "elapsedMs": 107
-    },
-    {
-      "pass": 5,
-      "theme": "fantasy-arcane",
-      "name": "Fantasy Arcane",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.17 75)",
-        "textMain": "oklch(0.96 0.020 75)",
-        "bgSurface": "oklch(0.15 0.025 45)",
-        "bgRoot": "oklch(0.11 0.020 45)"
-      },
-      "elapsedMs": 122
-    },
-    {
-      "pass": 5,
-      "theme": "forest-emerald",
-      "name": "Forest Emerald",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.19 155)",
-        "textMain": "oklch(0.97 0.015 145)",
-        "bgSurface": "oklch(0.16 0.030 145)",
-        "bgRoot": "oklch(0.12 0.025 145)"
-      },
-      "elapsedMs": 121
-    },
-    {
-      "pass": 5,
-      "theme": "cyber-neon",
-      "name": "Cyber Neon",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.70 0.25 330)",
-        "textMain": "oklch(0.98 0.010 320)",
-        "bgSurface": "oklch(0.13 0.025 320)",
-        "bgRoot": "oklch(0.09 0.020 320)"
-      },
       "elapsedMs": 125
     },
     {
-      "pass": 5,
-      "theme": "nordic-frost",
-      "name": "Nordic Frost",
+      "type": "layout",
+      "pass": 1,
+      "id": "fluid-split",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.58 0.16 225)",
-        "textMain": "oklch(0.17 0.020 230)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.008 220)"
-      },
-      "elapsedMs": 90
+      "elapsedMs": 117
     },
     {
-      "pass": 5,
-      "theme": "sunset-amber",
-      "name": "Sunset Amber",
+      "type": "layout",
+      "pass": 1,
+      "id": "arcane-codex",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 55)",
-        "textMain": "oklch(0.98 0.010 60)",
-        "bgSurface": "oklch(0.16 0.024 50)",
-        "bgRoot": "oklch(0.12 0.020 50)"
-      },
-      "elapsedMs": 127
+      "elapsedMs": 111
     },
     {
-      "pass": 5,
-      "theme": "editorial-swiss",
-      "name": "Editorial Swiss",
+      "type": "layout",
+      "pass": 1,
+      "id": "zen-masonry",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.62 0.24 25)",
-        "textMain": "oklch(1.0 0 0)",
-        "bgSurface": "oklch(0.15 0 0)",
-        "bgRoot": "oklch(0.10 0 0)"
-      },
-      "elapsedMs": 102
+      "elapsedMs": 112
     },
     {
-      "pass": 5,
-      "theme": "fintech-sapphire",
-      "name": "Fintech Sapphire",
+      "type": "layout",
+      "pass": 2,
+      "id": "bento-grid",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.66 0.20 245)",
-        "textMain": "oklch(0.98 0.005 250)",
-        "bgSurface": "oklch(0.15 0.028 250)",
-        "bgRoot": "oklch(0.11 0.025 250)"
-      },
-      "elapsedMs": 106
+      "elapsedMs": 113
     },
     {
-      "pass": 5,
-      "theme": "retro-terminal",
-      "name": "Retro Terminal",
+      "type": "layout",
+      "pass": 2,
+      "id": "centered-hero",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.80 0.22 145)",
-        "textMain": "oklch(0.92 0.18 145)",
-        "bgSurface": "oklch(0.12 0.020 140)",
-        "bgRoot": "oklch(0.08 0.015 140)"
-      },
-      "elapsedMs": 128
-    },
-    {
-      "pass": 5,
-      "theme": "aurora-borealis",
-      "name": "Aurora Borealis",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.78 0.18 165)",
-        "textMain": "oklch(0.98 0.010 210)",
-        "bgSurface": "oklch(0.14 0.025 210)",
-        "bgRoot": "oklch(0.10 0.020 210)"
-      },
-      "elapsedMs": 128
-    },
-    {
-      "pass": 5,
-      "theme": "pastel-modern",
-      "name": "Pastel Modern",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.65 0.16 300)",
-        "textMain": "oklch(0.18 0.025 60)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.96 0.010 80)"
-      },
-      "elapsedMs": 138
-    },
-    {
-      "pass": 5,
-      "theme": "tokyo-night",
-      "name": "Tokyo Night",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.22 340)",
-        "textMain": "oklch(0.98 0.010 275)",
-        "bgSurface": "oklch(0.14 0.035 275)",
-        "bgRoot": "oklch(0.10 0.030 275)"
-      },
-      "elapsedMs": 105
-    },
-    {
-      "pass": 5,
-      "theme": "luxury-monochrome",
-      "name": "Luxury Monochrome",
-      "passed": true,
-      "interactiveCount": 16,
-      "issues": [],
-      "styles": {
-        "primary": "oklch(0.88 0.01 260)",
-        "textMain": "oklch(0.98 0 0)",
-        "bgSurface": "oklch(0.12 0 0)",
-        "bgRoot": "oklch(0.08 0 0)"
-      },
       "elapsedMs": 119
     },
     {
-      "pass": 5,
-      "theme": "coffee-roast",
-      "name": "Coffee Roast",
+      "type": "layout",
+      "pass": 2,
+      "id": "split-masthead",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.15 65)",
-        "textMain": "oklch(0.96 0.015 65)",
-        "bgSurface": "oklch(0.16 0.028 45)",
-        "bgRoot": "oklch(0.12 0.025 45)"
-      },
-      "elapsedMs": 95
+      "elapsedMs": 110
     },
     {
-      "pass": 5,
-      "theme": "crimson-forge",
-      "name": "Crimson Forge",
+      "type": "layout",
+      "pass": 2,
+      "id": "ledger-dossier",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.68 0.22 35)",
-        "textMain": "oklch(0.98 0.005 20)",
-        "bgSurface": "oklch(0.15 0.020 20)",
-        "bgRoot": "oklch(0.11 0.015 20)"
-      },
+      "elapsedMs": 120
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "catalog-showcase",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "magazine-shelf",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 111
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 118
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "fluid-split",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "arcane-codex",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 2,
+      "id": "zen-masonry",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 111
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "bento-grid",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "centered-hero",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "split-masthead",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "ledger-dossier",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 113
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "catalog-showcase",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 120
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "magazine-shelf",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "fluid-split",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "arcane-codex",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 3,
+      "id": "zen-masonry",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "bento-grid",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "centered-hero",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 110
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "split-masthead",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 122
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "ledger-dossier",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "catalog-showcase",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 122
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "magazine-shelf",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "fluid-split",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 121
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "arcane-codex",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 4,
+      "id": "zen-masonry",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "bento-grid",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "centered-hero",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "split-masthead",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "ledger-dossier",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 125
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "catalog-showcase",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "magazine-shelf",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "sidebar-deck",
+      "passed": true,
+      "issues": [],
       "elapsedMs": 123
     },
     {
+      "type": "layout",
       "pass": 5,
-      "theme": "ocean-abyss",
-      "name": "Ocean Abyss",
+      "id": "fluid-split",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.76 0.16 195)",
-        "textMain": "oklch(0.98 0.010 230)",
-        "bgSurface": "oklch(0.13 0.030 230)",
-        "bgRoot": "oklch(0.09 0.025 230)"
-      },
-      "elapsedMs": 90
+      "elapsedMs": 109
     },
     {
+      "type": "layout",
       "pass": 5,
-      "theme": "vapor-synth",
-      "name": "Vapor Synth",
+      "id": "arcane-codex",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.22 335)",
-        "textMain": "oklch(0.98 0.010 300)",
-        "bgSurface": "oklch(0.15 0.040 300)",
-        "bgRoot": "oklch(0.11 0.035 300)"
-      },
+      "elapsedMs": 107
+    },
+    {
+      "type": "layout",
+      "pass": 5,
+      "id": "zen-masonry",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 106
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "neo-dark",
+      "passed": true,
+      "issues": [],
       "elapsedMs": 94
     },
     {
-      "pass": 5,
-      "theme": "solar-clean",
-      "name": "Solar Clean",
+      "type": "theme",
+      "pass": 1,
+      "id": "deep-space",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.74 0.18 70)",
-        "textMain": "oklch(0.18 0.020 70)",
-        "bgSurface": "oklch(1.0 0 0)",
-        "bgRoot": "oklch(0.98 0.005 85)"
-      },
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "universal-light",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "universal-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 97
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 88
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 104
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "pastel-modern",
+      "passed": true,
+      "issues": [],
       "elapsedMs": 102
     },
     {
-      "pass": 5,
-      "theme": "dracula-vamp",
-      "name": "Dracula Modern",
+      "type": "theme",
+      "pass": 1,
+      "id": "tokyo-night",
       "passed": true,
-      "interactiveCount": 16,
       "issues": [],
-      "styles": {
-        "primary": "oklch(0.72 0.18 310)",
-        "textMain": "oklch(0.98 0.010 280)",
-        "bgSurface": "oklch(0.20 0.028 280)",
-        "bgRoot": "oklch(0.16 0.025 280)"
-      },
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "luxury-monochrome",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "coffee-roast",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "crimson-forge",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "ocean-abyss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "vapor-synth",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "solar-clean",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 102
+    },
+    {
+      "type": "theme",
+      "pass": 1,
+      "id": "dracula-vamp",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "neo-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "deep-space",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "universal-light",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "universal-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 116
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 111
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 108
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 104
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "pastel-modern",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 97
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "tokyo-night",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "luxury-monochrome",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "coffee-roast",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "crimson-forge",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "ocean-abyss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "vapor-synth",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "solar-clean",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 2,
+      "id": "dracula-vamp",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "neo-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "deep-space",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "universal-light",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 111
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "universal-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 104
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 99
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 104
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "pastel-modern",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "tokyo-night",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "luxury-monochrome",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "coffee-roast",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "crimson-forge",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "ocean-abyss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "vapor-synth",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "solar-clean",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 97
+    },
+    {
+      "type": "theme",
+      "pass": 3,
+      "id": "dracula-vamp",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "neo-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "deep-space",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "universal-light",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "universal-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 107
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "pastel-modern",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "tokyo-night",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "luxury-monochrome",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 89
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "coffee-roast",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "crimson-forge",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "ocean-abyss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "vapor-synth",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "solar-clean",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 4,
+      "id": "dracula-vamp",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "neo-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "deep-space",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "universal-light",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 91
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "universal-dark",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "fantasy-arcane",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 104
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "forest-emerald",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 96
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "cyber-neon",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "nordic-frost",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "sunset-amber",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 106
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "editorial-swiss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "fintech-sapphire",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 105
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "retro-terminal",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 95
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "aurora-borealis",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "pastel-modern",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 92
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "tokyo-night",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 97
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "luxury-monochrome",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "coffee-roast",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 109
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "crimson-forge",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "ocean-abyss",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 94
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "vapor-synth",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 90
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "solar-clean",
+      "passed": true,
+      "issues": [],
+      "elapsedMs": 93
+    },
+    {
+      "type": "theme",
+      "pass": 5,
+      "id": "dracula-vamp",
+      "passed": true,
+      "issues": [],
       "elapsedMs": 92
     }
   ]

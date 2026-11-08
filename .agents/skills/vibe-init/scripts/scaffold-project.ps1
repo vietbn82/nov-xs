@@ -7,6 +7,7 @@ param(
     [string]$Mission = 'Deliver focused user outcomes with zero architectural bloat.',
     [string]$TargetRoot = '',
     [string]$Theme = 'deep-space',
+    [string]$Layout = 'bento-grid',
     [switch]$InitGit
 )
 $ErrorActionPreference = 'Stop'
@@ -151,7 +152,7 @@ foreach ($webComp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-t
     }
 }
 
-# 5b. Copy Theme Studio Gallery and 22+ Themes
+# 5b. Copy Design Studio Gallery, 22+ Themes and 10 Layout Archetypes
 $dstGallery = Join-Path $appDir 'wwwroot/theme-gallery.html'
 if (-not (Test-Path -LiteralPath $dstGallery -PathType Leaf)) {
     $galleryTpl = Join-Path $repoRoot '.specify/templates/web/theme-gallery.html'
@@ -162,6 +163,24 @@ New-Item -ItemType Directory -Path $dstThemesDir -Force | Out-Null
 $srcThemesDir = Join-Path $repoRoot '.specify/themes'
 if (Test-Path -LiteralPath $srcThemesDir) {
     Copy-Item "$srcThemesDir/*.css" $dstThemesDir -Force
+}
+$dstLayoutsDir = Join-Path $appDir 'wwwroot/layouts'
+New-Item -ItemType Directory -Path $dstLayoutsDir -Force | Out-Null
+$srcLayoutsDir = Join-Path $repoRoot '.specify/layouts'
+if (Test-Path -LiteralPath $srcLayoutsDir) {
+    Copy-Item "$srcLayoutsDir/*.css" $dstLayoutsDir -Force
+}
+$chosenLayoutSrc = Join-Path $srcLayoutsDir "layout-$Layout.css"
+if (Test-Path -LiteralPath $chosenLayoutSrc) {
+    Copy-Item -LiteralPath $chosenLayoutSrc -Destination (Join-Path $cssDir 'layout.css') -Force
+    $stylesFile = Join-Path $cssDir 'styles.css'
+    if (Test-Path -LiteralPath $stylesFile) {
+        $st = [System.IO.File]::ReadAllText($stylesFile, [System.Text.Encoding]::UTF8)
+        if ($st -notmatch "layout\.css") {
+            $st = "@import url('./layout.css');`n" + $st
+            [System.IO.File]::WriteAllText($stylesFile, $st, [System.Text.UTF8Encoding]::new($false))
+        }
+    }
 }
 
 # 6. Create thin App Shell index.html (idempotent: preserve existing index.html if present)
