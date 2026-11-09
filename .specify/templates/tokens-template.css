@@ -1,6 +1,6 @@
 @layer tokens, base, components, utilities;
 
-/* Nov-XS Theme: Universal Dark (universal-dark) */
+/* Nov-XS Theme: Neo Dark (neo-dark) */
 @layer tokens {
   :root {
     /* 1. Fluid Typography Scale & Monospace */
@@ -34,23 +34,23 @@
     --radius-pill: 9999px;
 
     /* 3. Studio-Grade OKLCH Surface & Contrast Palette (WCAG 2.2 AA >= 4.5:1) */
-    --color-bg-root: oklch(0.14 0.008 260);
-    --color-bg-surface: oklch(0.18 0.010 260);
-    --color-bg-elevated: oklch(0.22 0.012 260);
-    --color-bg-glass: oklch(0.17 0.010 260 / 0.85);
+    --color-bg-root: oklch(0.12 0.014 260);
+    --color-bg-surface: oklch(0.16 0.016 260);
+    --color-bg-elevated: oklch(0.20 0.020 260);
+    --color-bg-glass: oklch(0.15 0.016 260 / 0.85);
 
-    --color-text-main: oklch(0.98 0 0);
-    --color-text-muted: oklch(0.70 0.01 260);
+    --color-text-main: oklch(0.98 0.005 260);
+    --color-text-muted: oklch(0.74 0.018 260);
 
     --color-border: oklch(0.98 0.01 260 / 0.08);
     --color-border-strong: oklch(0.98 0.01 260 / 0.16);
 
-    --color-primary: oklch(0.72 0.16 230);
-    --color-primary-soft: oklch(0.72 0.16 230 / 0.14);
-    --color-accent: oklch(0.74 0.16 160);
-    --color-accent-soft: oklch(0.74 0.16 160 / 0.14);
-    --color-ai: oklch(0.72 0.18 280);
-    --color-ai-soft: oklch(0.72 0.18 280 / 0.14);
+    --color-primary: oklch(0.72 0.19 250);
+    --color-primary-soft: oklch(0.72 0.19 250 / 0.15);
+    --color-accent: oklch(0.76 0.18 165);
+    --color-accent-soft: oklch(0.76 0.18 165 / 0.15);
+    --color-ai: oklch(0.74 0.20 310);
+    --color-ai-soft: oklch(0.74 0.20 310 / 0.15);
     --color-warning: oklch(0.82 0.15 80);
     --color-danger: oklch(0.66 0.20 25);
     --color-danger-soft: oklch(0.66 0.20 25 / 0.14);
@@ -77,7 +77,7 @@
     margin: 0;
     padding: 0;
     background-color: var(--color-bg-root);
-    background-image: radial-gradient(ellipse 60% 35% at 50% 0%, var(--color-primary-soft), transparent 70%);
+    background-image: radial-gradient(ellipse 70% 40% at 50% -10%, var(--color-primary-soft), transparent 70%), radial-gradient(ellipse 50% 30% at 85% 10%, var(--color-ai-soft), transparent 60%);
     color: var(--color-text-main);
     font-family: var(--font-sans);
     font-size: var(--font-base);
