@@ -74,27 +74,35 @@ For micro-apps and small-to-medium fullstack systems, do not pull in heavy build
 ```text
 src/[ProjectName]/wwwroot/
 ├── components/
-│   ├── app-header.js        // <app-header active="home"></app-header>
-│   ├── app-ai-drawer.js     // <app-ai-drawer></app-ai-drawer>
-│   ├── app-dialog.js        // <app-dialog></app-dialog>
-│   └── app-popover.js       // <app-popover></app-popover>
+│   ├── app-header.js        // <app-header brand="App" active="home"></app-header>
+│   ├── app-dialog.js        // <app-dialog dialog-id="x" heading="Title">…</app-dialog> (+ escapeHtml)
+│   ├── app-drawer.js        // <app-drawer drawer-id="x" heading="Title">…</app-drawer> (extends app-dialog)
+│   ├── app-cmd-palette.js   // <app-cmd-palette></app-cmd-palette> (Ctrl/⌘+K)
+│   ├── app-ai-assistant.js  // <app-ai-assistant></app-ai-assistant> (SSE + fallback)
+│   ├── app-toast.js         // <app-toast></app-toast> + window.AppToast.show()
+│   └── slice-<name>.js      // one per vertical slice
 ├── css/
-│   ├── tokens.css
-│   └── styles.css
+│   ├── tokens.css           // active theme (pure tokens)
+│   ├── base.css             // reset, focus, dialogs, derived colours
+│   ├── layout.css           // active layout archetype
+│   └── styles.css           // primitives + components (imports the three above)
 ├── js/
-│   └── app.js
+│   ├── top-layer.js
+│   └── ui-health-probe.js
 └── index.html
 ```
 
 #### Production-Grade Web Component Pattern (`components/app-header.js`):
 ```javascript
+import { escapeHtml } from './app-dialog.js';
+
 class AppHeader extends HTMLElement {
   connectedCallback() {
     if (this.hasAttribute('rendered')) return;
-    this.setAttribute('rendered', 'true');
+    this.setAttribute('rendered', '');
 
     const active = this.getAttribute('active') || 'home';
-    const brand = this.getAttribute('brand') || 'MyApp';
+    const brand = escapeHtml(this.getAttribute('brand') || 'MyApp'); // attributes are untrusted: escape before innerHTML
 
     this.innerHTML = `
       <header class="app-header">

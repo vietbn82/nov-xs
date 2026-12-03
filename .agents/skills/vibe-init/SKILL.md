@@ -30,7 +30,7 @@ This script automatically:
 - Updates [`.specify/memory/constitution.md`](../../../.specify/memory/constitution.md) with the project name and mission.
 - Creates `<ProjectName>.slnx`, `src/<ProjectName>/`, and `tests/<ProjectName>.Tests/`.
 - Copies `SqliteDatabase.cs` (`ISqliteConnectionFactory` + `SqliteSliceStore<T>`) and `ResilientAiPipeline.cs` (`DeterministicFallbackChatClient`) from [`.specify/templates/csharp/`](../../../.specify/templates/csharp/).
-- Copies `tokens.css`, `styles.css`, `top-layer.js`, `<app-header>`, and `<app-dialog>` from [`.specify/templates/web/`](../../../.specify/templates/web/).
+- Copies the chosen theme as `tokens.css`, `base.css`, `styles.css`, the chosen layout as `layout.css`, `top-layer.js`, `ui-health-probe.js`, all `app-*.js` components and the Design Studio gallery from [`.specify/templates/web/`](../../../.specify/templates/web/).
 - Invokes `new-slice.ps1` to generate `specs/001-<first-slice>/` (`spec.md`, `plan.md`, `tasks.md`) and the complete `<FirstSlice>` vertical slice + `xUnit` tests.
 
 ## Step 3: Customize Domain Logic & Verify DoD Gate

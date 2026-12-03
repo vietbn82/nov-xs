@@ -10,15 +10,15 @@
 
 See [docs/UI_ANTI_BREAKAGE_SYSTEM.md](docs/UI_ANTI_BREAKAGE_SYSTEM.md) for full details:
 1. **Zero Shared DOM/JS State (`<slice-*>` Web Components)**: `index.html` is a thin (`<= 150 line`) App Shell. Every vertical slice generates its own isolated `wwwroot/components/slice-<name>.js` using scoped `this.querySelector()`. Fixing Slice B can **never** break Slice A.
-2. **Hard Anti-Monolith Ceilings (Enforced by `audit-dod.ps1`)**: Build fails automatically if `index.html > 150 lines` or any `.js`/`.css` file exceeds `300 lines`.
+2. **Hard Anti-Monolith Ceilings (Enforced by `audit-dod.ps1`)**: `./vibe.ps1 check` fails if `index.html > 150 lines` or any `wwwroot` `.js`/`.css` file exceeds `300 lines`.
 3. **Studio-Grade Dark Craft Out of the Box**: Pre-configured 4-tier `oklch()` surface hierarchy, `1px` specular borders, radial ambient glow, `@container` responsive cards, `.empty-state`, and zero-jank CSS Grid `0fr/1fr` accordions.
-4. **Live Bounding-Box Collision Probe (`ui-health-probe.js`)**: `window.UiHealthProbe.runAudit()` mathematically verifies zero overlapping buttons/inputs, zero horizontal overflow, and valid touch targets across viewports.
+4. **Live Bounding-Box Collision Probe (`ui-health-probe.js`)**: `window.UiHealthProbe.runAudit()` verifies zero overlapping buttons/inputs, zero horizontal overflow, and valid touch targets. `./vibe.ps1 check` runs it headlessly at 375px and 1440px for every layout and theme, plus real WCAG contrast and overlay behaviour checks ([`tests/browser-test-themes.mjs`](tests/browser-test-themes.mjs)).
 
 ---
 
 ## 🚀 How to Use (Zero Friction)
 
-> **Prerequisites**: [.NET 10 SDK](https://dotnet.microsoft.com/download) and [PowerShell 7+](https://aka.ms/powershell) (`pwsh`). No Node.js, Docker, or database server required.
+> **Prerequisites**: [.NET 10 SDK](https://dotnet.microsoft.com/download) and [PowerShell 7+](https://aka.ms/powershell) (`pwsh`). No Docker or database server required. Optional: Node.js 22+ and Chrome/Edge enable `theme preview` and the headless browser checks in `vibe check` (skipped with a notice when missing).
 
 ### Option A: Pure AI Chat (0 Commands to Remember)
 Just open your AI assistant in this folder and type what you want in plain English:
@@ -33,6 +33,8 @@ If you prefer running commands yourself, use [`vibe.ps1`](vibe.ps1):
 | :--- | :--- |
 | **Start app in new `../MyApp` folder + fresh Git (default)** | `./vibe.ps1 new MyApp` |
 | **Start app right here in current folder** | `./vibe.ps1 new MyApp -Here` |
+| **Seed the constitution with a mission** | `./vibe.ps1 new MyApp -Mission "Track daily habits"` |
+| **Preview / apply themes and layouts** | `./vibe.ps1 theme preview` · `./vibe.ps1 theme apply solar-clean` · `./vibe.ps1 layout apply sidebar-deck` |
 | **Add a new feature slice** | `./vibe.ps1 slice Bookmarks` |
 | **Run the web app** | `./vibe.ps1 run` |
 | **Run tests + UI health check** | `./vibe.ps1 check` |
@@ -58,8 +60,9 @@ Nov-xs/
 │   ├── scripts/powershell/                # De-bloated SpecKit & Hook PowerShell scripts
 │   └── templates/
 │       ├── csharp/                        # SqliteDatabase (WAL Hybrid Store), ResilientAiPipeline
-│       ├── web/                           # top-layer.js, ui-health-probe.js, slice-component.js.template, etc.
-│       ├── tokens-template.css            # Studio-grade OKLCH + fluid clamp() design tokens
+│       ├── web/                           # base.css, styles-template.css, app-*.js components, gallery, probes
+│   ├── themes/                            # 22 OKLCH token themes (pure tokens; neo-dark is the reference contract)
+│   ├── layouts/                           # 10 layout archetypes (opt in via <main class="app-shell app-shell--<id>">)
 │       └── *.md                           # Lean Spec, Plan, Tasks, Checklist & Constitution templates
 └── docs/                                  # Reference Engineering Blueprints
     ├── UI_ANTI_BREAKAGE_SYSTEM.md         # 5 Iron Laws of Unbreakable & High-Craft UI
