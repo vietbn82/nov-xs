@@ -49,7 +49,7 @@ Nov-xs/
 ├── .editorconfig                          # Standardized C# 13+ & Web formatting rules
 ├── .gitignore                             # Clean .NET 10, SQLite WAL & temp-file ignores
 ├── .agents/                               # Native Antigravity Customizations
-│   ├── hooks.json                         # Protocol-compliant SessionStart & PostToolUse hooks
+│   ├── hooks.json                         # SessionStart hook (lists skills, loads rules)
 │   └── skills/
 │       ├── vibe-init/                     # 1-command project bootstrapper (SKILL.md + scaffold-project.ps1)
 │       ├── lean-slice/                    # Spec-to-TDD vertical slice builder (SKILL.md + new-slice.ps1)
@@ -59,8 +59,7 @@ Nov-xs/
 │   ├── memory/constitution.md             # Zero-bias Project Constitution & Anti-Drift Guardrail
 │   ├── scripts/powershell/                # De-bloated SpecKit & Hook PowerShell scripts
 │   └── templates/
-│       ├── csharp/                        # SqliteDatabase (WAL Hybrid Store), ResilientAiPipeline
-│       ├── web/                           # base.css, styles-template.css, app-*.js components, gallery, probes
+│       ├── app/                           # Golden app: compilable NovApp + 'Sample' slice that `vibe new`/`vibe slice` copy and rename
 │   ├── themes/                            # 22 OKLCH token themes (pure tokens; neo-dark is the reference contract)
 │   ├── layouts/                           # 10 layout archetypes (opt in via <main class="app-shell app-shell--<id>">)
 │       └── *.md                           # Lean Spec, Plan, Tasks, Checklist & Constitution templates

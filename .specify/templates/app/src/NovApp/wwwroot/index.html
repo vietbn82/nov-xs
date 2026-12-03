@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovApp</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script type="module" src="/js/top-layer.js"></script>
+  <script type="module" src="/js/ui-health-probe.js"></script>
+  <script type="module" src="/components/app-header.js"></script>
+  <script type="module" src="/components/app-dialog.js"></script>
+  <script type="module" src="/components/app-drawer.js"></script>
+  <script type="module" src="/components/app-toast.js"></script>
+  <script type="module" src="/components/app-cmd-palette.js"></script>
+  <script type="module" src="/components/app-ai-assistant.js"></script>
+  <script type="module" src="/components/slice-sample.js"></script>
+</head>
+<body>
+  <app-header brand="NovApp" active="home"></app-header>
+  <main class="app-shell app-shell--bento-grid">
+      <slice-sample></slice-sample>
+  </main>
+  <app-drawer drawer-id="app-ai-drawer" heading="AI Assistant">
+    <app-ai-assistant></app-ai-assistant>
+  </app-drawer>
+  <app-drawer drawer-id="app-inspector-drawer" heading="System &amp; AI Inspector">
+    <p class="card__subtitle">Press Ctrl+K for Command Palette, Ctrl+J for AI Assistant, or inspect live UI geometry below.</p>
+  </app-drawer>
+  <app-cmd-palette></app-cmd-palette>
+  <app-toast></app-toast>
+</body>
+</html>

@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-# Scaffolds a complete Lean SpecKit Vertical Slice backed by SQLite WAL (specs/###-<slice> + Features/<Slice> + <slice-*> Web Component + Program.cs wiring + xUnit Tests)
+# Adds a Lean SpecKit vertical slice: specs/###-<slice> + a renamed copy of the golden app's 'Sample' slice
+# (Features/<Slice>, <slice-*> Web Component, xUnit tests) + Program.cs / index.html wiring.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$SliceName,
@@ -76,235 +77,46 @@ if (-not [string]::IsNullOrWhiteSpace($ProjectName)) {
 
     $projectDir = Join-Path $srcRoot $ProjectName
     if (Test-Path -LiteralPath $projectDir -PathType Container) {
-        $sliceDir = Join-Path $projectDir "Features/$SliceName"
-        New-Item -ItemType Directory -Path $sliceDir -Force | Out-Null
         $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
-        $modelsPath = Join-Path $sliceDir "${SliceName}Models.cs"
-        if (-not (Test-Path -LiteralPath $modelsPath -PathType Leaf)) {
-            $modelsCode = @"
-using System.ComponentModel.DataAnnotations;
+        # 3. Slice files from the golden app's 'Sample' slice: Features/<Slice>/*, tests, <slice-*> component.
+        $golden = Get-GoldenRoot $repoRoot
+        if (-not (Test-Path -LiteralPath $golden -PathType Container)) {
+            throw "Golden app not found at $golden. Refresh the toolkit: ./vibe.ps1 upgrade <path-to-nov-xs>"
+        }
+        $sliceFiles = @(Get-GoldenFiles $golden | Where-Object { Test-GoldenSliceFile $_ })
+        $created = @(Copy-Renamed $golden $repoRoot $sliceFiles $ProjectName $SliceName $routeSlug)
 
-namespace $ProjectName.Features.$SliceName;
-
-public sealed record ${SliceName}Item(string Id, string Title, string Notes, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc);
-
-/// <summary>Create/update payload. Validated by AddValidation() before the endpoint runs (400 problem+json).</summary>
-public sealed record Save${SliceName}Request([Required, StringLength(200)] string Title, [StringLength(2000)] string? Notes = null);
-"@
-            [System.IO.File]::WriteAllText($modelsPath, $modelsCode, $utf8NoBom)
+        $compFile = $created | Where-Object { $_ -like "*slice-$routeSlug.js" } | Select-Object -First 1
+        if ($compFile) {
+            # The golden subtitle reads "Sample vertical slice" (now "<Slice> vertical slice"); swap in the escaped description.
+            $safeDesc = $Description.Replace('&', '&amp;').Replace('\', '&#92;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;').Replace("'", '&#39;').Replace('`', '').Replace('$', '')
+            $compJs = [System.IO.File]::ReadAllText($compFile).Replace(">$SliceName vertical slice<", ">$safeDesc<")
+            [System.IO.File]::WriteAllText($compFile, $compJs, $utf8NoBom)
         }
 
-        $servicePath = Join-Path $sliceDir "${SliceName}Service.cs"
-        if (-not (Test-Path -LiteralPath $servicePath -PathType Leaf)) {
-            $serviceCode = @"
-using $ProjectName.Infrastructure;
-
-namespace $ProjectName.Features.$SliceName;
-
-public sealed class ${SliceName}Service(ISliceStore<${SliceName}Item> store)
-{
-    public Task<IReadOnlyList<${SliceName}Item>> GetAllAsync(int limit, CancellationToken ct = default) =>
-        store.GetAllAsync(limit, ct);
-
-    public Task<${SliceName}Item?> GetAsync(string id, CancellationToken ct = default) =>
-        store.GetByIdAsync(id, ct);
-
-    public Task<${SliceName}Item> CreateAsync(Save${SliceName}Request request, CancellationToken ct = default)
-    {
-        var now = DateTimeOffset.UtcNow;
-        var item = new ${SliceName}Item(Guid.CreateVersion7().ToString("N"), request.Title.Trim(), request.Notes?.Trim() ?? string.Empty, now, now);
-        return store.UpsertAsync(item.Id, item, ct);
-    }
-
-    // ponytail: last write wins; add a version/ETag check (If-Match) when concurrent edits matter.
-    public async Task<${SliceName}Item?> UpdateAsync(string id, Save${SliceName}Request request, CancellationToken ct = default)
-    {
-        if (await store.GetByIdAsync(id, ct) is not { } existing) return null;
-        var updated = existing with { Title = request.Title.Trim(), Notes = request.Notes?.Trim() ?? string.Empty, UpdatedAtUtc = DateTimeOffset.UtcNow };
-        return await store.UpsertAsync(id, updated, ct);
-    }
-
-    public Task<bool> DeleteAsync(string id, CancellationToken ct = default) =>
-        store.DeleteAsync(id, ct);
-}
-"@
-            [System.IO.File]::WriteAllText($servicePath, $serviceCode, $utf8NoBom)
-        }
-
-        $endpointsPath = Join-Path $sliceDir "${SliceName}Endpoints.cs"
-        if (-not (Test-Path -LiteralPath $endpointsPath -PathType Leaf)) {
-            $endpointsCode = @"
-using Microsoft.AspNetCore.Http.HttpResults;
-
-namespace $ProjectName.Features.$SliceName;
-
-public static class ${SliceName}Endpoints
-{
-    public static IEndpointRouteBuilder Map${SliceName}Endpoints(this IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/api/$routeSlug").WithTags("$SliceName").ProducesValidationProblem();
-
-        group.MapGet("/", async (${SliceName}Service service, CancellationToken ct, int limit = 50) =>
-            TypedResults.Ok(await service.GetAllAsync(Math.Clamp(limit, 1, 200), ct)));
-
-        group.MapGet("/{id:length(32)}", async Task<Results<Ok<${SliceName}Item>, NotFound>> (string id, ${SliceName}Service service, CancellationToken ct) =>
-            await service.GetAsync(id, ct) is { } item ? TypedResults.Ok(item) : TypedResults.NotFound());
-
-        group.MapPost("/", async (Save${SliceName}Request request, ${SliceName}Service service, CancellationToken ct) =>
-        {
-            var created = await service.CreateAsync(request, ct);
-            return TypedResults.Created("/api/$routeSlug/" + created.Id, created);
-        });
-
-        group.MapPut("/{id:length(32)}", async Task<Results<Ok<${SliceName}Item>, NotFound>> (string id, Save${SliceName}Request request, ${SliceName}Service service, CancellationToken ct) =>
-            await service.UpdateAsync(id, request, ct) is { } item ? TypedResults.Ok(item) : TypedResults.NotFound());
-
-        group.MapDelete("/{id:length(32)}", async Task<Results<NoContent, NotFound>> (string id, ${SliceName}Service service, CancellationToken ct) =>
-            await service.DeleteAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound());
-
-        return app;
-    }
-}
-"@
-            [System.IO.File]::WriteAllText($endpointsPath, $endpointsCode, $utf8NoBom)
-        }
-
-        # 3. Scaffold Isolated Native Web Component (wwwroot/components/slice-<routeSlug>.js)
-        $compDir = Join-Path $projectDir 'wwwroot/components'
-        $sliceTplPath = Join-Path $repoRoot '.specify/templates/web/slice-component.js.template'
-        if ((Test-Path -LiteralPath $compDir -PathType Container) -and (Test-Path -LiteralPath $sliceTplPath -PathType Leaf)) {
-            $compFile = Join-Path $compDir "slice-$routeSlug.js"
-            if (-not (Test-Path -LiteralPath $compFile -PathType Leaf)) {
-                $safeDesc = $Description.Replace('&', '&amp;').Replace('\', '&#92;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;').Replace("'", '&#39;').Replace('`', '').Replace('$', '')
-                $compJs = [System.IO.File]::ReadAllText($sliceTplPath, [System.Text.Encoding]::UTF8)
-                $compJs = $compJs.Replace('__SLICE_NAME__', $SliceName).Replace('__ROUTE_SLUG__', $routeSlug).Replace('__SLICE_DESCRIPTION__', $safeDesc)
-                [System.IO.File]::WriteAllText($compFile, $compJs, $utf8NoBom)
+        # 4. Wire the component into index.html
+        $indexPath = Join-Path $projectDir 'wwwroot/index.html'
+        if (Test-Path -LiteralPath $indexPath -PathType Leaf) {
+            $indexRaw = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
+            if ($indexRaw -notmatch "slice-$routeSlug\.js") {
+                $indexRaw = $indexRaw.Replace('</head>', "  <script type=`"module`" src=`"/components/slice-$routeSlug.js`"></script>`n</head>")
             }
-
-            $indexPath = Join-Path $projectDir 'wwwroot/index.html'
-            if (Test-Path -LiteralPath $indexPath -PathType Leaf) {
-                $indexRaw = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
-                $scriptTag = "<script type=`"module`" src=`"/components/slice-$routeSlug.js`"></script>"
-                $elementTag = "<slice-$routeSlug></slice-$routeSlug>"
-                if ($indexRaw -notmatch "slice-$routeSlug\.js") {
-                    $indexRaw = $indexRaw.Replace('</head>', "  $scriptTag`n</head>")
-                }
-                if ($indexRaw -notmatch "<slice-$routeSlug>") {
-                    $indexRaw = $indexRaw.Replace('</main>', "    $elementTag`n  </main>")
-                }
-                [System.IO.File]::WriteAllText($indexPath, $indexRaw, $utf8NoBom)
+            if ($indexRaw -notmatch "<slice-$routeSlug>") {
+                $indexRaw = $indexRaw.Replace('</main>', "    <slice-$routeSlug></slice-$routeSlug>`n  </main>")
             }
+            [System.IO.File]::WriteAllText($indexPath, $indexRaw, $utf8NoBom)
         }
 
-        # 4. Auto-register SQLite SliceStore & Service in Program.cs
+        # 5. Wire the slice into Program.cs (it registers its own store + service via Add<Slice>Slice()).
         $programPath = Join-Path $projectDir 'Program.cs'
         if (Test-Path -LiteralPath $programPath -PathType Leaf) {
             $progRaw = [System.IO.File]::ReadAllText($programPath, [System.Text.Encoding]::UTF8)
             if ($progRaw -notmatch "Map${SliceName}Endpoints") {
-                $usingLine = "using $ProjectName.Features.$SliceName;`n"
-                $diBlock = @"
-builder.Services.AddSingleton<ISliceStore<${SliceName}Item>>(sp =>
-    new SqliteSliceStore<${SliceName}Item>(sp.GetRequiredService<ISqliteConnectionFactory>(), "$routeSlug"));
-builder.Services.AddSingleton<${SliceName}Service>();
-
-var app = builder.Build();
-"@
-                $progRaw = $usingLine + $progRaw
-                $progRaw = $progRaw.Replace('var app = builder.Build();', $diBlock)
+                $progRaw = "using $ProjectName.Features.$SliceName;`n" + $progRaw
+                $progRaw = $progRaw.Replace('var app = builder.Build();', "builder.Services.Add${SliceName}Slice();`n`nvar app = builder.Build();")
                 $progRaw = $progRaw.Replace('app.Run();', "app.Map${SliceName}Endpoints();`n`napp.Run();")
                 [System.IO.File]::WriteAllText($programPath, $progRaw, $utf8NoBom)
-            }
-        }
-
-        # 5. Scaffold xUnit + FluentAssertions Test Suite (Testing SQLite WAL + Minimal API Endpoints + OpenAPI)
-        $testDir = Join-Path $repoRoot "tests/$ProjectName.Tests/Features"
-        if (Test-Path -LiteralPath (Join-Path $repoRoot "tests/$ProjectName.Tests") -PathType Container) {
-            New-Item -ItemType Directory -Path $testDir -Force | Out-Null
-            $testPath = Join-Path $testDir "${SliceName}Tests.cs"
-            if (-not (Test-Path -LiteralPath $testPath -PathType Leaf)) {
-                $testCode = @"
-using System.Net;
-using System.Net.Http.Json;
-using FluentAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
-using $ProjectName.Features.$SliceName;
-using $ProjectName.Infrastructure;
-using Xunit;
-
-namespace $ProjectName.Tests.Features;
-
-public sealed class ${SliceName}Tests : IDisposable
-{
-    private readonly string _tempDb = Path.Combine(Path.GetTempPath(), `$"test-$routeSlug-{Guid.NewGuid():N}.db");
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    [Fact]
-    public async Task Service_CreateUpdateDelete_PersistsInSqliteWal()
-    {
-        using var factory = new SqliteConnectionFactory(_tempDb);
-        var service = new ${SliceName}Service(new SqliteSliceStore<${SliceName}Item>(factory, "$routeSlug"));
-
-        var created = await service.CreateAsync(new Save${SliceName}Request("SQLite WAL Item", "Verified via TDD"), Ct);
-        created.Id.Should().HaveLength(32);
-
-        (await service.UpdateAsync(created.Id, new Save${SliceName}Request("Renamed"), Ct))!.Title.Should().Be("Renamed");
-        (await service.GetAllAsync(10, Ct)).Should().ContainSingle(x => x.Title == "Renamed");
-
-        (await service.DeleteAsync(created.Id, Ct)).Should().BeTrue();
-        (await service.GetAllAsync(10, Ct)).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Api_RoundTrip_CreateReadUpdateListDelete()
-    {
-        await using var baseFactory = new WebApplicationFactory<Program>();
-        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
-        using var client = appFactory.CreateClient();
-
-        var create = await client.PostAsJsonAsync("/api/$routeSlug", new Save${SliceName}Request("First", "note"), Ct);
-        create.StatusCode.Should().Be(HttpStatusCode.Created);
-        var created = (await create.Content.ReadFromJsonAsync<${SliceName}Item>(Ct))!;
-
-        (await client.GetAsync(create.Headers.Location, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var update = await client.PutAsJsonAsync(`$"/api/$routeSlug/{created.Id}", new Save${SliceName}Request("Renamed"), Ct);
-        (await update.Content.ReadFromJsonAsync<${SliceName}Item>(Ct))!.Title.Should().Be("Renamed");
-
-        var list = await client.GetFromJsonAsync<List<${SliceName}Item>>("/api/${routeSlug}?limit=10", Ct);
-        list.Should().ContainSingle(x => x.Id == created.Id);
-
-        (await client.DeleteAsync(`$"/api/$routeSlug/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await client.GetAsync(`$"/api/$routeSlug/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Theory]
-    [InlineData("   ")]
-    [InlineData("This title is far too long for the slice and must be rejected by DataAnnotations validation before it ever reaches the service layer, because the limit is two hundred characters in total, which this sentence clearly exceeds.")]
-    public async Task Api_InvalidTitle_ReturnsValidationProblem(string title)
-    {
-        await using var baseFactory = new WebApplicationFactory<Program>();
-        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
-        using var client = appFactory.CreateClient();
-
-        var response = await client.PostAsJsonAsync("/api/$routeSlug", new Save${SliceName}Request(title), Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-    }
-
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var suffix in new[] { "", "-wal", "-shm" })
-        {
-            File.Delete(_tempDb + suffix);
-        }
-    }
-}
-"@
-                [System.IO.File]::WriteAllText($testPath, $testCode, $utf8NoBom)
             }
         }
     }

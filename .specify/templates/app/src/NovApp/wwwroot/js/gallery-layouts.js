@@ -9,7 +9,7 @@ const assistant = (title = 'Assistant') =>
   `<div class="card l-stack"><div class="card__header"><h3 class="card__title">${title}</h3><span class="badge">AI SSE</span></div><app-ai-assistant></app-ai-assistant></div>`;
 const rows = (...items) =>
   `<ul class="item-list">${items.map(([text, state]) => `<li class="item-row"><span>${text}</span><span class="badge">${state}</span></li>`).join('')}</ul>`;
-const sampleRows = rows(['Quarterly planning notes', 'Done'], ['Customer interview synthesis', 'In progress'], ['Release checklist', 'Queued']);
+const demoRows = rows(['Quarterly planning notes', 'Done'], ['Customer interview synthesis', 'In progress'], ['Release checklist', 'Queued']);
 
 export const LAYOUT_MARKUP = {
   'bento-grid': () => `
@@ -44,7 +44,7 @@ export const LAYOUT_MARKUP = {
     <div class="ledger-docket">
       <aside class="docket-sidebar"><strong>Filters</strong><input class="input-field" type="search" placeholder="Search records…" aria-label="Search records" />
         <button type="button" class="btn btn--ghost">All records</button><button type="button" class="btn btn--ghost">Open only</button></aside>
-      <div class="docket-main"><div class="ledger-table-wrap">${sampleRows}</div>${assistant()}</div></div>`,
+      <div class="docket-main"><div class="ledger-table-wrap">${demoRows}</div>${assistant()}</div></div>`,
 
   'catalog-showcase': () => `
     <div class="catalog-ticker">New: offline AI fallback for every slice</div>
@@ -69,7 +69,7 @@ export const LAYOUT_MARKUP = {
   'fluid-split': () => `
     <div class="fluid-toolbar"><h2 class="card__title">Projects</h2><div class="segmented-control" role="group" aria-label="View">${['List', 'Board', 'Timeline'].map((t, i) =>
       `<button type="button" class="segmented-btn${i ? '' : ' is-active'}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>
-    <div class="fluid-panes"><div class="pane-master">${card('Active projects', 'Three projects in flight.')}<div class="card">${sampleRows}</div></div>
+    <div class="fluid-panes"><div class="pane-master">${card('Active projects', 'Three projects in flight.')}<div class="card">${demoRows}</div></div>
       <aside class="pane-inspector"><strong>Inspector</strong><app-ai-assistant></app-ai-assistant></aside></div>`,
 
   'arcane-codex': () => `

@@ -1,0 +1,79 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using NovApp.Features.Sample;
+using NovApp.Infrastructure;
+using Xunit;
+
+namespace NovApp.Tests.Features;
+
+public sealed class SampleTests : IDisposable
+{
+    private readonly string _tempDb = Path.Combine(Path.GetTempPath(), $"test-sample-{Guid.NewGuid():N}.db");
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Service_CreateUpdateDelete_PersistsInSqliteWal()
+    {
+        using var factory = new SqliteConnectionFactory(_tempDb);
+        var service = new SampleService(new SqliteSliceStore<SampleItem>(factory, "sample"));
+
+        var created = await service.CreateAsync(new SaveSampleRequest("SQLite WAL Item", "Verified via TDD"), Ct);
+        created.Id.Should().HaveLength(32);
+
+        (await service.UpdateAsync(created.Id, new SaveSampleRequest("Renamed"), Ct))!.Title.Should().Be("Renamed");
+        (await service.GetAllAsync(10, Ct)).Should().ContainSingle(x => x.Title == "Renamed");
+
+        (await service.DeleteAsync(created.Id, Ct)).Should().BeTrue();
+        (await service.GetAllAsync(10, Ct)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Api_RoundTrip_CreateReadUpdateListDelete()
+    {
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
+        using var client = appFactory.CreateClient();
+
+        var create = await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest("First", "note"), Ct);
+        create.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = (await create.Content.ReadFromJsonAsync<SampleItem>(Ct))!;
+
+        (await client.GetAsync(create.Headers.Location, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var update = await client.PutAsJsonAsync($"/api/sample/{created.Id}", new SaveSampleRequest("Renamed"), Ct);
+        (await update.Content.ReadFromJsonAsync<SampleItem>(Ct))!.Title.Should().Be("Renamed");
+
+        var list = await client.GetFromJsonAsync<List<SampleItem>>("/api/sample?limit=10", Ct);
+        list.Should().ContainSingle(x => x.Id == created.Id);
+
+        (await client.DeleteAsync($"/api/sample/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync($"/api/sample/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("This title is far too long for the slice and must be rejected by DataAnnotations validation before it ever reaches the service layer, because the limit is two hundred characters in total, which this sentence clearly exceeds.")]
+    public async Task Api_InvalidTitle_ReturnsValidationProblem(string title)
+    {
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
+        using var client = appFactory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest(title), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            File.Delete(_tempDb + suffix);
+        }
+    }
+}

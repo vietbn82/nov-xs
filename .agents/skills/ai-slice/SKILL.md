@@ -24,7 +24,7 @@ Follow this workflow whenever adding AI capabilities to a Vertical Slice. Refere
 ## 2. Enforce the 3 Non-Negotiable AI Guardrails
 
 1. **Zero CLI Spawning**: Never call `Process.Start` to invoke external CLI tools for AI inference; always inject `IChatClient` or `IEmbeddingGenerator`.
-2. **Mandatory Offline/Test Fallback**: Provider outages are handled once in `Program.cs` (`OrderedFailoverChatClient` falls back to `DeterministicFallbackChatClient` from [`.specify/templates/csharp/ResilientAiPipeline.cs.template`](../../../.specify/templates/csharp/ResilientAiPipeline.cs.template)); don't add per-slice `try`/`catch` around `IChatClient`. A slice only adds its own heuristic when the fallback's placeholder output isn't usable for that feature.
+2. **Mandatory Offline/Test Fallback**: Provider outages are handled once in `Program.cs` (`OrderedFailoverChatClient` falls back to `DeterministicFallbackChatClient` from [`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](../../../.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs)); don't add per-slice `try`/`catch` around `IChatClient`. A slice only adds its own heuristic when the fallback's placeholder output isn't usable for that feature.
 3. **Cancellation & Timeout Hygiene**: Forward `CancellationToken ct` from every Minimal API endpoint to `IChatClient`.
 
 ## 3. Connect a Real Model (optional)

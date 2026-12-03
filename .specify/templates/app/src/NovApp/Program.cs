@@ -4,8 +4,9 @@ using System.Threading.RateLimiting;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using Scalar.AspNetCore;
-using __PROJECT_NAME__.Features.Ai;
-using __PROJECT_NAME__.Infrastructure;
+using NovApp.Features.Ai;
+using NovApp.Features.Sample;
+using NovApp.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,9 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = aiPermitsPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
+// Feature slices register themselves; `vibe slice <Name>` adds its Add<Name>Slice() / Map<Name>Endpoints() lines here.
+builder.Services.AddSampleSlice();
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -83,6 +87,8 @@ app.UseRateLimiter();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
 app.MapAiEndpoints();
+
+app.MapSampleEndpoints();
 
 app.Run();
 

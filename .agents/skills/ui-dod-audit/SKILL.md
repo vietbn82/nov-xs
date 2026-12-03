@@ -38,7 +38,7 @@ node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/
 
 It covers every layout and theme at 375px and 1440px (geometry probe + WCAG contrast for text, muted text and button text), the app shell with each overlay open, and behaviour (combobox keyboard flow, backdrop light-dismiss, toast roles, AI streaming). For manual checks in a browser or DevTools MCP:
 1. Inspect the page at **Mobile (`375x812`)** and **Desktop (`1440x900`)**.
-2. Execute `window.UiHealthProbe.runAudit()` in the browser console (from [ui-health-probe.js](../../../.specify/templates/web/ui-health-probe.js)) and confirm `passed: true`:
+2. Execute `window.UiHealthProbe.runAudit()` in the browser console (from [ui-health-probe.js](../../../.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js)) and confirm `passed: true`:
    - Zero horizontal overflow (`scrollWidth <= clientWidth`).
    - Zero overlapping interactive controls (`ELEMENT_OVERLAP` bounding-box check).
    - All buttons/inputs meet minimum hit target bounds (`>= 44px`).

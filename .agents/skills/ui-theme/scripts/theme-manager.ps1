@@ -42,7 +42,8 @@ switch ($Action) {
     }
 
     'preview' {
-        $gallerySrc = Join-Path $templateRoot '.specify/templates/web/theme-gallery.html'
+        $web = Join-Path (Get-GoldenRoot $templateRoot) 'src/NovApp/wwwroot'
+        $gallerySrc = Join-Path $web 'theme-gallery.html'
         if (-not (Test-Path $gallerySrc)) {
             Write-Error "Gallery template not found at: $gallerySrc"
             exit 1
@@ -59,17 +60,15 @@ switch ($Action) {
         foreach ($d in @($cssDir, $jsDir, $compDir, $thDir, $lyDir)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 
         $tokensSrc = Join-Path $themesDir 'neo-dark.css'
-        $baseSrc = Join-Path $templateRoot '.specify/templates/web/base.css'
-        $stylesSrc = Join-Path $templateRoot '.specify/templates/web/styles-template.css'
+        $baseSrc = Join-Path $web 'css/base.css'
+        $stylesSrc = Join-Path $web 'css/styles.css'
         Copy-Item $stylesSrc (Join-Path $cssDir 'styles.css') -Force
         Copy-Item $tokensSrc (Join-Path $cssDir 'tokens.css') -Force
         Copy-Item $baseSrc (Join-Path $cssDir 'base.css') -Force
         Copy-Item (Join-Path $templateRoot '.specify/layouts/layout-bento-grid.css') (Join-Path $cssDir 'layout.css') -Force
-        Copy-Item (Join-Path $templateRoot ".specify/templates/web/top-layer.js") (Join-Path $jsDir "top-layer.js") -Force
-        Copy-Item (Join-Path $templateRoot ".specify/templates/web/ui-health-probe.js") (Join-Path $jsDir "ui-health-probe.js") -Force
+        Copy-Item (Join-Path $web 'js/*.js') $jsDir -Force
 
-        Copy-Item (Join-Path $templateRoot '.specify/templates/web/app-*.js') $compDir -Force
-        Copy-Item (Join-Path $templateRoot '.specify/templates/web/gallery-*.js') $jsDir -Force
+        Copy-Item (Join-Path $web 'components/app-*.js') $compDir -Force
 
         # Copy individual themes and layouts
         Copy-Item "$themesDir/*.css" $thDir -Force

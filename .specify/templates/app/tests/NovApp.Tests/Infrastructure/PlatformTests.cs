@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
-using __PROJECT_NAME__.Features.Ai;
-using __PROJECT_NAME__.Infrastructure;
+using NovApp.Features.Ai;
+using NovApp.Infrastructure;
 using Xunit;
 
-namespace __PROJECT_NAME__.Tests.Infrastructure;
+namespace NovApp.Tests.Infrastructure;
 
 /// <summary>Cross-cutting behaviour of the app shell: AI endpoints, health, problem details, prod gating, headers.</summary>
 public sealed class PlatformTests : IDisposable

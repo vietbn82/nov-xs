@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace __PROJECT_NAME__.Infrastructure;
+namespace NovApp.Infrastructure;
 
 public interface ISqliteConnectionFactory : IDisposable
 {

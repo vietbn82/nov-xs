@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NovApp/NovApp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NovApp.Tests/NovApp.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 
-namespace __PROJECT_NAME__.Infrastructure;
+namespace NovApp.Infrastructure;
 
 /// <summary>
 /// Deterministic offline/test IChatClient fallback that guarantees 100% testability

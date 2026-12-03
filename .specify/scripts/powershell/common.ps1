@@ -135,7 +135,7 @@ function ConvertTo-KebabCase([string]$Pascal) {
 }
 
 # Names that collide with types the generated C# code already uses (Task<>, Results<>, Program, ...).
-$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'FluentAssertions')
+$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'FluentAssertions', 'Ai')
 function Assert-SliceName([string]$Pascal) {
     if ($Pascal -in $script:ReservedSliceNames) {
         throw "Slice name '$Pascal' collides with a type used by the generated C#. Pick a more specific name (e.g. '${Pascal}Board', 'Todo${Pascal}')."
@@ -154,6 +154,37 @@ function Find-WebRoot([string]$Root) {
 
 function Get-CatalogIds([string]$Dir, [string]$Prefix = '') {
     @(Get-ChildItem -LiteralPath $Dir -Filter "$Prefix*.css" -File | ForEach-Object { $_.BaseName.Substring($Prefix.Length) } | Sort-Object)
+}
+
+# --- Golden app: .specify/templates/app is a real, compilable NovApp with one 'Sample' slice ---
+
+function Get-GoldenRoot([string]$Root) { Join-Path $Root '.specify/templates/app' }
+
+# Source files of the golden app as forward-slash relative paths (build output and local data skipped).
+function Get-GoldenFiles([string]$GoldenRoot) {
+    @(Get-ChildItem -LiteralPath $GoldenRoot -Recurse -File |
+        ForEach-Object { [System.IO.Path]::GetRelativePath($GoldenRoot, $_.FullName).Replace('\', '/') } |
+        Where-Object { $_ -notmatch '(^|/)(bin|obj|Data|TestResults)/' })
+}
+
+# The files one feature slice owns (copied per `vibe slice`); everything else is the app shell.
+function Test-GoldenSliceFile([string]$Rel) { $Rel -match '(^|/)Features/Sample/|/SampleTests\.cs$|/slice-sample\.js$' }
+
+# Copies golden files into $To, renaming NovApp / Sample / sample in paths and contents in a single regex pass
+# (so a slice named e.g. 'Resample' is never renamed twice). Existing files are kept. Returns the written paths.
+function Copy-Renamed([string]$From, [string]$To, [string[]]$Files, [string]$Project, [string]$Slice, [string]$Slug) {
+    $map = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $map['NovApp'] = $Project; $map['Sample'] = $Slice; $map['sample'] = $Slug
+    $evaluator = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $map[$m.Value] }
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    foreach ($rel in $Files) {
+        $dst = [System.IO.Path]::GetFullPath((Join-Path $To ([regex]::Replace($rel, 'NovApp|Sample|sample', $evaluator))))
+        if (Test-Path -LiteralPath $dst) { continue }
+        New-Item -ItemType Directory -Path (Split-Path $dst -Parent) -Force | Out-Null
+        $text = [System.IO.File]::ReadAllText((Join-Path $From $rel), [System.Text.Encoding]::UTF8)
+        [System.IO.File]::WriteAllText($dst, [regex]::Replace($text, 'NovApp|Sample|sample', $evaluator), $utf8)
+        $dst
+    }
 }
 
 # --- Template provenance & upgrade (vibe.ps1 upgrade) ---
@@ -186,7 +217,7 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     foreach ($dir in '.agents', '.specify/scripts', '.specify/templates', '.specify/themes', '.specify/layouts', 'docs') {
         $srcDir = Join-Path $TemplateRoot $dir
         if (-not (Test-Path -LiteralPath $srcDir)) { continue }
-        Get-ChildItem -LiteralPath $srcDir -Recurse -File | ForEach-Object {
+        Get-ChildItem -LiteralPath $srcDir -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|Data|TestResults)[\\/]' } | ForEach-Object {
             & $add $_.FullName (Join-Path (Join-Path $AppRoot $dir) ([System.IO.Path]::GetRelativePath($srcDir, $_.FullName)))
         }
     }
@@ -197,14 +228,15 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     $webRoot = Find-WebRoot $AppRoot
     $reportOnly = @()
     if ($webRoot) {
-        $web = Join-Path $TemplateRoot '.specify/templates/web'
-        Get-ChildItem -LiteralPath $web -Filter 'app-*.js' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "components/$($_.Name)") }
-        foreach ($js in 'top-layer.js', 'ui-health-probe.js', 'gallery-app.js', 'gallery-layouts.js') { & $add (Join-Path $web $js) (Join-Path $webRoot "js/$js") }
-        & $add (Join-Path $web 'base.css') (Join-Path $webRoot 'css/base.css')
-        & $add (Join-Path $web 'theme-gallery.html') (Join-Path $webRoot 'theme-gallery.html')
+        # Framework web files live at the same wwwroot-relative paths in the golden app and in every app.
+        $web = Join-Path (Get-GoldenRoot $TemplateRoot) 'src/NovApp/wwwroot'
+        foreach ($rel in @(Get-ChildItem -LiteralPath (Join-Path $web 'components') -Filter 'app-*.js' | ForEach-Object { "components/$($_.Name)" }) +
+            @(Get-ChildItem -LiteralPath (Join-Path $web 'js') -Filter '*.js' | ForEach-Object { "js/$($_.Name)" }) + 'css/base.css', 'theme-gallery.html') {
+            & $add (Join-Path $web $rel) (Join-Path $webRoot $rel)
+        }
         Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/themes') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "themes/$($_.Name)") }
         Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/layouts') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "layouts/$($_.Name)") }
-        $reportOnly += [pscustomobject]@{ Src = (Join-Path $web 'styles-template.css'); Dst = (Join-Path $webRoot 'css/styles.css') }
+        $reportOnly += [pscustomobject]@{ Src = (Join-Path $web 'css/styles.css'); Dst = (Join-Path $webRoot 'css/styles.css') }
     }
 
     $updated = @($pairs | Where-Object { Copy-IfChanged $_.Src $_.Dst } | ForEach-Object { [System.IO.Path]::GetRelativePath($AppRoot, $_.Dst) })

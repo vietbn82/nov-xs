@@ -36,7 +36,7 @@
 
 * **Zero-Ops Persistence (SQLite WAL Hybrid Store):**
   - **Why Not EF Core Migrations for Vibe Coding?** AI coding agents frequently break EF Core migration snapshots during rapid domain iteration. Conversely, flat JSON files lack ACID transactions, concurrent read/write safety, and SQL indexing.
-  - **The Optimal Architecture (`SqliteDatabase.cs.template`):** Embedded **SQLite (`Microsoft.Data.Sqlite`) in `WAL` mode** combining a zero-migration JSON document store (`SqliteSliceStore<T>`) with full relational SQL access (`ISqliteConnectionFactory`):
+  - **The Optimal Architecture (`Infrastructure/SqliteDatabase.cs` in the golden app):** Embedded **SQLite (`Microsoft.Data.Sqlite`) in `WAL` mode** combining a zero-migration JSON document store (`SqliteSliceStore<T>`) with full relational SQL access (`ISqliteConnectionFactory`):
     ```sql
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;

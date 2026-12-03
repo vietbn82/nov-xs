@@ -1,8 +1,8 @@
 // Isolated Vertical Slice Web Component Template
 // Enforces 4-state completeness (Loading, Empty, Populated, Error) and scoped this.querySelector() isolation.
-// CRUD against /api/__ROUTE_SLUG__: create (form), inline edit (Edit -> Enter saves, Escape/blur cancels), delete.
+// CRUD against /api/sample: create (form), inline edit (Edit -> Enter saves, Escape/blur cancels), delete.
 
-class Slice__SLICE_NAME__ extends HTMLElement {
+class SliceSample extends HTMLElement {
   items = new Map();
   editingId = null;
   loadCtrl = null;
@@ -11,7 +11,7 @@ class Slice__SLICE_NAME__ extends HTMLElement {
     if (!this.hasAttribute('rendered')) {
       this.setAttribute('rendered', 'true');
       this.classList.add('slice-host'); // custom elements are display:inline by default
-      this.apiBase = '/api/__ROUTE_SLUG__';
+      this.apiBase = '/api/sample';
       this.renderShell();
       this.bindEvents();
     }
@@ -24,14 +24,14 @@ class Slice__SLICE_NAME__ extends HTMLElement {
 
   renderShell() {
     this.innerHTML = `
-      <section class="card l-stack" aria-labelledby="heading-__ROUTE_SLUG__">
+      <section class="card l-stack" aria-labelledby="heading-sample">
         <div class="card__header">
-          <h2 id="heading-__ROUTE_SLUG__" class="card__title">__SLICE_NAME__</h2>
+          <h2 id="heading-sample" class="card__title">Sample</h2>
           <span class="badge" data-role="count">0</span>
         </div>
-        <p class="card__subtitle">__SLICE_DESCRIPTION__</p>
+        <p class="card__subtitle">Sample vertical slice</p>
         <form data-role="form" class="input-group">
-          <input data-role="input" class="input-field" type="text" placeholder="Add new __ROUTE_SLUG__ item..." required maxlength="200" aria-label="New __SLICE_NAME__ title" />
+          <input data-role="input" class="input-field" type="text" placeholder="Add new sample item..." required maxlength="200" aria-label="New Sample title" />
           <button type="submit" data-role="submit" class="btn">Add</button>
         </form>
         <ul data-role="list" class="item-list" aria-live="polite">
@@ -55,7 +55,7 @@ class Slice__SLICE_NAME__ extends HTMLElement {
       try {
         await this.send('POST', this.apiBase, { title });
         input.value = '';
-        window.AppToast?.show({ title: 'Saved to __SLICE_NAME__', variant: 'success' });
+        window.AppToast?.show({ title: 'Saved to Sample', variant: 'success' });
         await this.loadItems();
       } catch {
         window.AppToast?.show({ title: 'Unable to save item.', variant: 'danger' });
@@ -208,6 +208,6 @@ class Slice__SLICE_NAME__ extends HTMLElement {
   }
 }
 
-if (!customElements.get('slice-__ROUTE_SLUG__')) {
-  customElements.define('slice-__ROUTE_SLUG__', Slice__SLICE_NAME__);
+if (!customElements.get('slice-sample')) {
+  customElements.define('slice-sample', SliceSample);
 }

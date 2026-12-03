@@ -192,7 +192,7 @@ public static IReadOnlyList<T> TopKSimilar<T>(
 
 ## 7. Core Pattern 6: Deterministic AI Unit Testing
 
-Use [`.specify/templates/csharp/ResilientAiPipeline.cs.template`](../.specify/templates/csharp/ResilientAiPipeline.cs.template) (`DeterministicFallbackChatClient`) or a canned `IChatClient` stub in `xUnit` so `dotnet test` runs in `< 100ms` with zero network calls or API keys:
+Use [`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](../.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs) (`DeterministicFallbackChatClient`) or a canned `IChatClient` stub in `xUnit` so `dotnet test` runs in `< 100ms` with zero network calls or API keys:
 
 ```csharp
 [Fact]

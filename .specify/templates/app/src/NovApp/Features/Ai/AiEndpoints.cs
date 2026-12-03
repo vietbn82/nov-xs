@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.AI;
 
-namespace __PROJECT_NAME__.Features.Ai;
+namespace NovApp.Features.Ai;
 
 public sealed record AiPromptRequest([Required, StringLength(4000)] string Prompt);
 

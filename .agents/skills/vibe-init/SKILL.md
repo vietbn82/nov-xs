@@ -28,9 +28,8 @@ pwsh -NoProfile -File ./vibe.ps1 new "<ProjectName>" "<FirstSlice>" -Mission "<M
 
 This script automatically:
 - Updates [`.specify/memory/constitution.md`](../../../.specify/memory/constitution.md) with the project name and mission.
-- Creates `<ProjectName>.slnx`, `src/<ProjectName>/`, and `tests/<ProjectName>.Tests/`.
-- Copies `SqliteDatabase.cs` (`ISqliteConnectionFactory` + `SqliteSliceStore<T>`) and `ResilientAiPipeline.cs` (`DeterministicFallbackChatClient`) from [`.specify/templates/csharp/`](../../../.specify/templates/csharp/).
-- Copies the chosen theme as `tokens.css`, `base.css`, `styles.css`, the chosen layout as `layout.css`, `top-layer.js`, `ui-health-probe.js`, all `app-*.js` components and the Design Studio gallery from [`.specify/templates/web/`](../../../.specify/templates/web/).
+- Copies the **golden app** [`.specify/templates/app/`](../../../.specify/templates/app/) (a real, compilable `NovApp` with one `Sample` slice) and renames `NovApp`/`Sample`/`sample` to your project, first slice and route: `<ProjectName>.slnx`, `src/<ProjectName>/` (Program.cs, Infrastructure, AI endpoints, wwwroot shell and components) and `tests/<ProjectName>.Tests/`.
+- Copies the chosen theme as `tokens.css` and the chosen layout as `layout.css` (plus every theme/layout for the Design Studio gallery).
 - Invokes `new-slice.ps1` to generate `specs/001-<first-slice>/` (`spec.md`, `plan.md`, `tasks.md`) and the complete `<FirstSlice>` vertical slice + `xUnit` tests.
 
 ## Step 3: Customize Domain Logic & Verify DoD Gate

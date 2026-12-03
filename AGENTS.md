@@ -9,17 +9,17 @@
   - Co-locate `<Slice>Models.cs` (`record` DTOs), `<Slice>Service.cs` (primary constructors, file-scoped namespaces), and `<Slice>Endpoints.cs` (`MapGroup` + `TypedResults`).
   - Document APIs via `Microsoft.AspNetCore.OpenApi` + `Scalar.AspNetCore` (`/scalar/v1`).
 - **Persistence (Zero-Ops SQLite WAL Hybrid Store)**:
-  - **Unified Engine**: Embedded **SQLite in `WAL` mode** (`busy_timeout=5000`, `synchronous=NORMAL`, `foreign_keys=ON`). See [`.specify/templates/csharp/SqliteDatabase.cs.template`](.specify/templates/csharp/SqliteDatabase.cs.template).
+  - **Unified Engine**: Embedded **SQLite in `WAL` mode** (`busy_timeout=5000`, `synchronous=NORMAL`, `foreign_keys=ON`). See [`.specify/templates/app/src/NovApp/Infrastructure/SqliteDatabase.cs`](.specify/templates/app/src/NovApp/Infrastructure/SqliteDatabase.cs).
   - **Zero-Migration Slice Store (`ISliceStore<T>`)**: Vertical slices default to `SqliteSliceStore<T>` (`slice_items` table) so C# `record` models evolve with **zero EF Core migration breakage**, retaining ACID transactions and raw SQL/`FTS5` via `ISqliteConnectionFactory`.
 - **Frontend (5 Iron Laws of Unbreakable UI — [Full Spec](docs/UI_ANTI_BREAKAGE_SYSTEM.md))**:
   1. **Strict Slice Isolation**: `wwwroot/index.html` is a thin App Shell (`<= 150 lines`). Every feature slice lives in its own Native Web Component (`wwwroot/components/slice-<name>.js`) using scoped `this.querySelector()` (never `document.getElementById()`).
   2. **Anti-Monolith Ceiling**: No `.js` or `.css` file in `wwwroot/` may exceed `300 lines` (enforced by `audit-dod.ps1`).
   3. **Token First, Class Later**: All colors (`oklch()`), fluid font sizes (`clamp()`), shadows, and radii live in `wwwroot/css/tokens.css` (`@layer tokens`). Never hardcode hex colors or pixel font sizes.
   4. **Intrinsic Zero-Jank Layouts**: Compose `.l-stack`, `.l-cluster`, `.l-split`, `.l-grid`, `@container` queries, `tabular-nums`, and `.collapsible` (`grid-template-rows: 0fr/1fr`). Render all 4 states (Loading, Empty, Populated, Error).
-  5. **Top-Layer Exclusivity & Geometry Probe**: Use `<dialog>` and `popover="auto"` via `window.TopLayer` ([`.specify/templates/web/top-layer.js`](.specify/templates/web/top-layer.js)) and verify zero overlaps/clipping via `window.UiHealthProbe.runAudit()` ([`.specify/templates/web/ui-health-probe.js`](.specify/templates/web/ui-health-probe.js)).
+  5. **Top-Layer Exclusivity & Geometry Probe**: Use `<dialog>` and `popover="auto"` via `window.TopLayer` ([`.specify/templates/app/src/NovApp/wwwroot/js/top-layer.js`](.specify/templates/app/src/NovApp/wwwroot/js/top-layer.js)) and verify zero overlaps/clipping via `window.UiHealthProbe.runAudit()` ([`.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js`](.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js)).
 - **AI Engineering (`Microsoft.Extensions.AI`)**:
   - Route LLM calls through `IChatClient` (`GetResponseAsync<T>()`, `TypedResults.ServerSentEvents(...)`); embeddings/vector search (`IEmbeddingGenerator`, `TensorPrimitives`) are added per slice by the ai-slice skill.
-  - Always wire a **deterministic fallback** ([`.specify/templates/csharp/ResilientAiPipeline.cs.template`](.specify/templates/csharp/ResilientAiPipeline.cs.template)) supporting both text and structured JSON outputs offline.
+  - Always wire a **deterministic fallback** ([`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs)) supporting both text and structured JSON outputs offline.
 
 ## 2. Zero-Friction Vibe Workflow (`./vibe.ps1`)
 
