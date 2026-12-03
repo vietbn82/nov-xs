@@ -6,6 +6,7 @@
 *.nupkg
 **/nupkg/
 TestResults/
+artifacts/
 
 ## Local Persistence & SQLite WAL Files
 *.tmp

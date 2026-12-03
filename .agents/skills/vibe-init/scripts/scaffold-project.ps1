@@ -80,6 +80,7 @@ $Mission
 | Add a feature slice | ``./vibe.ps1 slice <Name>`` |
 | Themes / layouts | ``./vibe.ps1 theme preview`` · ``./vibe.ps1 layout apply <id>`` |
 | Pull newer Nov-XS toolkit files | ``./vibe.ps1 upgrade`` |
+| Container image (no Dockerfile) | ``./vibe.ps1 publish`` then ``docker run -p 8080:8080 -v data:/home/app <image>`` |
 
 ## Connect an AI model
 

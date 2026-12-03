@@ -6,7 +6,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <UserSecretsId>507093e0-a239-48c8-8d2f-0eceec998df0</UserSecretsId>
+    <!-- `vibe publish` = dotnet publish /t:PublishContainer: the SDK builds the image, no Dockerfile.
+         Chiseled Ubuntu: no shell or package manager, runs as the non-root 'app' user, listens on 8080. -->
+    <ContainerFamily>noble-chiseled</ContainerFamily>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- /home/app is the only path the non-root user owns; mount a volume there to keep the database. -->
+    <ContainerEnvironmentVariable Include="DatabasePath" Value="/home/app/app.db" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />

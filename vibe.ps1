@@ -8,9 +8,10 @@
 #   ./vibe.ps1 run                          -> Run the .NET 10 app
 #   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit + headless browser suite
 #   ./vibe.ps1 upgrade [TemplatePath]       -> Refresh toolkit files from a newer Nov-XS template
+#   ./vibe.ps1 publish                      -> Build a container image (SDK, no Dockerfile); tarball when Docker is off
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'upgrade', 'help')]
+    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'upgrade', 'publish', 'help')]
     [string]$Command = 'help',
 
     [Parameter(Position = 1)]
@@ -85,6 +86,25 @@ switch ($Command) {
         if (-not $proj) { Write-Error "No app found yet. Run: ./vibe.ps1 new MyApp"; exit 1 }
         dotnet run --project $proj.FullName
     }
+    'publish' {
+        $proj = Get-ChildItem -Path "$root/src" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $proj) { Write-Error "No app found yet. Run: ./vibe.ps1 new MyApp"; exit 1 }
+        $image = [System.IO.Path]::GetFileNameWithoutExtension($proj.Name).ToLowerInvariant()
+        $publishArgs = @('publish', $proj.FullName, '-c', 'Release', '/t:PublishContainer')
+        $dockerUp = (Get-Command docker -ErrorAction SilentlyContinue) -and ((docker info --format '{{.ServerVersion}}' 2>$null) -and $LASTEXITCODE -eq 0)
+        if (-not $dockerUp) {
+            # No daemon: write an OCI tarball instead (load it later with `docker load -i`).
+            $publishArgs += "-p:ContainerArchiveOutputPath=$root/artifacts/$image.tar.gz"
+        }
+        dotnet @publishArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($dockerUp) {
+            Write-Host "Image: ${image}:latest. Run it (data persists in the volume):" -ForegroundColor Green
+            Write-Host "  docker run --rm -p 8080:8080 -v ${image}-data:/home/app ${image}:latest" -ForegroundColor Cyan
+        } else {
+            Write-Host "Docker not running: wrote artifacts/$image.tar.gz (docker load -i artifacts/$image.tar.gz)" -ForegroundColor Yellow
+        }
+    }
     'check' {
         $proj = Get-ChildItem -Path "$root/src" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($proj) {
@@ -136,6 +156,7 @@ switch ($Command) {
         Write-Host "  ./vibe.ps1 slice Bookmarks    # Add a new feature slice + UI card"
         Write-Host "  ./vibe.ps1 run                # Start the web app"
         Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check"
-        Write-Host "  ./vibe.ps1 upgrade            # Pull newer Nov-XS toolkit files into this app`n"
+        Write-Host "  ./vibe.ps1 upgrade            # Pull newer Nov-XS toolkit files into this app"
+        Write-Host "  ./vibe.ps1 publish            # Build a container image (no Dockerfile needed)`n"
     }
 }
