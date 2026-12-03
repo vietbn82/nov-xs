@@ -1,7 +1,10 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.AI;
+using ModelContextProtocol.Server;
 using OpenAI;
 using Scalar.AspNetCore;
 using NovApp.Features.Ai;
@@ -47,6 +50,21 @@ builder.Services.AddChatClient(sp => ai["Model"] is not { Length: > 0 } model
 // A hung provider must not hold a connection forever: 504 problem+json after Ai:TimeoutSeconds (also caps SSE streams).
 builder.Services.AddRequestTimeouts(options => options.AddPolicy(AiEndpoints.TimeoutPolicy,
     new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy { Timeout = aiTimeout, TimeoutStatusCode = StatusCodes.Status504GatewayTimeout }));
+// MCP (Model Context Protocol): external agents (Claude Code, Copilot, ...) call the same slice AITools at /mcp.
+// Trust boundary: the tools can write data, so outside Development /mcp is off unless Mcp:Enabled + Mcp:ApiKey.
+var mcp = builder.Configuration.GetSection("Mcp");
+var mcpEnabled = builder.Environment.IsDevelopment() || mcp.GetValue("Enabled", false);
+var mcpKey = mcp["ApiKey"];
+if (mcpEnabled && !builder.Environment.IsDevelopment() && string.IsNullOrEmpty(mcpKey))
+{
+    throw new InvalidOperationException("Mcp:Enabled outside Development requires Mcp:ApiKey (the bearer token clients send to /mcp).");
+}
+builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true);
+builder.Services.AddOptions<McpServerOptions>().Configure<IEnumerable<AITool>>((options, tools) =>
+{
+    options.ToolCollection ??= new();
+    foreach (var tool in tools.OfType<AIFunction>()) options.ToolCollection.Add(McpServerTool.Create(tool));
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -89,6 +107,22 @@ app.Use(async (context, next) =>
     await next();
 });
 
+if (mcpEnabled && mcpKey is { Length: > 0 })
+{
+    // Middleware, not an endpoint filter: MapMcp endpoints are RequestDelegates, which skip endpoint filters.
+    var expected = Encoding.UTF8.GetBytes($"Bearer {mcpKey}");
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/mcp") &&
+            !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(context.Request.Headers.Authorization.ToString()), expected))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        await next();
+    });
+}
+
 app.UseDefaultFiles();
 app.UseRouting(); // after UseDefaultFiles so "/" is rewritten to /index.html before endpoint matching
 app.UseRateLimiter();
@@ -96,6 +130,10 @@ app.UseRequestTimeouts();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
 app.MapAiEndpoints();
+if (mcpEnabled)
+{
+    app.MapMcp("/mcp").RequireRateLimiting(AiEndpoints.RateLimitPolicy);
+}
 
 app.MapSampleEndpoints();
 

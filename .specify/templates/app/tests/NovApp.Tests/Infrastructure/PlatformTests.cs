@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
 using NovApp.Features.Ai;
@@ -77,6 +78,40 @@ public sealed class PlatformTests : IDisposable
         (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi", Enumerable.Repeat(turn, 21).ToList()), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi", [turn with { Role = "system" }]), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    public async Task Mcp_ExposesSliceTools_AndCreatesThroughThem()
+    {
+        using var http = CreateClient();
+        await using var mcp = await McpClient.CreateAsync(McpTransport(http), cancellationToken: Ct);
+
+        (await mcp.ListToolsAsync(cancellationToken: Ct)).Select(t => t.Name).Should().Contain(["sample_list", "sample_create"]);
+
+        var result = await mcp.CallToolAsync("sample_create", new Dictionary<string, object?> { ["title"] = "created over MCP" }, cancellationToken: Ct);
+        result.IsError.Should().NotBe(true);
+        (await http.GetStringAsync("/api/sample", Ct)).Should().Contain("created over MCP");
+    }
+
+    [Fact]
+    public async Task Mcp_OutsideDevelopment_RequiresTheBearerKey()
+    {
+        using var http = CreateClient("Production", configure: b => b.UseSetting("Mcp:Enabled", "true").UseSetting("Mcp:ApiKey", "s3cret"));
+
+        (await http.PostAsync("/mcp", new StringContent("{}"), Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        await using var mcp = await McpClient.CreateAsync(McpTransport(http, "Bearer s3cret"), cancellationToken: Ct);
+        (await mcp.ListToolsAsync(cancellationToken: Ct)).Should().NotBeEmpty();
+
+        var noKey = () => CreateClient("Production", configure: b => b.UseSetting("Mcp:Enabled", "true"));
+        noKey.Should().Throw<InvalidOperationException>().WithMessage("*Mcp:ApiKey*");
+    }
+
+    private static HttpClientTransport McpTransport(HttpClient http, string? authorization = null) =>
+        new(new HttpClientTransportOptions
+        {
+            Endpoint = new Uri(http.BaseAddress!, "/mcp"),
+            AdditionalHeaders = authorization is null ? null : new Dictionary<string, string> { ["Authorization"] = authorization },
+        }, http, loggerFactory: null, ownsHttpClient: false);
 
     [Fact]
     public async Task AiEndpoints_AreRateLimitedPerClient()
