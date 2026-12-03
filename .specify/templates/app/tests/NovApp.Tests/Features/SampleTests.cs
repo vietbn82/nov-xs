@@ -71,8 +71,8 @@ public sealed class SampleTests : IDisposable
 
         (await client.GetAsync("/api/sample/search?q=", Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        // Offline agent: "find ..." plans a sample_search tool call; the reply carries the best hit.
-        var chat = await client.PostAsJsonAsync("/api/ai/chat", new { prompt = "find banana bread" }, Ct);
+        // Offline agent: "find ... in <slice>" plans that slice's search tool call; the reply carries the hits.
+        var chat = await client.PostAsJsonAsync("/api/ai/chat", new { prompt = "find banana bread in sample" }, Ct);
         (await chat.Content.ReadAsStringAsync(Ct)).Should().Contain("Banana bread recipe");
     }
 

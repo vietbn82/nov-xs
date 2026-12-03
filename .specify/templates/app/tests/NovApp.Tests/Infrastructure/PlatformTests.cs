@@ -121,7 +121,9 @@ public sealed class PlatformTests : IDisposable
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == "Experimental.Microsoft.Extensions.AI",
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            // Escaped on purpose: `vibe new` renames the literal slice token everywhere (CLAUDE.md), which would
+            // rewrite this ActivityListener property name. C# reads \u0061 as 'a'.
+            S\u0061mple = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = spans.Add,
         };
         ActivitySource.AddActivityListener(listener);

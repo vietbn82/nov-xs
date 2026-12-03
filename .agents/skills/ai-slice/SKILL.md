@@ -31,7 +31,11 @@ Follow this workflow whenever adding AI capabilities to a Vertical Slice. Refere
 
 The scaffold already wires failover: with `Ai:Model` empty every slice runs on `DeterministicFallbackChatClient`; set `Ai:Endpoint` + `Ai:Model` (key via `dotnet user-secrets set Ai:ApiKey <key>` or `Ai__ApiKey`) and the OpenAI-compatible provider answers first. Provider table: [AI blueprint §2](../../../docs/AI_ENGINEERING_BLUEPRINT.md). Never hardcode a key or commit it to `appsettings*.json`.
 
-## 4. Write Deterministic xUnit Tests
+## 4. Expose the Feature as Tools (agent + MCP)
+
+Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, and never add destructive tools without `ApprovalRequiredAIFunction`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
+
+## 5. Write Deterministic xUnit Tests
 
 In `tests/<Project>.Tests/Features/<Slice>Tests.cs`:
 - Test the structured output path using `DeterministicFallbackChatClient` or a canned `IChatClient` test double.

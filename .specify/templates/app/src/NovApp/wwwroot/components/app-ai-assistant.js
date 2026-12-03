@@ -1,19 +1,22 @@
 // AI assistant (<app-ai-assistant>): streams POST /api/ai/stream (SSE), falls back to POST /api/ai/chat,
-// aborts in-flight requests when removed. The log is aria-busy while streaming, so screen readers announce
+// aborts in-flight requests when removed. Multi-turn: the last 20 turns travel with each request (the server is
+// stateless); the server-side agent can call the slices' tools (try "list" or "find <words>"). The log is aria-busy while streaming, so screen readers announce
 // each finished reply once instead of every token.
 
-const GREETING = '👋 Hi! Ask me to summarize, analyze, or draft improvements for your project.';
+const GREETING = '👋 Hi! Ask about your data ("list", "find <words>") or for a summary or draft.';
+const MAX_TURNS = 20;
 const CHIPS = [
-  ['📊 Summarize', 'Summarize the current status and key metrics.'],
+  ['📋 List items', 'list'],
   ['⚡ Optimize', 'Suggest next optimization steps for my workspace.'],
   ['🔍 Risk check', 'Explain recent changes and highlight potential risks.']
 ];
 
-const post = (url, prompt, signal) =>
-  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }), signal });
+const post = (url, payload, signal) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal });
 
 class AppAiAssistant extends HTMLElement {
   #abort = null;
+  #history = []; // [{ role: 'user' | 'assistant', text }]
 
   connectedCallback() {
     if (this.messagesEl) return; // re-attached (e.g. moved into a drawer): keep state
@@ -50,6 +53,7 @@ class AppAiAssistant extends HTMLElement {
     this.querySelector('[data-action="clear"]').addEventListener('click', () => {
       this.#abort?.abort();
       this.messagesEl.replaceChildren();
+      this.#history = [];
       this.addMessage('bot', 'Conversation cleared. How can I help next?');
     });
     this.querySelector('.ai-chips').addEventListener('click', (e) => {
@@ -68,9 +72,13 @@ class AppAiAssistant extends HTMLElement {
     this.inputEl.value = '';
     const bubble = this.addMessage('bot', '');
     this.setBusy(true);
+    const payload = { prompt, history: this.#history.slice(-MAX_TURNS) };
     try {
-      const streamed = await this.stream(prompt, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); });
-      bubble.textContent = streamed ?? (await this.unary(prompt, abort.signal));
+      const streamed = await this.stream(payload, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); });
+      bubble.textContent = streamed ?? (await this.unary(payload, abort.signal));
+      // Only completed exchanges join the history; the server caps each turn at 4000 characters.
+      this.#history.push({ role: 'user', text: prompt }, { role: 'assistant', text: bubble.textContent.slice(0, 4000) });
+      this.#history = this.#history.slice(-MAX_TURNS);
     } catch (err) {
       if (err.name === 'AbortError') return;
       bubble.classList.add('ai-bubble--error');
@@ -83,8 +91,8 @@ class AppAiAssistant extends HTMLElement {
   }
 
   // Returns the full streamed text, or null when the stream endpoint is unavailable (caller falls back).
-  async stream(prompt, signal, onText) {
-    const res = await post('/api/ai/stream', prompt, signal);
+  async stream(payload, signal, onText) {
+    const res = await post('/api/ai/stream', payload, signal);
     if (!res.ok || !res.body) return null;
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
@@ -103,8 +111,8 @@ class AppAiAssistant extends HTMLElement {
     }
   }
 
-  async unary(prompt, signal) {
-    const res = await post('/api/ai/chat', prompt, signal);
+  async unary(payload, signal) {
+    const res = await post('/api/ai/chat', payload, signal);
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.detail ?? body.title ?? `HTTP ${res.status}`); // ProblemDetails
     return body.reply ?? '';

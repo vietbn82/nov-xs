@@ -46,12 +46,20 @@ if (!chromePath) { console.error('Chrome/Edge not found. Set CHROME_PATH.'); pro
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split('?')[0]);
-  if (urlPath === '/api/ai/stream') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
-    for (const t of ['Hello ', 'from ', 'the ', 'mock.']) res.write(`event: token\ndata: ${t}\n\n`);
-    return res.end();
+  if (urlPath === '/__mock/ai-requests') return json(res, 200, aiRequests);
+  if (urlPath === '/api/ai/stream' || urlPath === '/api/ai/chat') {
+    // Record each request body so behaviour checks can assert what the assistant sent (e.g. history).
+    let raw = '';
+    req.on('data', (chunk) => (raw += chunk));
+    req.on('end', () => {
+      aiRequests.push(JSON.parse(raw || '{}'));
+      if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+      for (const t of ['Hello ', 'from ', 'the ', 'mock.']) res.write(`event: token\ndata: ${t}\n\n`);
+      res.end();
+    });
+    return;
   }
-  if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
   const slice = urlPath.match(/^\/api\/([\w-]+)(?:\/([\w-]+))?$/);
   if (slice) return mockSlice(req, res, slice[1], slice[2]);
 
@@ -67,6 +75,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+const aiRequests = [];
 // In-memory slice store with the generated endpoints' verbs: GET list, POST create, PUT replace, DELETE (+ If-Match/412).
 const stores = new Map();
 let nextId = 1;
@@ -288,6 +297,15 @@ async function main() {
       await evaluate(`window.TopLayer.openModal('app-ai-drawer')`);
       await evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = 'hi'; a.querySelector('form').requestSubmit(); })()`);
       await until(`[...document.querySelectorAll('#app-ai-drawer .ai-bubble--bot')].some((b) => b.textContent === 'Hello from the mock.') && document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`);
+    });
+    await behaviour('ai-multi-turn-history', async () => {
+      // Second turn: the request must carry the first exchange as history (the server is stateless).
+      await evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = 'and then?'; a.querySelector('form').requestSubmit(); })()`);
+      await until(`document.querySelectorAll('#app-ai-drawer .ai-bubble--bot').length >= 3 && document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`);
+      const sent = await evaluate(`fetch('/__mock/ai-requests').then((r) => r.json())`);
+      const last = sent.at(-1);
+      const ok = last?.prompt === 'and then?' && last.history?.length === 2 && last.history[0].role === 'user' && last.history[0].text === 'hi' && last.history[1].role === 'assistant';
+      if (!ok) throw new Error(`unexpected second-turn payload: ${JSON.stringify(last)}`);
     });
     if (errors.length) record({ type: 'console', id: 'errors', viewport: 0, passed: false, issues: errors });
   } finally {

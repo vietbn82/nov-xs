@@ -18,7 +18,7 @@
   4. **Intrinsic Zero-Jank Layouts**: Compose `.l-stack`, `.l-cluster`, `.l-split`, `.l-grid`, `@container` queries, `tabular-nums`, and `.collapsible` (`grid-template-rows: 0fr/1fr`). Render all 4 states (Loading, Empty, Populated, Error).
   5. **Top-Layer Exclusivity & Geometry Probe**: Use `<dialog>` and `popover="auto"` via `window.TopLayer` ([`.specify/templates/app/src/NovApp/wwwroot/js/top-layer.js`](.specify/templates/app/src/NovApp/wwwroot/js/top-layer.js)) and verify zero overlaps/clipping via `window.UiHealthProbe.runAudit()` ([`.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js`](.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js)).
 - **AI Engineering (`Microsoft.Extensions.AI`)**:
-  - Route LLM calls through `IChatClient` (`GetResponseAsync<T>()`, `TypedResults.ServerSentEvents(...)`); embeddings/vector search (`IEmbeddingGenerator`, `TensorPrimitives`) are added per slice by the ai-slice skill.
+  - Route LLM calls through `IChatClient` (`GetResponseAsync<T>()`, `TypedResults.ServerSentEvents(...)`). Each slice registers its operations once as `AITool`s: the in-app agent calls them (`UseFunctionInvocation`) and external agents call them over **MCP** at `/mcp`. Semantic search uses `IEmbeddingGenerator` + `TensorPrimitives.CosineSimilarity`, and `UseOpenTelemetry` emits `gen_ai.*` telemetry.
   - Always wire a **deterministic fallback** ([`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs)) supporting both text and structured JSON outputs offline.
 
 ## 2. Zero-Friction Vibe Workflow (`./vibe.ps1`)
