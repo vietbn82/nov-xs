@@ -78,6 +78,20 @@ $Mission
 | Themes / layouts | ``./vibe.ps1 theme preview`` · ``./vibe.ps1 layout apply <id>`` |
 | Pull newer Nov-XS toolkit files | ``./vibe.ps1 upgrade`` |
 
+## Connect an AI model
+
+Offline by default: ``/api/ai/*`` answers with a deterministic client. To use a real model, set ``Ai:Endpoint`` and ``Ai:Model`` in ``appsettings.json`` and keep the key in user-secrets; provider errors fail over to the offline client.
+
+``````powershell
+dotnet user-secrets --project src/$ProjectName set Ai:ApiKey <key>
+``````
+
+| Provider | ``Ai:Endpoint`` | ``Ai:Model`` (example) |
+| :--- | :--- | :--- |
+| OpenAI | *(empty = ``https://api.openai.com/v1``)* | ``gpt-4.1-mini`` |
+| Azure OpenAI | ``https://<resource>.openai.azure.com/openai/v1/`` | your deployment name |
+| Ollama (local) | ``http://localhost:11434/v1`` | ``llama3.2`` |
+
 Built from the Nov-XS template (provenance in ``.specify/template.json``). Agent rules: [AGENTS.md](AGENTS.md).
 "@
     [System.IO.File]::WriteAllText($readmePath, $readme, [System.Text.UTF8Encoding]::new($false))
@@ -136,12 +150,14 @@ if (-not (Test-Path -LiteralPath $csprojPath -PathType Leaf)) {
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UserSecretsId>$([guid]::NewGuid())</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
-    <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
+    <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.1" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.1" />
   </ItemGroup>
 

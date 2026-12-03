@@ -1,5 +1,8 @@
+using System.ClientModel;
+using System.ClientModel.Primitives;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.AI;
+using OpenAI;
 using Scalar.AspNetCore;
 using __PROJECT_NAME__.Features.Ai;
 using __PROJECT_NAME__.Infrastructure;
@@ -8,15 +11,35 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Relative paths resolve against the app folder, absolute paths (tests, containers) are used as-is.
 var dbPath = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["DatabasePath"] ?? "Data/app.db");
-var aiPermitsPerMinute = builder.Configuration.GetValue("Ai:RateLimitPerMinute", 20);
+var ai = builder.Configuration.GetSection("Ai");
+var aiPermitsPerMinute = ai.GetValue("RateLimitPerMinute", 20);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
 builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
-// Swap the offline fallback for a real provider (OpenAI, Azure OpenAI, Ollama, ...) here; the middleware stays.
-builder.Services.AddChatClient(_ => new DeterministicFallbackChatClient()).UseLogging();
+// Any OpenAI-compatible provider (OpenAI, Azure OpenAI /openai/v1/, Ollama /v1, ...) via Ai:Endpoint + Ai:Model,
+// key in user-secrets or the Ai__ApiKey env var. No Ai:Model = offline deterministic client (tests, CI).
+// ponytail: OrderedFailoverChatClient is [Experimental] (MEAI001) in Microsoft.Extensions.AI 10.11; the package is pinned,
+// re-check this call when bumping it.
+#pragma warning disable MEAI001
+builder.Services.AddChatClient(sp => ai["Model"] is not { Length: > 0 } model
+    ? new DeterministicFallbackChatClient()
+    : new OrderedFailoverChatClient( // fails over before the first streamed token; cancellation is never swallowed
+    [
+        new OpenAIClient(
+                new ApiKeyCredential(ai["ApiKey"] is { Length: > 0 } key ? key : "unused"),
+                new OpenAIClientOptions
+                {
+                    Endpoint = new Uri(ai["Endpoint"] is { Length: > 0 } url ? url : "https://api.openai.com/v1"),
+                    RetryPolicy = new ClientRetryPolicy(maxRetries: 1), // the failover is the outage plan; 3 backoff retries cost ~9s first
+                })
+            .GetChatClient(model).AsIChatClient()
+            .AsBuilder().UseLogging(sp.GetRequiredService<ILoggerFactory>()).Build(), // logs the provider error behind a failover
+        new DeterministicFallbackChatClient(),
+    ], leaveOpen: false)).UseLogging();
+#pragma warning restore MEAI001
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

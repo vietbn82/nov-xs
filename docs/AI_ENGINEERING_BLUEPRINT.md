@@ -33,24 +33,20 @@
 
 ## 2. Core Pattern 1: Unified `IChatClient` Pipeline (`Microsoft.Extensions.AI`)
 
-Never couple domain services to a specific SDK or spawn external CLI processes for LLM inference. Register `IChatClient` using `ChatClientBuilder` middleware in `Program.cs`:
+Never couple domain services to a specific SDK or spawn external CLI processes for LLM inference. The scaffolded `Program.cs` registers one `IChatClient`:
 
-```csharp
-using Microsoft.Extensions.AI;
+- **No `Ai:Model` configured** (default, tests, CI): `DeterministicFallbackChatClient` only. No network.
+- **`Ai:Model` set**: an OpenAI-compatible client (`Microsoft.Extensions.AI.OpenAI`) wrapped in the built-in `OrderedFailoverChatClient`, so a provider error before the first streamed token falls back to the deterministic client. Caller cancellation is never swallowed.
 
-builder.Services.AddDistributedMemoryCache();
+| Provider | `Ai:Endpoint` | `Ai:Model` (example) |
+| :--- | :--- | :--- |
+| OpenAI | *(empty = `https://api.openai.com/v1`)* | `gpt-4.1-mini` |
+| Azure OpenAI | `https://<resource>.openai.azure.com/openai/v1/` | your deployment name |
+| Ollama (local) | `http://localhost:11434/v1` | `llama3.2` |
 
-builder.Services.AddChatClient(sp =>
-{
-    IChatClient innerClient = ResolveConfiguredProvider(builder.Configuration);
-    return new ChatClientBuilder(innerClient)
-        .UseDistributedCache()          // Zero-cost instant replay for identical prompts
-        .UseFunctionInvocation()        // Automatic AIFunction tool-calling loop
-        .UseOpenTelemetry()             // Built-in token usage & latency spans
-        .UseLogging()
-        .Build(sp);
-});
-```
+Keep the key out of `appsettings.json`: `dotnet user-secrets set Ai:ApiKey <key>` (Development) or the `Ai__ApiKey` environment variable.
+
+Add middleware on the returned `ChatClientBuilder` as a slice needs it: `.UseFunctionInvocation()` (tool calling), `.UseDistributedCache()` (replay identical prompts), `.UseOpenTelemetry()` (token/latency spans).
 
 ---
 

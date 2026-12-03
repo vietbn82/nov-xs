@@ -8,6 +8,8 @@
   "AllowedHosts": "*",
   "DatabasePath": "Data/app.db",
   "Ai": {
+    "Endpoint": "",
+    "Model": "",
     "RateLimitPerMinute": 20
   }
 }

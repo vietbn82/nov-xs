@@ -18,13 +18,16 @@ public sealed class PlatformTests : IDisposable
     private readonly List<IDisposable> _factories = [];
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private HttpClient CreateClient(string environment = "Development", int aiPermitsPerMinute = 20)
+    private HttpClient CreateClient(string environment = "Development", int aiPermitsPerMinute = 20, Action<IWebHostBuilder>? configure = null)
     {
         var baseFactory = new WebApplicationFactory<Program>();
-        var factory = baseFactory.WithWebHostBuilder(b => b
-            .UseEnvironment(environment)
-            .UseSetting("DatabasePath", _tempDb)
-            .UseSetting("Ai:RateLimitPerMinute", aiPermitsPerMinute.ToString()));
+        var factory = baseFactory.WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment(environment)
+                .UseSetting("DatabasePath", _tempDb)
+                .UseSetting("Ai:RateLimitPerMinute", aiPermitsPerMinute.ToString());
+            configure?.Invoke(b);
+        });
         _factories.Add(baseFactory);
         _factories.Add(factory);
         return factory.CreateClient();
@@ -96,6 +99,22 @@ public sealed class PlatformTests : IDisposable
         probe.Result.Title.Should().Contain("Fallback");
         probe.Result.Id.Should().Be(Guid.Empty);
         probe.Result.Level.Should().Be(ProbeLevel.Low);
+    }
+
+    [Fact]
+    public async Task AiProvider_Unreachable_FailsOverToDeterministicClient()
+    {
+        // .invalid never resolves (RFC 6761): the configured provider fails and the offline client answers.
+        using var client = CreateClient(configure: b => b
+            .UseSetting("Ai:Model", "any-model")
+            .UseSetting("Ai:Endpoint", "http://provider.invalid/v1"));
+
+        var chat = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("ping"), Ct);
+        chat.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await chat.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!.Reply.Should().StartWith("[Fallback Response]");
+
+        var stream = await client.PostAsJsonAsync("/api/ai/stream", new AiPromptRequest("ping"), Ct);
+        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("event: token").And.Contain("ping");
     }
 
     public enum ProbeLevel { Low, High }
