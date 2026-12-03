@@ -237,10 +237,18 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
         Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/themes') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "themes/$($_.Name)") }
         Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/layouts') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "layouts/$($_.Name)") }
         $reportOnly += [pscustomobject]@{ Src = (Join-Path $web 'css/styles.css'); Dst = (Join-Path $webRoot 'css/styles.css') }
+
+        # App-owned C# infrastructure is never overwritten; it is reported when the golden version (renamed to this app) differs.
+        $app = Split-Path (Split-Path $webRoot -Parent) -Leaf
+        $golden = Get-GoldenRoot $TemplateRoot
+        Get-GoldenFiles $golden | Where-Object { $_ -match '/(Infrastructure|Features/Ai)/' } | ForEach-Object {
+            $reportOnly += [pscustomobject]@{ Src = (Join-Path $golden $_); Dst = (Join-Path $AppRoot $_.Replace('NovApp', $app)); App = $app }
+        }
     }
 
     $updated = @($pairs | Where-Object { Copy-IfChanged $_.Src $_.Dst } | ForEach-Object { [System.IO.Path]::GetRelativePath($AppRoot, $_.Dst) })
-    $diverged = @($reportOnly | Where-Object { (Test-Path -LiteralPath $_.Dst) -and (Get-FileHash -LiteralPath $_.Src).Hash -ne (Get-FileHash -LiteralPath $_.Dst).Hash } |
+    $text = { param($path, $app) $t = [System.IO.File]::ReadAllText($path).Replace("`r`n", "`n"); if ($app) { $t.Replace('NovApp', $app) } else { $t } }
+    $diverged = @($reportOnly | Where-Object { (Test-Path -LiteralPath $_.Dst) -and ((& $text $_.Src $_.App) -cne (& $text $_.Dst)) } |
         ForEach-Object { "$([System.IO.Path]::GetRelativePath($AppRoot, $_.Dst))  (template: $($_.Src))" })
     Write-TemplateStamp $AppRoot $TemplateRoot
     [pscustomobject]@{ Updated = $updated; Diverged = $diverged }
