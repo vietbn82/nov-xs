@@ -270,6 +270,9 @@
     box-shadow: var(--shadow-float);
   }
 
+  .slice-host { display: block; min-width: 0; }
+  /* Slices placed straight in a layout shell take a full row (flex-column centering / flex-row wrapping layouts). */
+  .app-shell > .slice-host { align-self: stretch; flex: 1 1 100%; }
   .empty-state { text-align: center; padding: var(--space-6) var(--space-4); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-sm); }
   .skeleton { height: var(--touch-target-min); border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--color-bg-root) 25%, var(--color-bg-elevated) 50%, var(--color-bg-root) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
   @keyframes shimmer { to { background-position: -200% 0; } }

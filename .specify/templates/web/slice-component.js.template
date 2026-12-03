@@ -5,6 +5,7 @@ class Slice__SLICE_NAME__ extends HTMLElement {
   connectedCallback() {
     if (this.hasAttribute('rendered')) return;
     this.setAttribute('rendered', 'true');
+    this.classList.add('slice-host'); // custom elements are display:inline by default
 
     this.apiBase = '/api/__ROUTE_SLUG__';
     this.renderShell();

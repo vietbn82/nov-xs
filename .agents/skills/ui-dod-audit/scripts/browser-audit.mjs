@@ -173,6 +173,8 @@ async function main() {
       }
 
       await navigate(`${base}/`);
+      // Probe the rendered app, not the loading skeletons: wait until every slice finished its first load.
+      await evaluate(`new Promise((ok) => { const t = Date.now(); (function poll() { if (!document.querySelector('.skeleton') || Date.now() - t > 5000) ok(); else setTimeout(poll, 25); })(); })`);
       for (const [id, open] of [['app-shell', null], ['ai-drawer', 'app-ai-drawer'], ['cmd-palette', 'app-cmd-dialog']]) {
         if (open) await evaluate(`window.TopLayer.openModal('${open}')`);
         const probe = await evaluate('window.UiHealthProbe.runAudit()');

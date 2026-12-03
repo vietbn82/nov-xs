@@ -46,6 +46,8 @@
     max-width: 65ch;
   }
 
+  /* Unclassed children (e.g. <slice-*> elements) span the full row; bento-span-* opt into narrower tiles. */
+  .app-shell--bento-grid > * { grid-column: 1 / -1; min-width: 0; }
   .bento-span-8 { grid-column: span 8; }
   .bento-span-4 { grid-column: span 4; }
   .bento-span-6 { grid-column: span 6; }
