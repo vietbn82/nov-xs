@@ -14,6 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 var dbPath = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["DatabasePath"] ?? "Data/app.db");
 var ai = builder.Configuration.GetSection("Ai");
 var aiPermitsPerMinute = ai.GetValue("RateLimitPerMinute", 20);
+var aiTimeout = TimeSpan.FromSeconds(ai.GetValue("TimeoutSeconds", 60));
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -41,6 +42,9 @@ builder.Services.AddChatClient(sp => ai["Model"] is not { Length: > 0 } model
         new DeterministicFallbackChatClient(),
     ], leaveOpen: false)).UseLogging();
 #pragma warning restore MEAI001
+// A hung provider must not hold a connection forever: 504 problem+json after Ai:TimeoutSeconds (also caps SSE streams).
+builder.Services.AddRequestTimeouts(options => options.AddPolicy(AiEndpoints.TimeoutPolicy,
+    new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy { Timeout = aiTimeout, TimeoutStatusCode = StatusCodes.Status504GatewayTimeout }));
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -86,6 +90,7 @@ app.Use(async (context, next) =>
 app.UseDefaultFiles();
 app.UseRouting(); // after UseDefaultFiles so "/" is rewritten to /index.html before endpoint matching
 app.UseRateLimiter();
+app.UseRequestTimeouts();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
 app.MapAiEndpoints();

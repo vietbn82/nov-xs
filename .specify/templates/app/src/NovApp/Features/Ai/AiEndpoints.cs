@@ -13,6 +13,7 @@ public sealed record AiChatResponse(string Reply);
 public static class AiEndpoints
 {
     public const string RateLimitPolicy = "ai";
+    public const string TimeoutPolicy = "ai";
 
     public static IEndpointRouteBuilder MapAiEndpoints(this IEndpointRouteBuilder app)
     {
@@ -20,7 +21,9 @@ public static class AiEndpoints
             .WithTags("AI")
             .RequireRateLimiting(RateLimitPolicy)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status504GatewayTimeout);
+        group.WithRequestTimeout(TimeoutPolicy); // returns the non-generic builder, so it can't sit in the chain
 
         group.MapPost("/chat", async Task<Ok<AiChatResponse>> (AiPromptRequest request, IChatClient chat, CancellationToken ct) =>
         {

@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
 using NovApp.Features.Ai;
@@ -115,6 +118,36 @@ public sealed class PlatformTests : IDisposable
 
         var stream = await client.PostAsJsonAsync("/api/ai/stream", new AiPromptRequest("ping"), Ct);
         (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("event: token").And.Contain("ping");
+    }
+
+    [Fact]
+    public async Task AiProvider_Hung_TimesOutWith504()
+    {
+        using var client = CreateClient(configure: b => b
+            .UseSetting("Ai:TimeoutSeconds", "1")
+            .ConfigureTestServices(s => s.AddSingleton<IChatClient>(new HungChatClient())));
+
+        var response = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("ping"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+    }
+
+    /// <summary>A provider that never answers; only cancellation ends the call.</summary>
+    private sealed class HungChatClient : IChatClient
+    {
+        public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new UnreachableException();
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
     }
 
     public enum ProbeLevel { Low, High }
