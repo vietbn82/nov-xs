@@ -100,7 +100,7 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
         {
             try
             {
-                using var connection = new SqliteConnection(_connectionString);
+                using var connection = new SqliteConnection(_connectionString + ";Pooling=False"); // shutdown: nothing to return to
                 connection.Open();
                 using var cmd = connection.CreateCommand();
                 cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";

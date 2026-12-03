@@ -175,7 +175,9 @@ public sealed class PlatformTests : IDisposable
         SqliteConnection.ClearAllPools();
         foreach (var suffix in new[] { "", "-wal", "-shm" })
         {
-            File.Delete(_tempDb + suffix);
+            // Best effort: WebApplicationFactory disposes a minimal-hosting app on its entry thread, so the
+            // app's shutdown WAL checkpoint can still hold the file for a moment. Temp files only.
+            try { File.Delete(_tempDb + suffix); } catch (IOException) { }
         }
     }
 }
