@@ -30,7 +30,7 @@
 | :--- | :--- | :--- | :--- |
 | `POST /api/[slice]` | `[RequestRecord]` | `Ok<[ResponseRecord]>` / `ValidationProblem` | [Deterministic fallback / 400 problem details] |
 
-- **Persistence Entity**: `[EntityName]` stored via [Atomic JSON Store / SQLite WAL].
+- **Persistence Entity**: `[EntityName]` stored via SQLite WAL `ISliceStore<T>` (or raw SQL through `ISqliteConnectionFactory`).
 - **AI Contract (if applicable)**: `IChatClient` prompt goal, structured output schema `[SchemaRecord]`, and offline/heuristic fallback.
 
 ---
@@ -50,6 +50,6 @@
 ## 4. Visual, Performance & Accessibility Contracts (VAC)
 
 - [ ] **Token Compliance**: Uses only `tokens.css` variables (`var(--font-*)`, `var(--color-*)` in `oklch()`, `var(--radius-*)`). Zero ad-hoc hex codes or arbitrary pixel font sizes.
-- [ ] **Viewport Integrity**: Zero horizontal overflow (`overflow-x: hidden`) at `375px` (Mobile), `768px` (Tablet), and `1440px` (Desktop).
+- [ ] **Viewport Integrity**: Zero horizontal overflow (`overflow-x: hidden`) at `375px` (Mobile) and `1440px` (Desktop), checked by `./vibe.ps1 check`.
 - [ ] **Accessibility (WCAG 2.2 AA)**: Contrast $\ge 4.5:1$, touch targets $\ge 44 \times 44\text{px}$, full keyboard navigation (`Tab`, `Enter`, `Escape`).
 - [ ] **Performance & Resilience**: API p95 `< 200ms` (non-AI) or immediate SSE first-token feedback (AI); 100% functional when offline/fallback mode is active.

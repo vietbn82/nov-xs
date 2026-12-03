@@ -18,7 +18,7 @@
   4. **Intrinsic Zero-Jank Layouts**: Compose `.l-stack`, `.l-cluster`, `.l-split`, `.l-grid`, `@container` queries, `tabular-nums`, and `.collapsible` (`grid-template-rows: 0fr/1fr`). Render all 4 states (Loading, Empty, Populated, Error).
   5. **Top-Layer Exclusivity & Geometry Probe**: Use `<dialog>` and `popover="auto"` via `window.TopLayer` ([`.specify/templates/web/top-layer.js`](.specify/templates/web/top-layer.js)) and verify zero overlaps/clipping via `window.UiHealthProbe.runAudit()` ([`.specify/templates/web/ui-health-probe.js`](.specify/templates/web/ui-health-probe.js)).
 - **AI Engineering (`Microsoft.Extensions.AI`)**:
-  - Route LLM/Embedding calls through `IChatClient` / `IEmbeddingGenerator` (`GetResponseAsync<T>()`, `TypedResults.ServerSentEvents(...)`, `TensorPrimitives.CosineSimilarity`).
+  - Route LLM calls through `IChatClient` (`GetResponseAsync<T>()`, `TypedResults.ServerSentEvents(...)`); embeddings/vector search (`IEmbeddingGenerator`, `TensorPrimitives`) are added per slice by the ai-slice skill.
   - Always wire a **deterministic fallback** ([`.specify/templates/csharp/ResilientAiPipeline.cs.template`](.specify/templates/csharp/ResilientAiPipeline.cs.template)) supporting both text and structured JSON outputs offline.
 
 ## 2. Zero-Friction Vibe Workflow (`./vibe.ps1`)
@@ -36,4 +36,5 @@
 - **Building a vertical slice**: [`.agents/skills/lean-slice/SKILL.md`](.agents/skills/lean-slice/SKILL.md)
 - **Building an AI / Vector slice**: [`.agents/skills/ai-slice/SKILL.md`](.agents/skills/ai-slice/SKILL.md)
 - **Auditing UI & DoD compliance**: [`.agents/skills/ui-dod-audit/SKILL.md`](.agents/skills/ui-dod-audit/SKILL.md)
+- **Themes & layouts**: [`.agents/skills/ui-theme/SKILL.md`](.agents/skills/ui-theme/SKILL.md)
 - **Blueprints**: [Constitution](.specify/memory/constitution.md) · [Unbreakable UI](docs/UI_ANTI_BREAKAGE_SYSTEM.md) · [Lean SpecKit](docs/LEAN_SPECKIT.md) · [Standardized Blueprint](docs/STANDARDIZED_BLUEPRINT.md) · [AI Blueprint](docs/AI_ENGINEERING_BLUEPRINT.md)

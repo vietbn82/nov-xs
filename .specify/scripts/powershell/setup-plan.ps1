@@ -28,7 +28,8 @@ if (-not (Test-Path -LiteralPath $paths.IMPL_PLAN -PathType Leaf)) {
         exit 1
     }
     $today = (Get-Date).ToString('yyyy-MM-dd')
-    $content = $content.Replace('[###-feature-name]', $paths.CURRENT_BRANCH).Replace('[DATE]', $today)
+    $featureName = if (Test-Path -LiteralPath $paths.FEATURE_SPEC) { ((Get-Content -LiteralPath $paths.FEATURE_SPEC -TotalCount 1) -replace '^#\s*(Feature Specification:\s*)?', '').Trim() } else { $paths.CURRENT_BRANCH }
+    $content = $content.Replace('[###-feature-name]', $paths.CURRENT_BRANCH).Replace('[DATE]', $today).Replace('[FEATURE NAME]', $featureName)
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     [System.IO.File]::WriteAllText($paths.IMPL_PLAN, $content, $utf8NoBom)
 }

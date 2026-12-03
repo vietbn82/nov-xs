@@ -45,7 +45,7 @@ If you prefer running commands yourself, use [`vibe.ps1`](vibe.ps1):
 
 ```text
 Nov-xs/
-├── AGENTS.md                              # Always-on AI agent rules (<4.6KB token budget)
+├── AGENTS.md                              # Always-on AI agent rules (~4.6 KB); CLAUDE.md imports it
 ├── .editorconfig                          # Standardized C# 13+ & Web formatting rules
 ├── .gitignore                             # Clean .NET 10, SQLite WAL & temp-file ignores
 ├── .agents/                               # Native Antigravity Customizations

@@ -42,7 +42,8 @@ function Save-FeatureJson {
         $FeatureDirectory = $FeatureDirectory.Substring($prefix.Length)
     }
     $fjPath = Join-Path $RepoRoot '.specify/feature.json'
-    $json = @{ feature_directory = $FeatureDirectory } | ConvertTo-Json -Compress
+    # Forward slashes so the same checkout works on Windows, WSL and macOS.
+    $json = @{ feature_directory = $FeatureDirectory.Replace('\', '/') } | ConvertTo-Json -Compress
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     [System.IO.File]::WriteAllText($fjPath, $json, $utf8NoBom)
 }
@@ -92,7 +93,6 @@ function Get-FeaturePathsEnv {
         FEATURE_SPEC  = Join-Path $featureDir 'spec.md'
         IMPL_PLAN     = Join-Path $featureDir 'plan.md'
         TASKS         = Join-Path $featureDir 'tasks.md'
-        CHECKLIST     = Join-Path $featureDir 'checklist.md'
     }
 }
 

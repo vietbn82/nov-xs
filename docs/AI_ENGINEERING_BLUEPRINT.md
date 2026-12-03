@@ -9,7 +9,7 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Frontend: Native Web Components (<app-ai-stream>, EventSource/SSE)  │
+│  Frontend: <app-ai-assistant> (fetch + ReadableStream SSE reader)    │
 └──────────────────────────────────┬───────────────────────────────────┘
                                    │ POST /api/ai/* (JSON or text/event-stream)
 ┌──────────────────────────────────▼───────────────────────────────────┐
@@ -161,6 +161,8 @@ var response = await chatClient.GetResponseAsync(userMessage, chatOptions, ct);
 ---
 
 ## 6. Core Pattern 5: Zero-Ops Local Vector Search (`TensorPrimitives.CosineSimilarity`)
+
+> Opt-in: not part of the default scaffold. Add it per slice with the ai-slice skill (`System.Numerics.Tensors` + an `IEmbeddingGenerator`).
 
 For small-to-medium apps (`< 50,000` documents), do **not** deploy an external vector database (Pinecone, Qdrant, pgvector). Store `float[]` embeddings in your local JSON/SQLite store and rank in-memory using hardware-accelerated SIMD `TensorPrimitives.CosineSimilarity` (`System.Numerics.Tensors`):
 

@@ -11,7 +11,7 @@
 - **AI Stack (if applicable)**: `Microsoft.Extensions.AI` (`IChatClient`), Structured Output / SSE Streaming, Deterministic Fallback
 - **Persistence**: Embedded SQLite `WAL` Hybrid Store (`ISqliteConnectionFactory` + `ISliceStore<T>`)
 - **Frontend Stack**: HTML5 Native Web Components (`customElements.define`), `tokens.css` (`@layer tokens`, `oklch()`, `clamp()`), native `<dialog>` & Popover API
-- **Verification**: `xUnit` + `FluentAssertions` + `WebApplicationFactory<Program>` + Chrome DevTools MCP
+- **Verification**: `xUnit` + `FluentAssertions` + `WebApplicationFactory<Program>` + headless browser suite (`.agents/skills/ui-dod-audit/scripts/browser-audit.mjs`) via `./vibe.ps1 check`
 
 ---
 

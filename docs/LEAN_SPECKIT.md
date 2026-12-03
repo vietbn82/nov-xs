@@ -172,7 +172,7 @@ Before creating a commit or marking a feature slice complete, verify against the
 
 | Verification Domain | Acceptance Criteria |
 | :--- | :--- |
-| **Viewport Integrity** | Tested across representative viewports: Mobile (`375px`), Tablet (`768px`), Laptop (`1366px`), Desktop (`1920px`). Zero horizontal scrolling (`overflow-x`). |
+| **Viewport Integrity** | Tested across representative viewports: Mobile (`375px`) and Desktop (`1440px`), automated by `./vibe.ps1 check`. Zero horizontal scrolling (`overflow-x`). |
 | **Typography Consistency** | Sibling elements (e.g., cards, list items) strictly share uniform font tokens without random ad-hoc responsive classes. |
 | **Occlusion Verification** | Opening drawers, sidebars, or floating docks does not block key action buttons or form controls. |
 | **Browser Console Cleanliness** | Browser F12 Developer Console emits **zero** uncaught errors (`ReferenceError`, `Uncaught TypeError`, unhandled promises). |

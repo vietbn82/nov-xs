@@ -18,20 +18,20 @@
 └───────────────────────────┬────────────────────────────┘
                             │ Atomic File I/O / SQLite WAL
 ┌───────────────────────────▼────────────────────────────┐
-│      Persistence: Thread-Safe JSON Store / SQLite      │
+│      Persistence: SQLite WAL ISliceStore<T>            │
 └────────────────────────────────────────────────────────┘
 ```
 
 ### 1. Backend: Modern .NET (C# 13+ on .NET 10 LTS)
 
-* **Runtime:** .NET 10 LTS (Ahead-Of-Time / Native AOT friendly).
+* **Runtime:** .NET 10 LTS (JIT; the scaffold uses reflection-based System.Text.Json, so it is not Native AOT ready).
 * **Architectural Style:** Minimal APIs paired with **Vertical Slice Architecture**:
   - **File-scoped namespaces:** Clean, uncluttered files (`namespace MyApp.Features.Workspace;`).
   - **Primary Constructors:** Streamlined dependency injection (`public sealed class WorkspaceService(IOptions<AppConfig> config, ILogger<WorkspaceService> logger)`).
   - **Typed Results (`TypedResults`):** Compile-time verified endpoint return types (e.g., `Results<Ok<ItemDto>, NotFound, ValidationProblem>`), providing native OpenAPI v3.1 metadata generation.
   - **Real-Time SSE Streaming:** Native `TypedResults.ServerSentEvents(...)` for zero-friction AI token and progress streaming.
   - **High-Performance Primitives:** Leverage `ReadOnlySpan<char>`, `SearchValues<char>`, `ValueTask<T>`, and `System.Threading.Lock` (.NET 9+) for low-allocation hot paths.
-  - **Zero-Reflection Serialization:** Use `System.Text.Json` Source Generators (`[JsonSerializable]`) for instant startup, reduced memory footprint, and Native AOT compatibility.
+  - **Serialization:** `System.Text.Json` web defaults. Add a `JsonSerializerContext` (`[JsonSerializable]`) only if you move to Native AOT.
   - **Modern API Documentation:** Use Microsoft's native `Microsoft.AspNetCore.OpenApi` paired with **Scalar** (`Scalar.AspNetCore`) for fast, interactive OpenAPI v3.1 exploration.
 
 * **Zero-Ops Persistence (SQLite WAL Hybrid Store):**
@@ -70,13 +70,13 @@
 | :--- | :--- | :--- |
 | **Backend Framework** | ASP.NET Core Minimal APIs (.NET 10) | Sub-0.2s cold start, `<30MB` RAM baseline, idiomatic C# syntax. |
 | **AI Abstraction** | `Microsoft.Extensions.AI` (`IChatClient`) | Unified provider-agnostic LLM/embedding pipeline with structured outputs & tool calling. |
-| **OpenAPI & Docs** | `Microsoft.AspNetCore.OpenApi` + `Scalar` | Replaces deprecated Swashbuckle; native OpenAPI v3.1, AOT-compliant. |
+| **OpenAPI & Docs** | `Microsoft.AspNetCore.OpenApi` + `Scalar` | Replaces deprecated Swashbuckle; native OpenAPI v3.1; exposed in Development only. |
 | **Validation** | Record validation / `FluentValidation` | Clean separation of validation rules from endpoint logic. |
 | **Testing Engine** | `xUnit` + `FluentAssertions` | Expressive `result.Should().Be(...)` assertions + `WebApplicationFactory<Program>`. |
 | **Mocking / Fakes** | `NSubstitute` or In-Memory Fakes | Concise, fast test doubles without reflection/telemetry overhead. |
 | **CSS Architecture** | Native CSS `@layer` + `tokens.css` (`oklch`) | Zero npm/node dependencies required; instant browser reload. |
 | **Code Formatting** | `.editorconfig` + `dotnet format` | Enforces uniform formatting, file-scoped namespaces, and clean usings. |
-| **Browser Verification** | Chrome DevTools MCP / Playwright | Automated inspection for layout overflow, a11y contrast, and console cleanliness. |
+| **Browser Verification** | `browser-audit.mjs` (headless Chrome via CDP, run by `vibe check`) | Layout overflow at 375/1440px, WCAG contrast, overlay behaviour, console errors. |
 
 ---
 
@@ -86,9 +86,9 @@ When collaborating with AI Coding Assistants:
 
 1. **Workspace Customization (`AGENTS.md` & `.agents/`):**
    - Root `AGENTS.md` provides always-on architectural guardrails within the token budget.
-   - `.agents/skills/` provides progressive-disclosure workflows (`vibe-init`, `lean-slice`, `ui-dod-audit`) loaded only when relevant.
-2. **Chrome DevTools MCP Plugin:**
-   - Automate layout inspection, capture screenshots across `375px` and `1440px` viewports, verify WCAG 2.2 AA contrast, and monitor browser console output for unhandled exceptions during UI validation.
+   - `.agents/skills/` provides progressive-disclosure workflows (`vibe-init`, `lean-slice`, `ai-slice`, `ui-dod-audit`, `ui-theme`) loaded only when relevant. `CLAUDE.md` imports `AGENTS.md` for Claude Code.
+2. **Automated browser gate:**
+   - `./vibe.ps1 check` runs `browser-audit.mjs` (screenshots at `375px` and `1440px`, WCAG contrast, overlay behaviour, console errors). A DevTools MCP is optional for interactive debugging.
 3. **Subagent Delegation:**
    - Offload independent vertical slices or deep research spikes to focused subagents to maintain a clean, high-signal parent context.
 
@@ -113,7 +113,7 @@ Before writing implementation code, author a single-page `specs/###-feature/spec
 ### Stage 3: TDD Implementation
 - Write unit/integration tests for the vertical slice first using `xUnit` and `FluentAssertions`.
 - Implement the Service and Minimal API Endpoint and verify test green state.
-- Wire Frontend Custom Elements to endpoints via native `fetch()` or `EventSource`.
+- Wire Frontend Custom Elements to endpoints via native `fetch()` (POST SSE streams are read with `response.body.getReader()`; `EventSource` is GET-only).
 
 ### Stage 4: Definition of Done (DoD) Gate
 A task is only marked complete when it passes all criteria:

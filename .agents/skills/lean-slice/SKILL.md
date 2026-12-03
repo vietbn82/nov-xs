@@ -42,7 +42,7 @@ Then refine `specs/###-<slice>/spec.md` with:
 
 ## Stage 4: Definition of Done (DoD) Gate
 
-Run the automated DoD & Token Purity auditor ([`ui-dod-audit`](../ui-dod-audit/SKILL.md)):
+Run the full gate ([`ui-dod-audit`](../ui-dod-audit/SKILL.md)): dotnet tests, static token/isolation audit and the headless browser suite.
 ```powershell
-pwsh -NoProfile -File .agents/skills/ui-dod-audit/scripts/audit-dod.ps1
+pwsh -NoProfile -File ./vibe.ps1 check
 ```

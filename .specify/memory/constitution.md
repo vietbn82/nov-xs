@@ -46,6 +46,6 @@
 
 ## 3. Governance & Amendment
 
-- This Constitution supersedes ad-hoc prompts. Any plan or code change that violates these principles must either be refactored or explicitly justified in the feature's `plan.md` Complexity Tracking table.
+- This Constitution supersedes ad-hoc prompts. Any plan or code change that violates these principles must either be refactored or explicitly justified in the feature's `plan.md` Complexity Exceptions table.
 
 **Version**: 2.0.0 | **Template**: Nov-XS Vibe Coding Scaffold | **Status**: Active

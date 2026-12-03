@@ -30,13 +30,11 @@ description: "Lean Vertical-Slice TDD & DoD Task List"
 ## Phase 3: Isolated `<slice-*>` Web Component & Top-Layer UI
 
 - [ ] T007 [P] [US1] Build or update isolated Native Web Component (`customElements.define`) using scoped `this.querySelector()` in `src/[ProjectName]/wwwroot/components/slice-[slice].js`
-- [ ] T008 [US1] Wire frontend API calls (`fetch` / `EventSource` with `try/catch` + `AppToast`) in `src/[ProjectName]/wwwroot/components/slice-[slice].js` and register `<slice-[slice]>` in `src/[ProjectName]/wwwroot/index.html`
+- [ ] T008 [US1] Wire frontend API calls (`fetch`, or `fetch` + stream reader for SSE, with `try/catch` + `AppToast`) in `src/[ProjectName]/wwwroot/components/slice-[slice].js` and register `<slice-[slice]>` in `src/[ProjectName]/wwwroot/index.html`
 
 ---
 
 ## Phase 4: 4-Point Definition of Done (DoD) Gate
 
-- [ ] T009 [DoD] **Automated Suite**: `dotnet test` exits `0` with zero warnings
-- [ ] T010 [DoD] **Viewport Integrity**: Verify `375px` (Mobile) and `1440px` (Desktop) layouts have zero horizontal scrollbar (`overflow-x`)
-- [ ] T011 [DoD] **Visual & A11y (VAC)**: Verify token-only typography/colors, WCAG 2.2 AA contrast ($\ge 4.5:1$), $\ge 44 \times 44\text{px}$ touch targets, and `Escape` key overlay dismissal
-- [ ] T012 [DoD] **Console Cleanliness**: Verify zero uncaught JS errors or failed network requests in browser DevTools console
+- [ ] T009 [DoD] **Gate**: `./vibe.ps1 check` exits `0`. It covers dotnet tests with warnings as errors, token/isolation audit, 375px/1440px geometry, WCAG contrast, overlay behaviour and console errors.
+- [ ] T010 [DoD] **Manual pass**: Exercise the new slice in the browser (keyboard-only, `Escape` closes overlays) for anything the automated gate can't judge.
