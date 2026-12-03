@@ -77,7 +77,7 @@
   .app-header__accent { color: var(--color-primary); }
   .app-header__nav { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-2); }
   @container (max-width: 40rem) {
-    .app-header__label { display: none; }
+    .app-header .app-header__label { display: none; } /* beats .app-header__link / .kbd display, declared later */
     .app-header__nav .btn { padding-inline: var(--space-3); }
   }
 
