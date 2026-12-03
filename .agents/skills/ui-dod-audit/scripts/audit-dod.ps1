@@ -93,7 +93,7 @@ foreach ($file in $codeFiles) {
 $testsPassed = $true
 $slnFile = Get-ChildItem -LiteralPath $repoRoot -File -Filter *.sln* -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($slnFile -and -not $SkipTests) {
-    & dotnet test $slnFile.FullName --nologo --verbosity quiet -warnaserror
+    & dotnet test $slnFile.FullName --nologo --verbosity quiet -warnaserror | Out-Host
     if ($LASTEXITCODE -ne 0) {
         $testsPassed = $false
         $violations.Add("Automated Test Suite Failed: dotnet test returned exit code $LASTEXITCODE")

@@ -1,6 +1,6 @@
+@layer tokens, base, components, layouts, utilities;
 @import url('./tokens.css');
-
-@layer components, utilities;
+@import url('./layout.css');
 
 @layer components {
   /* 1. "Every Layout" Algorithmic Primitives (Zero-@media Intrinsic Layouts) */

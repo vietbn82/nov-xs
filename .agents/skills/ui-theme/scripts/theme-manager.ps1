@@ -17,6 +17,7 @@ $scriptDir = $PSScriptRoot
 $templateRoot = (Resolve-Path -LiteralPath (Join-Path $scriptDir '../../../..')).Path
 $repoRoot = if ($TargetRoot) { (Resolve-Path -LiteralPath $TargetRoot).Path } else { $templateRoot }
 $themesDir = Join-Path $templateRoot '.specify/themes'
+. (Join-Path $templateRoot '.specify/scripts/powershell/common.ps1')
 
 if (-not (Test-Path $themesDir)) {
     Write-Error "Themes directory not found at: $themesDir"
@@ -64,10 +65,8 @@ switch ($Action) {
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/top-layer.js") (Join-Path $jsDir "top-layer.js") -Force
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/ui-health-probe.js") (Join-Path $jsDir "ui-health-probe.js") -Force
 
-        foreach ($comp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-toast.js', 'app-cmd-palette.js', 'app-ai-assistant.js')) {
-            $srcC = Join-Path $templateRoot ".specify/templates/web/$comp"
-            if (Test-Path $srcC) { Copy-Item $srcC (Join-Path $compDir $comp) -Force }
-        }
+        Copy-Item (Join-Path $templateRoot '.specify/templates/web/app-*.js') $compDir -Force
+        Copy-Item (Join-Path $templateRoot '.specify/templates/web/gallery-*.js') $jsDir -Force
 
         # Copy individual themes and layouts
         Copy-Item "$themesDir/*.css" $thDir -Force
@@ -142,6 +141,12 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
             $tcp.Close()
         } catch { $portOpen = $false }
 
+        if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+            # ponytail: no Node -> file:// preview; ES modules are blocked there, so components stay unstyled stubs.
+            Write-Warning "Node.js not found; opening the offline file preview (interactive components need Node for the local server)."
+            Start-Process $previewUrl
+            return
+        }
         if (-not $portOpen) {
             Start-Process -FilePath "node" -ArgumentList $serverScript -WindowStyle Hidden
             Start-Sleep -Milliseconds 600
@@ -166,14 +171,9 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
             exit 1
         }
 
-        # Find target tokens.css
-        $targetTokens = Get-ChildItem -Path (Join-Path $repoRoot 'src') -Filter 'tokens.css' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $targetTokens) {
-            # Fallback to .specify template
-            $targetTokens = Join-Path $repoRoot '.specify/templates/tokens-template.css'
-        } else {
-            $targetTokens = $targetTokens.FullName
-        }
+        $webRoot = Find-WebRoot $repoRoot
+        if (-not $webRoot) { throw "No project found under $repoRoot/src. Create one first: ./vibe.ps1 new MyApp" }
+        $targetTokens = Join-Path $webRoot 'css/tokens.css'
 
         Copy-Item -LiteralPath $themeSrc -Destination $targetTokens -Force
         Write-Host "`n✅ Successfully applied theme '$themeClean' to $targetTokens" -ForegroundColor Green
@@ -187,12 +187,13 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
     }
 
     'get' {
-        $targetTokens = Get-ChildItem -Path (Join-Path $repoRoot 'src') -Filter 'tokens.css' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        $webRoot = Find-WebRoot $repoRoot
+        $targetTokens = if ($webRoot) { Get-Item -LiteralPath (Join-Path $webRoot 'css/tokens.css') -ErrorAction SilentlyContinue }
         if ($targetTokens) {
             $firstLine = (Get-Content $targetTokens.FullName -TotalCount 4)[2]
             Write-Host "Active theme: $firstLine" -ForegroundColor Cyan
         } else {
-            Write-Host "Default template theme: deep-space" -ForegroundColor Cyan
+            Write-Host "No project found; new apps default to deep-space" -ForegroundColor Cyan
         }
     }
 }

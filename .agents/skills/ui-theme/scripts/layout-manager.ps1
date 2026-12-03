@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('list', 'preview', 'apply', 'get')]
+    [ValidateSet('list', 'preview', 'apply')]
     [string]$Action = 'list',
 
     [Parameter(Position = 1)]
@@ -16,6 +16,7 @@ $ErrorActionPreference = 'Stop'
 $scriptDir = $PSScriptRoot
 $templateRoot = (Resolve-Path -LiteralPath (Join-Path $scriptDir '../../../..')).Path
 $repoRoot = if ($TargetRoot) { (Resolve-Path -LiteralPath $TargetRoot).Path } else { $templateRoot }
+. (Join-Path $templateRoot '.specify/scripts/powershell/common.ps1')
 $layoutsDir = Join-Path $templateRoot '.specify/layouts'
 if (-not (Test-Path $layoutsDir)) {
     $layoutsDir = Join-Path $repoRoot '.specify/layouts'
@@ -66,25 +67,17 @@ switch ($Action) {
             exit 1
         }
 
-        # Find target css directory
-        $cssDir = Get-ChildItem -Path (Join-Path $repoRoot 'src') -Filter 'css' -Recurse -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $cssDir) {
-            $cssDir = Join-Path $repoRoot '.specify/templates/web'
-        } else {
-            $cssDir = $cssDir.FullName
-        }
-
-        $targetLayoutCss = Join-Path $cssDir 'layout.css'
+        $webRoot = Find-WebRoot $repoRoot
+        if (-not $webRoot) { throw "No project found under $repoRoot/src. Create one first: ./vibe.ps1 new MyApp" }
+        $targetLayoutCss = Join-Path $webRoot 'css/layout.css'
         Copy-Item -LiteralPath $layoutSrc -Destination $targetLayoutCss -Force
 
-        # Ensure styles.css imports layout.css if not already present
-        $stylesCss = Join-Path $cssDir 'styles.css'
-        if (Test-Path $stylesCss) {
-            $stylesContent = [System.IO.File]::ReadAllText($stylesCss, [System.Text.Encoding]::UTF8)
-            if ($stylesContent -notmatch "url\(['`"]?\./layout\.css['`"]?\)") {
-                $stylesContent = "@import url('./layout.css');`n" + $stylesContent
-                [System.IO.File]::WriteAllText($stylesCss, $stylesContent, [System.Text.UTF8Encoding]::new($false))
-            }
+        # The shell opts into the archetype via its modifier class (app-shell--<id>).
+        $indexPath = Join-Path $webRoot 'index.html'
+        if (Test-Path -LiteralPath $indexPath) {
+            $html = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
+            $html = $html -replace 'class="app-shell(?: app-shell--[\w-]+)?"', "class=`"app-shell app-shell--$layoutClean`""
+            [System.IO.File]::WriteAllText($indexPath, $html, [System.Text.UTF8Encoding]::new($false))
         }
 
         Write-Host "✅ Applied layout '$layoutClean' to project ($targetLayoutCss)" -ForegroundColor Green

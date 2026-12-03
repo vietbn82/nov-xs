@@ -48,41 +48,63 @@ public sealed class DeterministicFallbackChatClient : IChatClient
 
     public void Dispose() { }
 
-    private static string BuildStructuredJson(JsonElement? schema, string prompt)
+    private static string BuildStructuredJson(JsonElement? schema, string prompt) =>
+        (schema is { } root ? CreateObject(root, prompt) : new JsonObject()).ToJsonString();
+
+    private static JsonObject CreateObject(JsonElement schema, string prompt)
     {
-        if (schema is not { ValueKind: JsonValueKind.Object } root ||
-            !root.TryGetProperty("properties", out var props) ||
-            props.ValueKind != JsonValueKind.Object)
-        {
-            return "{}";
-        }
-
         var obj = new JsonObject();
-        foreach (var prop in props.EnumerateObject())
+        if (schema.ValueKind == JsonValueKind.Object &&
+            schema.TryGetProperty("properties", out var props) &&
+            props.ValueKind == JsonValueKind.Object)
         {
-            obj[prop.Name] = CreateDefaultNode(prop.Value, prompt);
+            foreach (var prop in props.EnumerateObject())
+            {
+                obj[prop.Name] = CreateDefaultNode(prop.Value, prompt);
+            }
         }
 
-        return obj.ToJsonString();
+        return obj;
     }
 
+    // Produces a schema-valid placeholder so GetResponseAsync<T>() deserializes enums, Guids, dates and nested records.
     private static JsonNode? CreateDefaultNode(JsonElement propSchema, string prompt)
     {
+        if (propSchema.ValueKind != JsonValueKind.Object) return JsonValue.Create($"[Fallback] {prompt}");
+
+        if (propSchema.TryGetProperty("enum", out var values) &&
+            values.ValueKind == JsonValueKind.Array &&
+            values.GetArrayLength() > 0)
+        {
+            return JsonNode.Parse(values[0].GetRawText());
+        }
+
         var typeName = "string";
-        if (propSchema.ValueKind == JsonValueKind.Object && propSchema.TryGetProperty("type", out var t))
+        if (propSchema.TryGetProperty("type", out var t))
         {
             typeName = t.ValueKind == JsonValueKind.Array
-                ? t.EnumerateArray().FirstOrDefault(x => x.GetString() != "null").GetString() ?? "string"
+                ? t.EnumerateArray().Select(x => x.GetString()).FirstOrDefault(x => x is not null and not "null") ?? "null"
                 : t.GetString() ?? "string";
         }
 
+        var format = propSchema.TryGetProperty("format", out var f) ? f.GetString() : null;
+
         return typeName switch
         {
+            "null" => null,
             "integer" or "number" => JsonValue.Create(0),
             "boolean" => JsonValue.Create(false),
             "array" => new JsonArray(),
-            "object" => new JsonObject(),
-            _ => JsonValue.Create($"[Fallback] {prompt}")
+            "object" => CreateObject(propSchema, prompt),
+            _ => format switch
+            {
+                "date-time" => JsonValue.Create(DateTimeOffset.UnixEpoch),
+                "date" => JsonValue.Create("1970-01-01"),
+                "time" => JsonValue.Create("00:00:00"),
+                "uuid" => JsonValue.Create(Guid.Empty),
+                "uri" => JsonValue.Create("http://localhost/"),
+                _ => JsonValue.Create($"[Fallback] {prompt}")
+            }
         };
     }
 }

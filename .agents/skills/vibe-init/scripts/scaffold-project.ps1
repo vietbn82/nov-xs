@@ -12,21 +12,19 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
-    $tokens = ($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
-    if ($tokens.Count -eq 0) { return $Fallback }
-    $pascal = ($tokens | ForEach-Object {
-        if ($_.Length -eq 1) { $_.ToUpperInvariant() }
-        else { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }
-    }) -join ''
-    if ($pascal -match '^[0-9]') { $pascal = "App$pascal" }
-    return $pascal
-}
+
+$templateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+. (Join-Path $templateRoot '.specify/scripts/powershell/common.ps1')
 
 $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 $FirstSlice = ConvertTo-PascalIdentifier $FirstSlice 'Workspace'
+Assert-SliceName $FirstSlice
 
-$templateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+# Fail fast on typos instead of silently falling back to defaults.
+$validThemes = Get-CatalogIds (Join-Path $templateRoot '.specify/themes')
+$validLayouts = Get-CatalogIds (Join-Path $templateRoot '.specify/layouts') 'layout-'
+if ($Theme -notin $validThemes) { throw "Unknown theme '$Theme'. Valid: $($validThemes -join ', ')" }
+if ($Layout -notin $validLayouts) { throw "Unknown layout '$Layout'. Valid: $($validLayouts -join ', ')" }
 if (-not $TargetRoot) {
     if ((Split-Path $templateRoot -Leaf) -ieq $ProjectName) {
         $TargetRoot = $templateRoot
@@ -55,7 +53,7 @@ if ($InitGit -and -not (Test-Path -LiteralPath (Join-Path $repoRoot '.git') -Pat
 }
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-$routeSlug = ($FirstSlice -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant()
+$routeSlug = ConvertTo-KebabCase $FirstSlice
 
 # 1. Update Constitution placeholders
 $constitutionPath = Join-Path $repoRoot '.specify/memory/constitution.md'
@@ -109,7 +107,6 @@ if (-not (Test-Path -LiteralPath $csprojPath -PathType Leaf)) {
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
     <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.0.18" />
   </ItemGroup>
@@ -131,8 +128,7 @@ foreach ($tpl in @('SqliteDatabase.cs.template', 'ResilientAiPipeline.cs.templat
 }
 
 # 5. Copy Studio-Grade Web Tokens (chosen theme), Top-Layer, Health Probe & Open-Code Component Kit
-$themePath = Join-Path $repoRoot ".specify/themes/$Theme.css"
-$tokenSrc = if (Test-Path -LiteralPath $themePath) { ".specify/themes/$Theme.css" } else { '.specify/templates/tokens-template.css' }
+$tokenSrc = ".specify/themes/$Theme.css"
 
 foreach ($pair in @(
     @{ Src = $tokenSrc; Dst = (Join-Path $cssDir 'tokens.css') },
@@ -170,18 +166,8 @@ $srcLayoutsDir = Join-Path $repoRoot '.specify/layouts'
 if (Test-Path -LiteralPath $srcLayoutsDir) {
     Copy-Item "$srcLayoutsDir/*.css" $dstLayoutsDir -Force
 }
-$chosenLayoutSrc = Join-Path $srcLayoutsDir "layout-$Layout.css"
-if (Test-Path -LiteralPath $chosenLayoutSrc) {
-    Copy-Item -LiteralPath $chosenLayoutSrc -Destination (Join-Path $cssDir 'layout.css') -Force
-    $stylesFile = Join-Path $cssDir 'styles.css'
-    if (Test-Path -LiteralPath $stylesFile) {
-        $st = [System.IO.File]::ReadAllText($stylesFile, [System.Text.Encoding]::UTF8)
-        if ($st -notmatch "layout\.css") {
-            $st = "@import url('./layout.css');`n" + $st
-            [System.IO.File]::WriteAllText($stylesFile, $st, [System.Text.UTF8Encoding]::new($false))
-        }
-    }
-}
+# styles.css imports ./layout.css after tokens, so the archetype sits in the 'layouts' cascade layer.
+Copy-Item -LiteralPath (Join-Path $srcLayoutsDir "layout-$Layout.css") -Destination (Join-Path $cssDir 'layout.css') -Force
 
 # 6. Create thin App Shell index.html (idempotent: preserve existing index.html if present)
 $indexPath = Join-Path $appDir 'wwwroot/index.html'
@@ -205,12 +191,12 @@ if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
 </head>
 <body>
   <app-header brand="$ProjectName" active="home"></app-header>
-  <main class="app-shell">
+  <main class="app-shell app-shell--$Layout">
   </main>
-  <app-drawer drawer-id="app-ai-drawer" title="AI Assistant">
+  <app-drawer drawer-id="app-ai-drawer" heading="AI Assistant">
     <app-ai-assistant></app-ai-assistant>
   </app-drawer>
-  <app-drawer drawer-id="app-inspector-drawer" title="System & AI Inspector">
+  <app-drawer drawer-id="app-inspector-drawer" heading="System &amp; AI Inspector">
     <p class="card__subtitle">Press Ctrl+K for Command Palette, Ctrl+J for AI Assistant, or inspect live UI geometry below.</p>
   </app-drawer>
   <app-cmd-palette></app-cmd-palette>

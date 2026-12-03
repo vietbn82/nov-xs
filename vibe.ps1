@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
 # Nov-XS 1-Word CLI:
-#   ./vibe.ps1 new <AppName> [FirstSlice] [-Layout <Name>] [-Theme <Name>] -> Scaffold app in sibling folder ../<AppName> (default)
+#   ./vibe.ps1 new <AppName> [FirstSlice] [-Layout <Name>] [-Theme <Name>] [-Mission <Text>] -> Scaffold app in ../<AppName> (default)
 #   ./vibe.ps1 new <AppName> -Here          -> Scaffold app right here in current folder
 #   ./vibe.ps1 layout [preview|list|apply]  -> Preview and apply 10 structural layout archetypes
 #   ./vibe.ps1 theme [preview|list|apply]   -> Preview and apply 22+ studio-grade UI themes
@@ -19,23 +19,15 @@ param(
     [string]$SliceOrDesc = '',
 
     [string]$Theme = '',
-    [string]$Layout = 'bento-grid',
+    [string]$Layout = '',
+    [string]$Mission = '',
 
     [switch]$Here
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
-function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
-    $tokens = ($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
-    if ($tokens.Count -eq 0) { return $Fallback }
-    $pascal = ($tokens | ForEach-Object {
-        if ($_.Length -eq 1) { $_.ToUpperInvariant() }
-        else { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }
-    }) -join ''
-    if ($pascal -match '^[0-9]') { $pascal = "App$pascal" }
-    return $pascal
-}
+. "$root/.specify/scripts/powershell/common.ps1"
 
 switch ($Command) {
     'new' {
@@ -43,6 +35,8 @@ switch ($Command) {
         $folderName = ($Name -split '[\\/]')[-1].Trim()
         $cleanName = ConvertTo-PascalIdentifier $Name 'VibeApp'
         $firstSlice = ConvertTo-PascalIdentifier $(if ($SliceOrDesc) { $SliceOrDesc } else { 'Items' }) 'Items'
+        if (-not $Layout) { $Layout = 'bento-grid' }
+        if (-not $Mission) { $Mission = "$cleanName application" }
         $target = if ($Here) { $root } elseif ((Split-Path $root -Leaf) -ieq $folderName -or (Split-Path $root -Leaf) -ieq $cleanName) { $root } else { Join-Path (Split-Path $root -Parent) $folderName }
         $initGit = ($target -ne $root)
 
@@ -57,7 +51,7 @@ switch ($Command) {
         & "$root/.agents/skills/vibe-init/scripts/scaffold-project.ps1" `
             -ProjectName $cleanName `
             -FirstSlice $firstSlice `
-            -Mission "$cleanName application" `
+            -Mission $Mission `
             -TargetRoot $target `
             -Theme $Theme `
             -Layout $Layout `
@@ -71,7 +65,7 @@ switch ($Command) {
     }
     'layout' {
         $action = if ($Name) { $Name } else { 'list' }
-        $ly = if ($SliceOrDesc) { $SliceOrDesc } elseif ($Layout) { $Layout } else { '' }
+        $ly = if ($SliceOrDesc) { $SliceOrDesc } else { $Layout }
         & "$root/.agents/skills/ui-theme/scripts/layout-manager.ps1" -Action $action -Layout $ly -TargetRoot $root
     }
     'theme' {
@@ -95,19 +89,34 @@ switch ($Command) {
         if ($proj) {
             $appName = [System.IO.Path]::GetFileNameWithoutExtension($proj.Name)
             Get-Process -Name $appName -ErrorAction SilentlyContinue | Stop-Process -Force
-            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-                Where-Object { $_.CommandLine -like "*$appName.dll*" -and $_.ProcessId -ne $PID } |
-                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            if ($IsWindows) {
+                Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+                    Where-Object { $_.CommandLine -like "*$appName.dll*" -and $_.ProcessId -ne $PID } |
+                    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            }
         }
         & "$root/.agents/skills/ui-dod-audit/scripts/audit-dod.ps1" -TargetRoot $root
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $webRoot = Find-WebRoot $root
+        $suite = Join-Path $root 'tests/browser-test-themes.mjs'
+        if ($webRoot -and (Test-Path -LiteralPath $suite) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+            node $suite --web-root $webRoot
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } else {
+            Write-Host "skipped: browser suite (needs node + Chrome/Edge + tests/browser-test-themes.mjs)" -ForegroundColor DarkYellow
+        }
     }
     default {
         Write-Host "`n⚡ Nov-XS Vibe Commands:" -ForegroundColor Cyan
         Write-Host "  ./vibe.ps1 new MyApp          # Create ../MyApp sibling with fresh Git repo (default)"
         Write-Host "  ./vibe.ps1 new MyApp -Theme X # Create app with theme (e.g. deep-space, or -Theme pick)"
+        Write-Host "  ./vibe.ps1 new MyApp -Mission 'Track daily habits' # Seed constitution + first slice spec"
         Write-Host "  ./vibe.ps1 theme preview      # Open interactive browser theme studio"
         Write-Host "  ./vibe.ps1 theme list         # List all 22+ studio-grade themes"
         Write-Host "  ./vibe.ps1 theme apply <Name> # Apply theme to active project"
+        Write-Host "  ./vibe.ps1 layout preview     # Open the layout archetype gallery"
+        Write-Host "  ./vibe.ps1 layout list        # List the 10 layout archetypes"
+        Write-Host "  ./vibe.ps1 layout apply <Id>  # Apply a layout to the active project"
         Write-Host "  ./vibe.ps1 slice Bookmarks    # Add a new feature slice + UI card"
         Write-Host "  ./vibe.ps1 run                # Start the web app"
         Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check`n"

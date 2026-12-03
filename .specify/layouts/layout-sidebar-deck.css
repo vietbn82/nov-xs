@@ -4,7 +4,7 @@
 */
 
 @layer layouts {
-  .app-shell--deck {
+  .app-shell--sidebar-deck {
     display: grid;
     grid-template-columns: 260px 1fr;
     min-height: calc(100vh - var(--header-height));
@@ -12,7 +12,7 @@
   }
 
   @media (max-width: 860px) {
-    .app-shell--deck { grid-template-columns: 1fr; }
+    .app-shell--sidebar-deck { grid-template-columns: 1fr; }
     .deck-sidebar { display: none; }
   }
 

@@ -119,3 +119,39 @@ function Resolve-TemplateContent {
     if (-not $path) { return $null }
     return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
 }
+
+# --- Shared scaffold helpers (dot-sourced by vibe.ps1 and the skill scripts) ---
+
+function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
+    $tokens = @($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
+    if ($tokens.Count -eq 0) { return $Fallback }
+    $pascal = ($tokens | ForEach-Object { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }) -join ''
+    if ($pascal -match '^[0-9]') { $pascal = "$Fallback$pascal" }
+    return $pascal
+}
+
+function ConvertTo-KebabCase([string]$Pascal) {
+    return ($Pascal -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant()
+}
+
+# Names that collide with types the generated C# code already uses (Task<>, Results<>, Program, ...).
+$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'FluentAssertions')
+function Assert-SliceName([string]$Pascal) {
+    if ($Pascal -in $script:ReservedSliceNames) {
+        throw "Slice name '$Pascal' collides with a type used by the generated C#. Pick a more specific name (e.g. '${Pascal}Board', 'Todo${Pascal}')."
+    }
+}
+
+# Returns the app's wwwroot (src/<App>/wwwroot), ignoring bin/obj publish copies. $null when no app exists.
+function Find-WebRoot([string]$Root) {
+    $src = Join-Path $Root 'src'
+    if (-not (Test-Path -LiteralPath $src -PathType Container)) { return $null }
+    Get-ChildItem -LiteralPath $src -Directory |
+        ForEach-Object { Join-Path $_.FullName 'wwwroot' } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
+        Select-Object -First 1
+}
+
+function Get-CatalogIds([string]$Dir, [string]$Prefix = '') {
+    @(Get-ChildItem -LiteralPath $Dir -Filter "$Prefix*.css" -File | ForEach-Object { $_.BaseName.Substring($Prefix.Length) } | Sort-Object)
+}

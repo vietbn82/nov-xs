@@ -39,46 +39,54 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
     public async Task<SqliteConnection> OpenConnectionAsync(CancellationToken ct = default)
     {
         var connection = new SqliteConnection(_connectionString);
-        await connection.OpenAsync(ct);
-
-        await using (var pragmaCmd = connection.CreateCommand())
+        try
         {
-            pragmaCmd.CommandText = """
-                PRAGMA busy_timeout = 5000;
-                PRAGMA synchronous = NORMAL;
-                PRAGMA foreign_keys = ON;
-                """;
-            await pragmaCmd.ExecuteNonQueryAsync(ct);
-        }
+            await connection.OpenAsync(ct);
 
-        if (!_initialized)
-        {
-            await _initLock.WaitAsync(ct);
-            try
+            await using (var pragmaCmd = connection.CreateCommand())
             {
-                if (!_initialized)
+                pragmaCmd.CommandText = """
+                    PRAGMA busy_timeout = 5000;
+                    PRAGMA synchronous = NORMAL;
+                    PRAGMA foreign_keys = ON;
+                    """;
+                await pragmaCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            if (!_initialized)
+            {
+                await _initLock.WaitAsync(ct);
+                try
                 {
-                    await using var schemaCmd = connection.CreateCommand();
-                    schemaCmd.CommandText = """
-                        PRAGMA journal_mode = WAL;
-                        CREATE TABLE IF NOT EXISTS slice_items (
-                            slice TEXT NOT NULL,
-                            id TEXT NOT NULL,
-                            payload_json TEXT NOT NULL,
-                            updated_at_utc TEXT NOT NULL,
-                            PRIMARY KEY (slice, id)
-                        );
-                        CREATE INDEX IF NOT EXISTS idx_slice_items_updated
-                            ON slice_items (slice, updated_at_utc DESC);
-                        """;
-                    await schemaCmd.ExecuteNonQueryAsync(ct);
-                    _initialized = true;
+                    if (!_initialized)
+                    {
+                        await using var schemaCmd = connection.CreateCommand();
+                        schemaCmd.CommandText = """
+                            PRAGMA journal_mode = WAL;
+                            CREATE TABLE IF NOT EXISTS slice_items (
+                                slice TEXT NOT NULL,
+                                id TEXT NOT NULL,
+                                payload_json TEXT NOT NULL,
+                                updated_at_utc TEXT NOT NULL,
+                                PRIMARY KEY (slice, id)
+                            );
+                            CREATE INDEX IF NOT EXISTS idx_slice_items_updated
+                                ON slice_items (slice, updated_at_utc DESC);
+                            """;
+                        await schemaCmd.ExecuteNonQueryAsync(ct);
+                        _initialized = true;
+                    }
+                }
+                finally
+                {
+                    _initLock.Release();
                 }
             }
-            finally
-            {
-                _initLock.Release();
-            }
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
         }
 
         return connection;

@@ -4,7 +4,7 @@
 */
 
 @layer layouts {
-  .app-shell--shelf {
+  .app-shell--magazine-shelf {
     max-width: var(--max-content-width);
     margin: 0 auto;
     padding: var(--space-8) var(--space-4);

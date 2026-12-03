@@ -210,7 +210,7 @@
       switch (layoutId) {
         case 'bento-grid':
           previewStage.innerHTML = `
-            <div class="app-shell--bento">
+            <div class="app-shell--bento-grid">
               <div class="bento-hero">
                 <span class="bento-hero__tag">Autonomous 3D Engine · ${layoutObj.ref}</span>
                 <h2 class="bento-hero__title">Bento Command Deck</h2>
@@ -259,7 +259,7 @@
 
         case 'centered-hero':
           previewStage.innerHTML = `
-            <div class="app-shell--centered">
+            <div class="app-shell--centered-hero">
               <div class="hero-centered">
                 <span class="hero-centered__badge"><span>✨</span> ${layoutObj.ref} · Production Ready</span>
                 <h2 class="hero-centered__title">Precision 3D Manufacturing Made Fluid.</h2>
@@ -291,7 +291,7 @@
 
         case 'split-masthead':
           previewStage.innerHTML = `
-            <div class="app-shell--split">
+            <div class="app-shell--split-masthead">
               <div class="masthead-split">
                 <div class="masthead-editorial">
                   <span class="masthead-editorial__tag">${layoutObj.ref} · Editorial Masthead</span>
@@ -319,7 +319,7 @@
 
         case 'ledger-dossier':
           previewStage.innerHTML = `
-            <div class="app-shell--ledger">
+            <div class="app-shell--ledger-dossier">
               <div class="ledger-header">
                 <div>
                   <span style="font-size: var(--font-xs); font-family: var(--font-mono); color: var(--color-text-muted);">${layoutObj.ref} · Case Docket #0042</span>
@@ -357,7 +357,7 @@
 
         default:
           previewStage.innerHTML = `
-            <div class="app-shell--bento">
+            <div class="app-shell--bento-grid">
               <div class="bento-hero">
                 <span class="bento-hero__tag">${layoutObj.ref}</span>
                 <h2 class="bento-hero__title">${layoutObj.name} Layout</h2>

@@ -9,33 +9,33 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
-    $tokens = ($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
-    if ($tokens.Count -eq 0) { return $Fallback }
-    $pascal = ($tokens | ForEach-Object {
-        if ($_.Length -eq 1) { $_.ToUpperInvariant() }
-        else { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }
-    }) -join ''
-    if ($pascal -match '^[0-9]') { $pascal = "Slice$pascal" }
-    return $pascal
-}
-
-$SliceName = ConvertTo-PascalIdentifier $SliceName 'Feature'
-if ($ProjectName) {
-    $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
-}
-
 $repoRoot = if ($TargetRoot) {
     (Resolve-Path -LiteralPath $TargetRoot).Path
 } else {
     (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+}
+. (Join-Path $repoRoot '.specify/scripts/powershell/common.ps1')
+
+$SliceName = ConvertTo-PascalIdentifier $SliceName 'Slice'
+Assert-SliceName $SliceName
+if ($ProjectName) {
+    $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
+}
+
+# Fail before writing anything if Program.cs can't be wired automatically.
+$existingProgram = Get-ChildItem -Path (Join-Path $repoRoot 'src/*/Program.cs') -File -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($existingProgram) {
+    $progCheck = [System.IO.File]::ReadAllText($existingProgram.FullName)
+    if ($progCheck -notmatch "Map${SliceName}Endpoints" -and ($progCheck -notmatch 'var app = builder\.Build\(\);' -or $progCheck -notmatch 'app\.Run\(\);')) {
+        throw "Program.cs anchors ('var app = builder.Build();' / 'app.Run();') not found in $($existingProgram.FullName). Restore them or wire the slice manually."
+    }
 }
 
 if ([string]::IsNullOrWhiteSpace($Description)) {
     $Description = "$SliceName vertical slice"
 }
 
-$shortName = ($SliceName -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant()
+$shortName = ConvertTo-KebabCase $SliceName
 $routeSlug = $shortName
 
 # 1. Generate Lean SpecKit artifacts (spec.md, plan.md, tasks.md) without leaking env vars
@@ -179,7 +179,7 @@ public static class ${SliceName}Endpoints
         if ((Test-Path -LiteralPath $compDir -PathType Container) -and (Test-Path -LiteralPath $sliceTplPath -PathType Leaf)) {
             $compFile = Join-Path $compDir "slice-$routeSlug.js"
             if (-not (Test-Path -LiteralPath $compFile -PathType Leaf)) {
-                $safeDesc = $Description.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;').Replace("'", '&#39;').Replace('`', '').Replace('$', '')
+                $safeDesc = $Description.Replace('&', '&amp;').Replace('\', '&#92;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;').Replace("'", '&#39;').Replace('`', '').Replace('$', '')
                 $compJs = [System.IO.File]::ReadAllText($sliceTplPath, [System.Text.Encoding]::UTF8)
                 $compJs = $compJs.Replace('__SLICE_NAME__', $SliceName).Replace('__ROUTE_SLUG__', $routeSlug).Replace('__SLICE_DESCRIPTION__', $safeDesc)
                 [System.IO.File]::WriteAllText($compFile, $compJs, $utf8NoBom)
@@ -205,9 +205,6 @@ public static class ${SliceName}Endpoints
         if (Test-Path -LiteralPath $programPath -PathType Leaf) {
             $progRaw = [System.IO.File]::ReadAllText($programPath, [System.Text.Encoding]::UTF8)
             if ($progRaw -notmatch "Map${SliceName}Endpoints") {
-                if ($progRaw -notmatch 'var app = builder\.Build\(\);' -or $progRaw -notmatch 'app\.Run\(\);') {
-                    Write-Warning "Program.cs anchors ('var app = builder.Build();' / 'app.Run();') not found. Register ${SliceName}Service, ISliceStore<${SliceName}Item>, and app.Map${SliceName}Endpoints() manually."
-                }
                 $usingLine = "using $ProjectName.Features.$SliceName;`n"
                 $diBlock = @"
 builder.Services.AddSingleton<ISliceStore<${SliceName}Item>>(sp =>
@@ -266,8 +263,8 @@ public sealed class ${SliceName}Tests : IDisposable
     [Fact]
     public async Task Endpoint_ValidationAndOpenApi_WorkCorrectly()
     {
-        await using var appFactory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
         using var client = appFactory.CreateClient();
 
         var badResponse = await client.PostAsJsonAsync("/api/$routeSlug", new Create${SliceName}Request("   "));
@@ -285,7 +282,15 @@ public sealed class ${SliceName}Tests : IDisposable
 
         response.Result.Should().NotBeNull();
         response.Result.Title.Should().Contain("Fallback");
+
+        // Enums, Guids, dates and nullable fields must also round-trip through the offline fallback.
+        var probe = await chatClient.GetResponseAsync<FallbackProbe>("Probe");
+        probe.Result.Id.Should().Be(Guid.Empty);
+        probe.Result.Level.Should().Be(ProbeLevel.Low);
     }
+
+    public enum ProbeLevel { Low, High }
+    public sealed record FallbackProbe(string Title, ProbeLevel Level, Guid Id, DateTimeOffset At, int? Count);
 
     public void Dispose()
     {
