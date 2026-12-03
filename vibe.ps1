@@ -1,15 +1,17 @@
 #!/usr/bin/env pwsh
 # Nov-XS 1-Word CLI:
-#   ./vibe.ps1 new <AppName> [FirstSlice] [-Layout <Name>] [-Theme <Name>] -> Scaffold app in sibling folder ../<AppName> (default)
+#   ./vibe.ps1 new <AppName> [FirstSlice] [-Layout <Name>] [-Theme <Name>] [-Mission <Text>] -> Scaffold app in ../<AppName> (default)
 #   ./vibe.ps1 new <AppName> -Here          -> Scaffold app right here in current folder
 #   ./vibe.ps1 layout [preview|list|apply]  -> Preview and apply 10 structural layout archetypes
 #   ./vibe.ps1 theme [preview|list|apply]   -> Preview and apply 22+ studio-grade UI themes
 #   ./vibe.ps1 slice <SliceName>            -> Add a new vertical slice + isolated UI component
 #   ./vibe.ps1 run                          -> Run the .NET 10 app
-#   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit
+#   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit + headless browser suite
+#   ./vibe.ps1 upgrade [TemplatePath]       -> Refresh toolkit files from a newer Nov-XS template
+#   ./vibe.ps1 publish                      -> Build a container image (SDK, no Dockerfile); tarball when Docker is off
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'help')]
+    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'upgrade', 'publish', 'help')]
     [string]$Command = 'help',
 
     [Parameter(Position = 1)]
@@ -19,23 +21,15 @@ param(
     [string]$SliceOrDesc = '',
 
     [string]$Theme = '',
-    [string]$Layout = 'bento-grid',
+    [string]$Layout = '',
+    [string]$Mission = '',
 
     [switch]$Here
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
-function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
-    $tokens = ($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
-    if ($tokens.Count -eq 0) { return $Fallback }
-    $pascal = ($tokens | ForEach-Object {
-        if ($_.Length -eq 1) { $_.ToUpperInvariant() }
-        else { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }
-    }) -join ''
-    if ($pascal -match '^[0-9]') { $pascal = "App$pascal" }
-    return $pascal
-}
+. "$root/.specify/scripts/powershell/common.ps1"
 
 switch ($Command) {
     'new' {
@@ -43,6 +37,8 @@ switch ($Command) {
         $folderName = ($Name -split '[\\/]')[-1].Trim()
         $cleanName = ConvertTo-PascalIdentifier $Name 'VibeApp'
         $firstSlice = ConvertTo-PascalIdentifier $(if ($SliceOrDesc) { $SliceOrDesc } else { 'Items' }) 'Items'
+        if (-not $Layout) { $Layout = 'bento-grid' }
+        if (-not $Mission) { $Mission = "$cleanName application" }
         $target = if ($Here) { $root } elseif ((Split-Path $root -Leaf) -ieq $folderName -or (Split-Path $root -Leaf) -ieq $cleanName) { $root } else { Join-Path (Split-Path $root -Parent) $folderName }
         $initGit = ($target -ne $root)
 
@@ -57,7 +53,7 @@ switch ($Command) {
         & "$root/.agents/skills/vibe-init/scripts/scaffold-project.ps1" `
             -ProjectName $cleanName `
             -FirstSlice $firstSlice `
-            -Mission "$cleanName application" `
+            -Mission $Mission `
             -TargetRoot $target `
             -Theme $Theme `
             -Layout $Layout `
@@ -71,7 +67,7 @@ switch ($Command) {
     }
     'layout' {
         $action = if ($Name) { $Name } else { 'list' }
-        $ly = if ($SliceOrDesc) { $SliceOrDesc } elseif ($Layout) { $Layout } else { '' }
+        $ly = if ($SliceOrDesc) { $SliceOrDesc } else { $Layout }
         & "$root/.agents/skills/ui-theme/scripts/layout-manager.ps1" -Action $action -Layout $ly -TargetRoot $root
     }
     'theme' {
@@ -90,26 +86,77 @@ switch ($Command) {
         if (-not $proj) { Write-Error "No app found yet. Run: ./vibe.ps1 new MyApp"; exit 1 }
         dotnet run --project $proj.FullName
     }
+    'publish' {
+        $proj = Get-ChildItem -Path "$root/src" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $proj) { Write-Error "No app found yet. Run: ./vibe.ps1 new MyApp"; exit 1 }
+        $image = [System.IO.Path]::GetFileNameWithoutExtension($proj.Name).ToLowerInvariant()
+        $publishArgs = @('publish', $proj.FullName, '-c', 'Release', '/t:PublishContainer')
+        $dockerUp = (Get-Command docker -ErrorAction SilentlyContinue) -and ((docker info --format '{{.ServerVersion}}' 2>$null) -and $LASTEXITCODE -eq 0)
+        if (-not $dockerUp) {
+            # No daemon: write an OCI tarball instead (load it later with `docker load -i`).
+            $publishArgs += "-p:ContainerArchiveOutputPath=$root/artifacts/$image.tar.gz"
+        }
+        dotnet @publishArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($dockerUp) {
+            Write-Host "Image: ${image}:latest. Run it (data persists in the volume):" -ForegroundColor Green
+            Write-Host "  docker run --rm -p 8080:8080 -v ${image}-data:/home/app ${image}:latest" -ForegroundColor Cyan
+        } else {
+            Write-Host "Docker not running: wrote artifacts/$image.tar.gz (docker load -i artifacts/$image.tar.gz)" -ForegroundColor Yellow
+        }
+    }
     'check' {
         $proj = Get-ChildItem -Path "$root/src" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($proj) {
             $appName = [System.IO.Path]::GetFileNameWithoutExtension($proj.Name)
             Get-Process -Name $appName -ErrorAction SilentlyContinue | Stop-Process -Force
-            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-                Where-Object { $_.CommandLine -like "*$appName.dll*" -and $_.ProcessId -ne $PID } |
-                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            if ($IsWindows) {
+                Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+                    Where-Object { $_.CommandLine -like "*$appName.dll*" -and $_.ProcessId -ne $PID } |
+                    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            }
         }
         & "$root/.agents/skills/ui-dod-audit/scripts/audit-dod.ps1" -TargetRoot $root
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $webRoot = Find-WebRoot $root
+        $suite = Join-Path $root '.agents/skills/ui-dod-audit/scripts/browser-audit.mjs'
+        if ($webRoot -and (Test-Path -LiteralPath $suite) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+            node $suite --web-root $webRoot --out (Join-Path $root '.ui-audit')
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } else {
+            Write-Host "skipped: browser suite (needs an app plus Node.js; Chrome/Edge or CHROME_PATH)" -ForegroundColor DarkYellow
+        }
+    }
+    'upgrade' {
+        $stampPath = Join-Path $root '.specify/template.json'
+        $from = if ($Name) { $Name } elseif (Test-Path -LiteralPath $stampPath) { (Get-Content -LiteralPath $stampPath -Raw | ConvertFrom-Json).source } else { '' }
+        if (-not $from -or -not (Test-Path -LiteralPath $from)) { throw "Template not found ('$from'). Run: ./vibe.ps1 upgrade <path-to-nov-xs>" }
+        # Load the helpers from the *new* template so upgrade logic fixes apply immediately.
+        . (Join-Path $from '.specify/scripts/powershell/common.ps1')
+        $result = Invoke-TemplateUpgrade -AppRoot $root -TemplateRoot (Resolve-Path -LiteralPath $from).Path
+        Write-Host "Updated $($result.Updated.Count) toolkit file(s) from $from" -ForegroundColor Green
+        $result.Updated | ForEach-Object { Write-Host "  ~ $_" -ForegroundColor DarkGray }
+        if ($result.Diverged.Count) {
+            Write-Host "Your copies differ from the template (not touched; merge by hand if you want the changes):" -ForegroundColor Yellow
+            $result.Diverged | ForEach-Object { Write-Host "  ! $_" -ForegroundColor Yellow }
+        }
+        Write-Host "Next: review with git diff (local edits to toolkit/framework files are replaced), then ./vibe.ps1 check" -ForegroundColor Cyan
     }
     default {
         Write-Host "`n⚡ Nov-XS Vibe Commands:" -ForegroundColor Cyan
         Write-Host "  ./vibe.ps1 new MyApp          # Create ../MyApp sibling with fresh Git repo (default)"
         Write-Host "  ./vibe.ps1 new MyApp -Theme X # Create app with theme (e.g. deep-space, or -Theme pick)"
+        Write-Host "  ./vibe.ps1 new MyApp -Mission 'Track daily habits' # Seed constitution + first slice spec"
         Write-Host "  ./vibe.ps1 theme preview      # Open interactive browser theme studio"
         Write-Host "  ./vibe.ps1 theme list         # List all 22+ studio-grade themes"
         Write-Host "  ./vibe.ps1 theme apply <Name> # Apply theme to active project"
+        Write-Host "  ./vibe.ps1 layout preview     # Open the layout archetype gallery"
+        Write-Host "  ./vibe.ps1 layout list        # List the 10 layout archetypes"
+        Write-Host "  ./vibe.ps1 layout apply <Id>  # Apply a layout to the active project"
         Write-Host "  ./vibe.ps1 slice Bookmarks    # Add a new feature slice + UI card"
         Write-Host "  ./vibe.ps1 run                # Start the web app"
-        Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check`n"
+        Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check"
+        Write-Host "  ./vibe.ps1 upgrade            # Pull newer Nov-XS toolkit files into this app"
+        Write-Host "  ./vibe.ps1 publish            # Build a container image (no Dockerfile needed)`n"
     }
 }

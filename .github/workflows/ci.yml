@@ -1,0 +1,90 @@
+# 1. golden: build + test the golden app (.specify/templates/app) directly; fails fast on C# breakage.
+# 2. scaffold-and-check: scaffold a fresh app from this template, add a slice, and run the full DoD gate
+#    (dotnet tests + static UI audit + headless browser suite) on Linux and Windows.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('.specify/templates/app/**/*.csproj') }}
+
+      - name: Test golden app
+        working-directory: .specify/templates/app
+        run: dotnet test --solution NovApp.slnx
+
+  scaffold-and-check:
+    needs: golden
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('.specify/templates/app/**/*.csproj') }}
+
+      - name: Scaffold app (../CiApp) and add a second slice
+        run: |
+          ./vibe.ps1 new CiApp -Mission "CI self-test"
+          Set-Location ../CiApp
+          ./vibe.ps1 slice Notes
+
+      - name: DoD gate (tests + UI audit + browser suite)
+        working-directory: ../CiApp
+        run: ./vibe.ps1 check
+
+      - name: Upgrade path is a no-op on a fresh app
+        working-directory: ../CiApp
+        run: ./vibe.ps1 upgrade "$env:GITHUB_WORKSPACE"
+
+      - name: Collect UI audit artifacts
+        if: failure()
+        run: Copy-Item ../CiApp/.ui-audit ui-audit -Recurse -ErrorAction SilentlyContinue
+
+      - name: Upload UI audit artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-audit-${{ matrix.os }}
+          path: ui-audit
+          if-no-files-found: ignore

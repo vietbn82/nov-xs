@@ -42,7 +42,8 @@ function Save-FeatureJson {
         $FeatureDirectory = $FeatureDirectory.Substring($prefix.Length)
     }
     $fjPath = Join-Path $RepoRoot '.specify/feature.json'
-    $json = @{ feature_directory = $FeatureDirectory } | ConvertTo-Json -Compress
+    # Forward slashes so the same checkout works on Windows, WSL and macOS.
+    $json = @{ feature_directory = $FeatureDirectory.Replace('\', '/') } | ConvertTo-Json -Compress
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     [System.IO.File]::WriteAllText($fjPath, $json, $utf8NoBom)
 }
@@ -92,7 +93,6 @@ function Get-FeaturePathsEnv {
         FEATURE_SPEC  = Join-Path $featureDir 'spec.md'
         IMPL_PLAN     = Join-Path $featureDir 'plan.md'
         TASKS         = Join-Path $featureDir 'tasks.md'
-        CHECKLIST     = Join-Path $featureDir 'checklist.md'
     }
 }
 
@@ -118,4 +118,138 @@ function Resolve-TemplateContent {
     $path = Resolve-Template -TemplateName $TemplateName -RepoRoot $RepoRoot
     if (-not $path) { return $null }
     return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+}
+
+# --- Shared scaffold helpers (dot-sourced by vibe.ps1 and the skill scripts) ---
+
+function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
+    $tokens = @($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
+    if ($tokens.Count -eq 0) { return $Fallback }
+    $pascal = ($tokens | ForEach-Object { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }) -join ''
+    if ($pascal -match '^[0-9]') { $pascal = "$Fallback$pascal" }
+    return $pascal
+}
+
+function ConvertTo-KebabCase([string]$Pascal) {
+    return ($Pascal -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant()
+}
+
+# Names that collide with types the generated C# code already uses (Task<>, Results<>, Program, ...).
+$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'FluentAssertions', 'Ai')
+function Assert-SliceName([string]$Pascal) {
+    if ($Pascal -in $script:ReservedSliceNames) {
+        throw "Slice name '$Pascal' collides with a type used by the generated C#. Pick a more specific name (e.g. '${Pascal}Board', 'Todo${Pascal}')."
+    }
+}
+
+# Returns the app's wwwroot (src/<App>/wwwroot), ignoring bin/obj publish copies. $null when no app exists.
+function Find-WebRoot([string]$Root) {
+    $src = Join-Path $Root 'src'
+    if (-not (Test-Path -LiteralPath $src -PathType Container)) { return $null }
+    Get-ChildItem -LiteralPath $src -Directory |
+        ForEach-Object { Join-Path $_.FullName 'wwwroot' } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
+        Select-Object -First 1
+}
+
+function Get-CatalogIds([string]$Dir, [string]$Prefix = '') {
+    @(Get-ChildItem -LiteralPath $Dir -Filter "$Prefix*.css" -File | ForEach-Object { $_.BaseName.Substring($Prefix.Length) } | Sort-Object)
+}
+
+# --- Golden app: .specify/templates/app is a real, compilable NovApp with one 'Sample' slice ---
+
+function Get-GoldenRoot([string]$Root) { Join-Path $Root '.specify/templates/app' }
+
+# Source files of the golden app as forward-slash relative paths (build output and local data skipped).
+function Get-GoldenFiles([string]$GoldenRoot) {
+    @(Get-ChildItem -LiteralPath $GoldenRoot -Recurse -File |
+        ForEach-Object { [System.IO.Path]::GetRelativePath($GoldenRoot, $_.FullName).Replace('\', '/') } |
+        Where-Object { $_ -notmatch '(^|/)(bin|obj|Data|TestResults)/' })
+}
+
+# The files one feature slice owns (copied per `vibe slice`); everything else is the app shell.
+function Test-GoldenSliceFile([string]$Rel) { $Rel -match '(^|/)Features/Sample/|/SampleTests\.cs$|/slice-sample\.js$' }
+
+# Copies golden files into $To, renaming NovApp / Sample / sample in paths and contents in a single regex pass
+# (so a slice named e.g. 'Resample' is never renamed twice). Existing files are kept. Returns the written paths.
+function Copy-Renamed([string]$From, [string]$To, [string[]]$Files, [string]$Project, [string]$Slice, [string]$Slug) {
+    $map = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $map['NovApp'] = $Project; $map['Sample'] = $Slice; $map['sample'] = $Slug
+    $evaluator = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $map[$m.Value] }
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    foreach ($rel in $Files) {
+        $dst = [System.IO.Path]::GetFullPath((Join-Path $To ([regex]::Replace($rel, 'NovApp|Sample|sample', $evaluator))))
+        if (Test-Path -LiteralPath $dst) { continue }
+        New-Item -ItemType Directory -Path (Split-Path $dst -Parent) -Force | Out-Null
+        $text = [System.IO.File]::ReadAllText((Join-Path $From $rel), [System.Text.Encoding]::UTF8)
+        [System.IO.File]::WriteAllText($dst, [regex]::Replace($text, 'NovApp|Sample|sample', $evaluator), $utf8)
+        $dst
+    }
+}
+
+# --- Template provenance & upgrade (vibe.ps1 upgrade) ---
+
+function Write-TemplateStamp([string]$AppRoot, [string]$TemplateRoot) {
+    $commit = 'unknown'
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        $sha = git -C $TemplateRoot rev-parse --short HEAD 2>$null
+        if ($LASTEXITCODE -eq 0 -and $sha) { $commit = "$sha".Trim() }
+    }
+    $stamp = [ordered]@{ source = $TemplateRoot; commit = $commit; date = (Get-Date).ToString('yyyy-MM-dd') } | ConvertTo-Json
+    [System.IO.File]::WriteAllText((Join-Path $AppRoot '.specify/template.json'), $stamp, [System.Text.UTF8Encoding]::new($false))
+}
+
+function Copy-IfChanged([string]$Source, [string]$Destination) {
+    if ((Test-Path -LiteralPath $Destination) -and (Get-FileHash -LiteralPath $Source).Hash -eq (Get-FileHash -LiteralPath $Destination).Hash) { return $false }
+    New-Item -ItemType Directory -Path (Split-Path $Destination -Parent) -Force | Out-Null
+    Copy-Item -LiteralPath $Source -Destination $Destination -Force
+    return $true
+}
+
+# Refreshes toolkit-owned files in an app from a newer template. Never touches specs/, .specify/memory/,
+# C# sources, index.html, slice-*.js or the user-owned css (tokens/styles/layout); those are only reported.
+function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
+    if (-not (Test-Path -LiteralPath (Join-Path $TemplateRoot '.specify/templates') -PathType Container)) { throw "Not a Nov-XS template: $TemplateRoot" }
+    if ((Resolve-Path -LiteralPath $AppRoot).Path -eq (Resolve-Path -LiteralPath $TemplateRoot).Path) { throw 'Run upgrade inside an app, not in the template itself.' }
+
+    $pairs = [System.Collections.Generic.List[object]]::new()
+    $add = { param($src, $dst) $pairs.Add([pscustomobject]@{ Src = $src; Dst = $dst }) }
+    foreach ($dir in '.agents', '.specify/scripts', '.specify/templates', '.specify/themes', '.specify/layouts', 'docs') {
+        $srcDir = Join-Path $TemplateRoot $dir
+        if (-not (Test-Path -LiteralPath $srcDir)) { continue }
+        Get-ChildItem -LiteralPath $srcDir -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|Data|TestResults)[\\/]' } | ForEach-Object {
+            & $add $_.FullName (Join-Path (Join-Path $AppRoot $dir) ([System.IO.Path]::GetRelativePath($srcDir, $_.FullName)))
+        }
+    }
+    foreach ($file in 'vibe.ps1', 'AGENTS.md', 'CLAUDE.md') {
+        if (Test-Path -LiteralPath (Join-Path $TemplateRoot $file)) { & $add (Join-Path $TemplateRoot $file) (Join-Path $AppRoot $file) }
+    }
+
+    $webRoot = Find-WebRoot $AppRoot
+    $reportOnly = @()
+    if ($webRoot) {
+        # Framework web files live at the same wwwroot-relative paths in the golden app and in every app.
+        $web = Join-Path (Get-GoldenRoot $TemplateRoot) 'src/NovApp/wwwroot'
+        foreach ($rel in @(Get-ChildItem -LiteralPath (Join-Path $web 'components') -Filter 'app-*.js' | ForEach-Object { "components/$($_.Name)" }) +
+            @(Get-ChildItem -LiteralPath (Join-Path $web 'js') -Filter '*.js' | ForEach-Object { "js/$($_.Name)" }) + 'css/base.css', 'theme-gallery.html') {
+            & $add (Join-Path $web $rel) (Join-Path $webRoot $rel)
+        }
+        Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/themes') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "themes/$($_.Name)") }
+        Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/layouts') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "layouts/$($_.Name)") }
+        $reportOnly += [pscustomobject]@{ Src = (Join-Path $web 'css/styles.css'); Dst = (Join-Path $webRoot 'css/styles.css') }
+
+        # App-owned C# infrastructure is never overwritten; it is reported when the golden version (renamed to this app) differs.
+        $app = Split-Path (Split-Path $webRoot -Parent) -Leaf
+        $golden = Get-GoldenRoot $TemplateRoot
+        Get-GoldenFiles $golden | Where-Object { $_ -match '/(Infrastructure|Features/Ai)/' } | ForEach-Object {
+            $reportOnly += [pscustomobject]@{ Src = (Join-Path $golden $_); Dst = (Join-Path $AppRoot $_.Replace('NovApp', $app)); App = $app }
+        }
+    }
+
+    $updated = @($pairs | Where-Object { Copy-IfChanged $_.Src $_.Dst } | ForEach-Object { [System.IO.Path]::GetRelativePath($AppRoot, $_.Dst) })
+    $text = { param($path, $app) $t = [System.IO.File]::ReadAllText($path).Replace("`r`n", "`n"); if ($app) { $t.Replace('NovApp', $app) } else { $t } }
+    $diverged = @($reportOnly | Where-Object { (Test-Path -LiteralPath $_.Dst) -and ((& $text $_.Src $_.App) -cne (& $text $_.Dst)) } |
+        ForEach-Object { "$([System.IO.Path]::GetRelativePath($AppRoot, $_.Dst))  (template: $($_.Src))" })
+    Write-TemplateStamp $AppRoot $TemplateRoot
+    [pscustomobject]@{ Updated = $updated; Diverged = $diverged }
 }

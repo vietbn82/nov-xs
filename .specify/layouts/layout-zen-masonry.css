@@ -4,8 +4,8 @@
 */
 
 @layer layouts {
-  .app-shell--zen {
-    max-width: 1300px;
+  .app-shell--zen-masonry {
+    max-width: var(--max-content-width);
     margin: 0 auto;
     padding: var(--space-8) var(--space-6);
     display: flex;
@@ -36,7 +36,7 @@
 
   .zen-stream {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
     gap: var(--space-6);
     align-items: start;
   }

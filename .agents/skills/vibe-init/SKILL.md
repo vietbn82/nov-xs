@@ -22,21 +22,21 @@ Only ask if the user literally said *"init"* with zero context about what they a
 ## Step 2: Run the 1-Word Bootstrapper
 
 ```powershell
-pwsh -NoProfile -File ./vibe.ps1 new "<ProjectName>" "<FirstSlice>"
+pwsh -NoProfile -File ./vibe.ps1 new "<ProjectName>" "<FirstSlice>" -Mission "<Mission>"
 ```
 *(Defaults to creating a brand-new sibling directory `../<ProjectName>` with a fresh Git repo without touching `Nov-xs`; use `-Here` to scaffold in the current folder.)*
 
 This script automatically:
 - Updates [`.specify/memory/constitution.md`](../../../.specify/memory/constitution.md) with the project name and mission.
-- Creates `<ProjectName>.slnx`, `src/<ProjectName>/`, and `tests/<ProjectName>.Tests/`.
-- Copies `SqliteDatabase.cs` (`ISqliteConnectionFactory` + `SqliteSliceStore<T>`) and `ResilientAiPipeline.cs` (`DeterministicFallbackChatClient`) from [`.specify/templates/csharp/`](../../../.specify/templates/csharp/).
-- Copies `tokens.css`, `styles.css`, `top-layer.js`, `<app-header>`, and `<app-dialog>` from [`.specify/templates/web/`](../../../.specify/templates/web/).
+- Copies the **golden app** [`.specify/templates/app/`](../../../.specify/templates/app/) (a real, compilable `NovApp` with one `Sample` slice) and renames `NovApp`/`Sample`/`sample` to your project, first slice and route: `<ProjectName>.slnx`, `src/<ProjectName>/` (Program.cs, Infrastructure, AI endpoints, wwwroot shell and components) and `tests/<ProjectName>.Tests/`.
+- Copies the chosen theme as `tokens.css` and the chosen layout as `layout.css` (plus every theme/layout for the Design Studio gallery).
 - Invokes `new-slice.ps1` to generate `specs/001-<first-slice>/` (`spec.md`, `plan.md`, `tasks.md`) and the complete `<FirstSlice>` vertical slice + `xUnit` tests.
 
 ## Step 3: Customize Domain Logic & Verify DoD Gate
 
 1. Tailor `specs/001-<first-slice>/spec.md` and `src/<ProjectName>/Features/<FirstSlice>/` to the user's specific domain fields.
-2. Run the automated DoD gate via [audit-dod.ps1](../ui-dod-audit/scripts/audit-dod.ps1):
+2. Run the DoD gate **inside the new app** (the template folder has no app, so running it there checks nothing):
    ```powershell
-   pwsh -NoProfile -File .agents/skills/ui-dod-audit/scripts/audit-dod.ps1
+   Set-Location ../<ProjectName>
+   pwsh -NoProfile -File ./vibe.ps1 check   # dotnet tests + static UI audit + headless browser suite
    ```

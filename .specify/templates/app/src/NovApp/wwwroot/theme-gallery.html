@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nov-XS Design Studio: layouts and themes</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style id="nov-xs-core-styles"></style>
+  <style id="theme-tokens"></style>
+  <style id="layout-styles"></style>
+  <style>
+    @layer components {
+      .studio-shell { max-width: var(--max-content-width); margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
+      .studio-header { padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); }
+      .studio-title { margin: 0; font-size: var(--font-xl); }
+      .studio-section-title { margin: 0; font-size: var(--font-base); font-weight: 600; }
+      .studio-lede { margin: 0; font-size: var(--font-sm); color: var(--color-text-muted); }
+      .layout-pill, .theme-card {
+        min-height: var(--touch-target-min);
+        padding: var(--space-2) var(--space-3);
+        background-color: var(--color-bg-surface);
+        color: var(--color-text-main);
+        border: 1px solid var(--color-border);
+        cursor: pointer;
+        text-align: start;
+        font-size: var(--font-xs);
+        transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+      }
+      .layout-pill { border-radius: var(--radius-pill); font-weight: 600; }
+      .theme-card { border-radius: var(--radius-sm); }
+      :is(.layout-pill, .theme-card):hover, :is(.layout-pill, .theme-card)[aria-pressed="true"] { border-color: var(--color-primary); background-color: var(--color-primary-soft); }
+      .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: var(--space-2); max-height: 15rem; overflow-y: auto; padding: var(--space-2); background: var(--color-bg-elevated); border-radius: var(--radius-md); border: 1px solid var(--color-border); }
+      .swatch-row { display: inline-flex; gap: var(--space-1); }
+      .swatch { inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-pill); border: 1px solid var(--color-border-strong); }
+      .preview-canvas { border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background-color: var(--color-bg-root); box-shadow: var(--shadow-float); min-width: 0; overflow-wrap: anywhere; }
+    }
+  </style>
+  <script type="module" src="./js/top-layer.js"></script>
+  <script type="module" src="./js/ui-health-probe.js"></script>
+  <script type="module" src="./components/app-dialog.js"></script>
+  <script type="module" src="./components/app-drawer.js"></script>
+  <script type="module" src="./components/app-toast.js"></script>
+  <script type="module" src="./components/app-cmd-palette.js"></script>
+  <script type="module" src="./components/app-ai-assistant.js"></script>
+  <script type="module" src="./js/gallery-app.js"></script>
+</head>
+<body>
+  <main class="studio-shell">
+    <header class="studio-header l-split">
+      <div class="l-stack">
+        <h1 class="studio-title"><span class="app-header__accent" aria-hidden="true">◆</span> Nov-XS Design Studio</h1>
+        <p class="studio-lede">Preview every layout archetype with every theme, then copy the apply command.</p>
+      </div>
+      <button type="button" class="btn" id="copy-cmd-btn">Copy apply command</button>
+    </header>
+
+    <section class="l-stack" aria-labelledby="layout-heading">
+      <div class="l-split"><h2 id="layout-heading" class="studio-section-title">1. Layout archetype</h2><span id="active-layout-name" class="badge"></span></div>
+      <div class="l-cluster" id="layout-picker" role="group" aria-labelledby="layout-heading"></div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="theme-heading">
+      <div class="l-split"><h2 id="theme-heading" class="studio-section-title">2. Colour theme</h2><span id="active-theme-name" class="badge"></span></div>
+      <div class="theme-grid" id="theme-picker" role="group" aria-labelledby="theme-heading"></div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="preview-heading">
+      <h2 id="preview-heading" class="studio-section-title">3. Live preview</h2>
+      <div class="preview-canvas" id="preview-stage"></div>
+    </section>
+  </main>
+  <app-toast></app-toast>
+</body>
+</html>

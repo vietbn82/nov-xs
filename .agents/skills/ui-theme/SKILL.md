@@ -23,7 +23,7 @@ Nov-XS treats UI themes as **first-class, zero-breakage CSS design contracts**. 
 
 ## 2. The 22 Studio-Grade Archetypes
 
-1. **`neo-dark`** (Default): Raycast / Linear dark mode (Obsidian, Electric Indigo, Magenta AI).
+1. **`neo-dark`** (reference token contract; new apps default to `deep-space`): Raycast / Linear dark mode (Obsidian, Electric Indigo, Magenta AI).
 2. **`deep-space`**: Cosmic void, Starlight Cyan, Nebula Violet glow.
 3. **`universal-light`**: Apple & Stripe clean high-contrast minimalist light mode.
 4. **`universal-dark`**: Vercel & GitHub dark slate developer mode.

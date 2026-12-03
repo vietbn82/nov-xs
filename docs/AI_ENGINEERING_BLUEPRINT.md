@@ -9,15 +9,19 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Frontend: Native Web Components (<app-ai-stream>, EventSource/SSE)  │
+│  Frontend: <app-ai-assistant> (SSE reader, client-kept history)      │
+│  External agents: Claude Code / Copilot / any MCP client ── /mcp     │
 └──────────────────────────────────┬───────────────────────────────────┘
-                                   │ POST /api/ai/* (JSON or text/event-stream)
+                                   │ POST /api/ai/* (JSON or text/event-stream) · MCP tools/call
 ┌──────────────────────────────────▼───────────────────────────────────┐
 │  Minimal API Endpoint: TypedResults.Ok<T> | ServerSentEvents<T>      │
 └──────────────────────────────────┬───────────────────────────────────┘
                                    │
 ┌──────────────────────────────────▼───────────────────────────────────┐
-│  Resilient AI Service (Primary IChatClient ➔ Deterministic Fallback) │
+│  Slice AITools (list / search / create) — one definition, two users  │
+│  UseFunctionInvocation ➔ UseOpenTelemetry (gen_ai.*) ➔ UseLogging    │
+│  OrderedFailoverChatClient (Primary ➔ Deterministic offline agent)   │
+│  IEmbeddingGenerator ➔ TensorPrimitives.CosineSimilarity search      │
 └──────────────────────────────────┬───────────────────────────────────┘
                                    │ Microsoft.Extensions.AI Pipeline
         ┌──────────────────────────┼──────────────────────────┐
@@ -33,24 +37,20 @@
 
 ## 2. Core Pattern 1: Unified `IChatClient` Pipeline (`Microsoft.Extensions.AI`)
 
-Never couple domain services to a specific SDK or spawn external CLI processes for LLM inference. Register `IChatClient` using `ChatClientBuilder` middleware in `Program.cs`:
+Never couple domain services to a specific SDK or spawn external CLI processes for LLM inference. The scaffolded `Program.cs` registers one `IChatClient`:
 
-```csharp
-using Microsoft.Extensions.AI;
+- **No `Ai:Model` configured** (default, tests, CI): `DeterministicFallbackChatClient` only. No network.
+- **`Ai:Model` set**: an OpenAI-compatible client (`Microsoft.Extensions.AI.OpenAI`) wrapped in the built-in `OrderedFailoverChatClient`, so a provider error before the first streamed token falls back to the deterministic client. Caller cancellation is never swallowed.
 
-builder.Services.AddDistributedMemoryCache();
+| Provider | `Ai:Endpoint` | `Ai:Model` (example) |
+| :--- | :--- | :--- |
+| OpenAI | *(empty = `https://api.openai.com/v1`)* | `gpt-4.1-mini` |
+| Azure OpenAI | `https://<resource>.openai.azure.com/openai/v1/` | your deployment name |
+| Ollama (local) | `http://localhost:11434/v1` | `llama3.2` |
 
-builder.Services.AddChatClient(sp =>
-{
-    IChatClient innerClient = ResolveConfiguredProvider(builder.Configuration);
-    return new ChatClientBuilder(innerClient)
-        .UseDistributedCache()          // Zero-cost instant replay for identical prompts
-        .UseFunctionInvocation()        // Automatic AIFunction tool-calling loop
-        .UseOpenTelemetry()             // Built-in token usage & latency spans
-        .UseLogging()
-        .Build(sp);
-});
-```
+Keep the key out of `appsettings.json`: `dotnet user-secrets set Ai:ApiKey <key>` (Development) or the `Ai__ApiKey` environment variable.
+
+Add middleware on the returned `ChatClientBuilder` as a slice needs it: `.UseFunctionInvocation()` (tool calling), `.UseDistributedCache()` (replay identical prompts), `.UseOpenTelemetry()` (token/latency spans).
 
 ---
 
@@ -139,28 +139,35 @@ static async IAsyncEnumerable<string> StreamTokensAsync(
 
 ---
 
-## 5. Core Pattern 4: Tool Calling & Model Context Protocol (MCP)
+## 5. Core Pattern 4: Tool Calling & Model Context Protocol (MCP) — scaffolded
 
-Expose deterministic C# domain methods as AI tools using `AIFunctionFactory.Create` so the model can query local state safely:
+Every slice registers its operations **once** as `AITool`s in `Add<Slice>Slice()` ([`SampleEndpoints.cs`](../.specify/templates/app/src/NovApp/Features/Sample/SampleEndpoints.cs)):
 
 ```csharp
-var chatOptions = new ChatOptions
-{
-    Tools =
-    [
-        AIFunctionFactory.Create(
-            (string tag) => workspaceService.SearchItemsByTag(tag),
-            name: "search_workspace_items",
-            description: "Searches local workspace items by tag name.")
-    ]
-};
-
-var response = await chatClient.GetResponseAsync(userMessage, chatOptions, ct);
+.AddSingleton<AITool>(sp => AIFunctionFactory.Create(
+    (string query, int top = 5, CancellationToken ct = default) => sp.GetRequiredService<SampleService>().SearchAsync(query, top, ct),
+    "sample_search",
+    "Finds Sample items by meaning (semantic search), best match first."))
 ```
+
+Two consumers use the same functions:
+
+| Consumer | How |
+| :--- | :--- |
+| In-app assistant (`/api/ai/chat`, `/api/ai/stream`) | `ChatOptions { Tools = [.. IEnumerable<AITool>] }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls |
+| External agents over **MCP** (`/mcp`, Streamable HTTP, `ModelContextProtocol.AspNetCore` 2.4) | every `AIFunction` becomes an `McpServerTool`; `claude mcp add --transport http myapp http://localhost:<port>/mcp` |
+
+Rules:
+- Validate tool arguments like HTTP input (`Validator.ValidateObject`): a model is an untrusted caller.
+- No destructive tools by default; wrap them in `ApprovalRequiredAIFunction` if an agent must delete.
+- `/mcp` is on in Development only; elsewhere it needs `Mcp:Enabled=true` **and** `Mcp:ApiKey` (bearer token, constant-time compare).
+- Offline, `DeterministicFallbackChatClient` is a tiny planner ("list …" → `*_list`, "find <q>" → `*_search`), so the tool loop runs for real in tests and CI.
 
 ---
 
-## 6. Core Pattern 5: Zero-Ops Local Vector Search (`TensorPrimitives.CosineSimilarity`)
+## 6. Core Pattern 5: Zero-Ops Local Vector Search (`TensorPrimitives.CosineSimilarity`) — scaffolded
+
+Every slice ships `GET /api/<slice>/search?q=&top=` and a `<slice>_search` tool. `IEmbeddingGenerator` is the provider's model when `Ai:EmbeddingModel` is set, else `DeterministicEmbeddingGenerator` (offline feature hashing, honest lexical similarity). Item vectors are cached per `(id, version)`. There is no failover between the two generators, because vectors from different models don't compare. Past ~50K items, move to `Microsoft.Extensions.VectorData` with a sqlite-vec connector.
 
 For small-to-medium apps (`< 50,000` documents), do **not** deploy an external vector database (Pinecone, Qdrant, pgvector). Store `float[]` embeddings in your local JSON/SQLite store and rank in-memory using hardware-accelerated SIMD `TensorPrimitives.CosineSimilarity` (`System.Numerics.Tensors`):
 
@@ -192,9 +199,20 @@ public static IReadOnlyList<T> TopKSimilar<T>(
 
 ---
 
-## 7. Core Pattern 6: Deterministic AI Unit Testing
+## 7. GenAI Observability (OpenTelemetry) — scaffolded
 
-Use [`.specify/templates/csharp/ResilientAiPipeline.cs.template`](../.specify/templates/csharp/ResilientAiPipeline.cs.template) (`DeterministicFallbackChatClient`) or a canned `IChatClient` stub in `xUnit` so `dotnet test` runs in `< 100ms` with zero network calls or API keys:
+The chat and embedding pipelines call `.UseOpenTelemetry()`, which emits `gen_ai.*` spans and metrics (model, tokens, `execute_tool <name>`, durations) following the OpenTelemetry GenAI semantic conventions. Prompts are not recorded by default. Export is opt-in: set `OTEL_EXPORTER_OTLP_ENDPOINT` and the app registers OpenTelemetry traces, metrics and logs with `UseOtlpExporter()`. For a local UI:
+
+```powershell
+docker run --rm -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire-dashboard:latest
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = 'http://localhost:4317'; ./vibe.ps1 run   # traces at http://localhost:18888
+```
+
+---
+
+## 8. Core Pattern 6: Deterministic AI Unit Testing
+
+Use [`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](../.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs) (`DeterministicFallbackChatClient`) or a canned `IChatClient` stub in `xUnit` so `dotnet test` runs in `< 100ms` with zero network calls or API keys:
 
 ```csharp
 [Fact]

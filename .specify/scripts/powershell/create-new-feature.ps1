@@ -59,12 +59,13 @@ if ($existingDir) {
     if ($Timestamp) {
         $featureNum = (Get-Date).ToString('yyyyMMdd-HHmmss')
     } elseif (-not [string]::IsNullOrWhiteSpace($Number)) {
+        if ($Number -notmatch '^\d+$') { throw "-Number must be a positive integer (got '$Number')." }
         $featureNum = '{0:000}' -f [int]$Number
     } else {
         $maxNum = 0
         if (Test-Path -LiteralPath $specsDir -PathType Container) {
             Get-ChildItem -LiteralPath $specsDir -Directory | ForEach-Object {
-                if ($_.Name -match '^(\d{3})-') {
+                if ($_.Name -match '^(\d+)-') {
                     $n = [int]$matches[1]
                     if ($n -gt $maxNum) { $maxNum = $n }
                 }
@@ -100,8 +101,6 @@ if (-not $DryRun) {
     if ($env:SPECIFY_FEATURE_NO_PERSIST -notin @('1', 'true')) {
         Save-FeatureJson -RepoRoot $repoRoot -FeatureDirectory $featureDir
     }
-    $env:SPECIFY_FEATURE = $branchName
-    $env:SPECIFY_FEATURE_DIRECTORY = $featureDir
 }
 
 if ($Json) {

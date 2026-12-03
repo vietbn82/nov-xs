@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# 1-Command Project Bootstrapper for Nov-XS Vibe Coding Scaffold (SQLite WAL Edition)
+# 1-Command Project Bootstrapper for Nov-XS: copies the golden app (.specify/templates/app) under the new name.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$ProjectName,
@@ -12,21 +12,19 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-function ConvertTo-PascalIdentifier([string]$Raw, [string]$Fallback) {
-    $tokens = ($Raw -split '[^a-zA-Z0-9]+' | Where-Object { $_ })
-    if ($tokens.Count -eq 0) { return $Fallback }
-    $pascal = ($tokens | ForEach-Object {
-        if ($_.Length -eq 1) { $_.ToUpperInvariant() }
-        else { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }
-    }) -join ''
-    if ($pascal -match '^[0-9]') { $pascal = "App$pascal" }
-    return $pascal
-}
+
+$templateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+. (Join-Path $templateRoot '.specify/scripts/powershell/common.ps1')
 
 $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 $FirstSlice = ConvertTo-PascalIdentifier $FirstSlice 'Workspace'
+Assert-SliceName $FirstSlice
 
-$templateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+# Fail fast on typos instead of silently falling back to defaults.
+$validThemes = Get-CatalogIds (Join-Path $templateRoot '.specify/themes')
+$validLayouts = Get-CatalogIds (Join-Path $templateRoot '.specify/layouts') 'layout-'
+if ($Theme -notin $validThemes) { throw "Unknown theme '$Theme'. Valid: $($validThemes -join ', ')" }
+if ($Layout -notin $validLayouts) { throw "Unknown layout '$Layout'. Valid: $($validLayouts -join ', ')" }
 if (-not $TargetRoot) {
     if ((Split-Path $templateRoot -Leaf) -ieq $ProjectName) {
         $TargetRoot = $templateRoot
@@ -41,21 +39,69 @@ if (-not (Test-Path -LiteralPath $TargetRoot -PathType Container)) {
 }
 $repoRoot = (Resolve-Path -LiteralPath $TargetRoot).Path
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.specify') -PathType Container)) {
-    foreach ($item in @('AGENTS.md', 'README.md', 'vibe.ps1', '.editorconfig', '.gitignore', '.agents', '.specify', 'docs')) {
+    foreach ($item in @('AGENTS.md', 'CLAUDE.md', 'vibe.ps1', '.editorconfig', '.gitignore', '.agents', '.specify', 'docs')) {
         $srcItem = Join-Path $templateRoot $item
         if (Test-Path -LiteralPath $srcItem) {
             Copy-Item -LiteralPath $srcItem -Destination $repoRoot -Recurse -Force
         }
     }
+    # Build output of the golden app (if someone ran it in the template) is not part of the toolkit.
+    Get-ChildItem -LiteralPath (Get-GoldenRoot $repoRoot) -Recurse -Directory |
+        Where-Object Name -in 'bin', 'obj', 'Data', 'TestResults' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Write-TemplateStamp $repoRoot $templateRoot
 }
 
 if ($InitGit -and -not (Test-Path -LiteralPath (Join-Path $repoRoot '.git') -PathType Container)) {
     Push-Location $repoRoot
-    try { git init -b main | Out-Null } finally { Pop-Location }
+    try {
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Warning 'git not found; skipping repository init.' }
+        else {
+            git init -b main 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { Write-Warning "git init failed (exit $LASTEXITCODE); needs git 2.28+ for -b." }
+        }
+    } finally { Pop-Location }
 }
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-$routeSlug = ($FirstSlice -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant()
+$routeSlug = ConvertTo-KebabCase $FirstSlice
+
+# 0. App README (the toolkit README stays in the template)
+$readmePath = Join-Path $repoRoot 'README.md'
+if (-not (Test-Path -LiteralPath $readmePath -PathType Leaf)) {
+    $readme = @"
+# $ProjectName
+
+$Mission
+
+| Task | Command |
+| :--- | :--- |
+| Run (API docs at ``/scalar/v1`` in Development) | ``./vibe.ps1 run`` |
+| Tests + UI audit + browser checks | ``./vibe.ps1 check`` |
+| Add a feature slice | ``./vibe.ps1 slice <Name>`` |
+| Themes / layouts | ``./vibe.ps1 theme preview`` · ``./vibe.ps1 layout apply <id>`` |
+| Pull newer Nov-XS toolkit files | ``./vibe.ps1 upgrade`` |
+| Let Claude Code / Copilot use this app (MCP, Development) | ``claude mcp add --transport http $ProjectName http://localhost:<port>/mcp`` |
+| AI traces (OpenTelemetry ``gen_ai.*``) | set ``OTEL_EXPORTER_OTLP_ENDPOINT`` (e.g. Aspire dashboard on ``:4317``) |
+| Container image (no Dockerfile) | ``./vibe.ps1 publish`` then ``docker run -p 8080:8080 -v data:/home/app <image>`` |
+
+## Connect an AI model
+
+Offline by default: ``/api/ai/*`` answers with a deterministic agent that can already call the slices' tools (try "list" or "find <words>" in the AI drawer). To use a real model, set ``Ai:Endpoint`` and ``Ai:Model`` (and ``Ai:EmbeddingModel`` for semantic search) in ``appsettings.json`` and keep the key in user-secrets; chat errors fail over to the offline client.
+
+``````powershell
+dotnet user-secrets --project src/$ProjectName set Ai:ApiKey <key>
+``````
+
+| Provider | ``Ai:Endpoint`` | ``Ai:Model`` (example) |
+| :--- | :--- | :--- |
+| OpenAI | *(empty = ``https://api.openai.com/v1``)* | ``gpt-4.1-mini`` |
+| Azure OpenAI | ``https://<resource>.openai.azure.com/openai/v1/`` | your deployment name |
+| Ollama (local) | ``http://localhost:11434/v1`` | ``llama3.2`` |
+
+Built from the Nov-XS template (provenance in ``.specify/template.json``). Agent rules: [AGENTS.md](AGENTS.md).
+"@
+    [System.IO.File]::WriteAllText($readmePath, $readme, $utf8NoBom)
+}
 
 # 1. Update Constitution placeholders
 $constitutionPath = Join-Path $repoRoot '.specify/memory/constitution.md'
@@ -67,266 +113,33 @@ if (Test-Path -LiteralPath $constitutionPath -PathType Leaf) {
     [System.IO.File]::WriteAllText($constitutionPath, $constRaw, $utf8NoBom)
 }
 
-# 2. Create .slnx file
-$slnxPath = Join-Path $repoRoot "$ProjectName.slnx"
-if (-not (Test-Path -LiteralPath $slnxPath -PathType Leaf)) {
-    $slnxContent = @"
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/$ProjectName/$ProjectName.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/$ProjectName.Tests/$ProjectName.Tests.csproj" />
-  </Folder>
-</Solution>
-"@
-    [System.IO.File]::WriteAllText($slnxPath, $slnxContent, $utf8NoBom)
+# 2. App shell from the golden app (slnx, global.json, src + tests projects, Program.cs, infrastructure, wwwroot).
+#    The first slice's own files come from new-slice.ps1 below; its Program.cs / index.html wiring is already in the shell.
+$golden = Get-GoldenRoot $repoRoot
+$shellFiles = @(Get-GoldenFiles $golden | Where-Object { -not (Test-GoldenSliceFile $_) })
+$written = @(Copy-Renamed $golden $repoRoot $shellFiles $ProjectName $FirstSlice $routeSlug)
+
+$csprojPath = Join-Path $repoRoot "src/$ProjectName/$ProjectName.csproj"
+if ($written -contains [System.IO.Path]::GetFullPath($csprojPath)) {
+    $csproj = [System.IO.File]::ReadAllText($csprojPath) -replace '<UserSecretsId>[^<]*</UserSecretsId>', "<UserSecretsId>$([guid]::NewGuid())</UserSecretsId>"
+    [System.IO.File]::WriteAllText($csprojPath, $csproj, $utf8NoBom)
 }
 
-# 3. Create src/<ProjectName> structure
-$appDir = Join-Path $repoRoot "src/$ProjectName"
-$infraDir = Join-Path $appDir 'Infrastructure'
-$cssDir = Join-Path $appDir 'wwwroot/css'
-$compDir = Join-Path $appDir 'wwwroot/components'
-$jsDir = Join-Path $appDir 'wwwroot/js'
-
-foreach ($d in @($appDir, $infraDir, $cssDir, $compDir, $jsDir)) {
-    New-Item -ItemType Directory -Path $d -Force | Out-Null
+# 3. Theme + layout from the catalogs (single source: .specify/themes, .specify/layouts)
+$webRoot = Join-Path $repoRoot "src/$ProjectName/wwwroot"
+foreach ($dir in 'themes', 'layouts') {
+    New-Item -ItemType Directory -Path (Join-Path $webRoot $dir) -Force | Out-Null
+    Copy-Item (Join-Path $repoRoot ".specify/$dir/*.css") (Join-Path $webRoot $dir) -Force
 }
+$tokensPath = Join-Path $webRoot 'css/tokens.css'
+if (-not (Test-Path -LiteralPath $tokensPath)) { Copy-Item -LiteralPath (Join-Path $repoRoot ".specify/themes/$Theme.css") -Destination $tokensPath }
+# styles.css imports ./layout.css after tokens, so the archetype sits in the 'layouts' cascade layer.
+Copy-Item -LiteralPath (Join-Path $repoRoot ".specify/layouts/layout-$Layout.css") -Destination (Join-Path $webRoot 'css/layout.css') -Force
+$indexPath = Join-Path $webRoot 'index.html'
+$indexHtml = [System.IO.File]::ReadAllText($indexPath) -replace 'class="app-shell(?: app-shell--[\w-]+)?"', "class=`"app-shell app-shell--$Layout`""
+[System.IO.File]::WriteAllText($indexPath, $indexHtml, $utf8NoBom)
 
-$csprojPath = Join-Path $appDir "$ProjectName.csproj"
-if (-not (Test-Path -LiteralPath $csprojPath -PathType Leaf)) {
-    $csprojContent = @"
-<Project Sdk="Microsoft.NET.Sdk.Web">
-
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
-    <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
-    <PackageReference Include="Scalar.AspNetCore" Version="2.0.18" />
-  </ItemGroup>
-
-</Project>
-"@
-    [System.IO.File]::WriteAllText($csprojPath, $csprojContent, $utf8NoBom)
-}
-
-# 4. Copy C# Infrastructure templates (SqliteDatabase + ResilientAiPipeline)
-$csharpTplDir = Join-Path $repoRoot '.specify/templates/csharp'
-foreach ($tpl in @('SqliteDatabase.cs.template', 'ResilientAiPipeline.cs.template')) {
-    $srcTpl = Join-Path $csharpTplDir $tpl
-    $dstPath = Join-Path $infraDir ($tpl.Replace('.template', ''))
-    if (-not (Test-Path -LiteralPath $dstPath -PathType Leaf)) {
-        $content = [System.IO.File]::ReadAllText($srcTpl, [System.Text.Encoding]::UTF8).Replace('__PROJECT_NAME__', $ProjectName)
-        [System.IO.File]::WriteAllText($dstPath, $content, $utf8NoBom)
-    }
-}
-
-# 5. Copy Studio-Grade Web Tokens (chosen theme), Top-Layer, Health Probe & Open-Code Component Kit
-$themePath = Join-Path $repoRoot ".specify/themes/$Theme.css"
-$tokenSrc = if (Test-Path -LiteralPath $themePath) { ".specify/themes/$Theme.css" } else { '.specify/templates/tokens-template.css' }
-
-foreach ($pair in @(
-    @{ Src = $tokenSrc; Dst = (Join-Path $cssDir 'tokens.css') },
-    @{ Src = '.specify/templates/web/styles-template.css'; Dst = (Join-Path $cssDir 'styles.css') },
-    @{ Src = '.specify/templates/web/top-layer.js'; Dst = (Join-Path $jsDir 'top-layer.js') },
-    @{ Src = '.specify/templates/web/ui-health-probe.js'; Dst = (Join-Path $jsDir 'ui-health-probe.js') }
-)) {
-    if (-not (Test-Path -LiteralPath $pair.Dst -PathType Leaf)) {
-        [System.IO.File]::Copy((Join-Path $repoRoot $pair.Src), $pair.Dst, $true)
-    }
-}
-
-foreach ($webComp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-toast.js', 'app-cmd-palette.js', 'app-ai-assistant.js')) {
-    $dstComp = Join-Path $compDir $webComp
-    if (-not (Test-Path -LiteralPath $dstComp -PathType Leaf)) {
-        [System.IO.File]::Copy((Join-Path $repoRoot ".specify/templates/web/$webComp"), $dstComp, $true)
-    }
-}
-
-# 5b. Copy Design Studio Gallery, 22+ Themes and 10 Layout Archetypes
-$dstGallery = Join-Path $appDir 'wwwroot/theme-gallery.html'
-if (-not (Test-Path -LiteralPath $dstGallery -PathType Leaf)) {
-    $galleryTpl = Join-Path $repoRoot '.specify/templates/web/theme-gallery.html'
-    if (Test-Path -LiteralPath $galleryTpl) { [System.IO.File]::Copy($galleryTpl, $dstGallery, $true) }
-}
-$dstThemesDir = Join-Path $appDir 'wwwroot/themes'
-New-Item -ItemType Directory -Path $dstThemesDir -Force | Out-Null
-$srcThemesDir = Join-Path $repoRoot '.specify/themes'
-if (Test-Path -LiteralPath $srcThemesDir) {
-    Copy-Item "$srcThemesDir/*.css" $dstThemesDir -Force
-}
-$dstLayoutsDir = Join-Path $appDir 'wwwroot/layouts'
-New-Item -ItemType Directory -Path $dstLayoutsDir -Force | Out-Null
-$srcLayoutsDir = Join-Path $repoRoot '.specify/layouts'
-if (Test-Path -LiteralPath $srcLayoutsDir) {
-    Copy-Item "$srcLayoutsDir/*.css" $dstLayoutsDir -Force
-}
-$chosenLayoutSrc = Join-Path $srcLayoutsDir "layout-$Layout.css"
-if (Test-Path -LiteralPath $chosenLayoutSrc) {
-    Copy-Item -LiteralPath $chosenLayoutSrc -Destination (Join-Path $cssDir 'layout.css') -Force
-    $stylesFile = Join-Path $cssDir 'styles.css'
-    if (Test-Path -LiteralPath $stylesFile) {
-        $st = [System.IO.File]::ReadAllText($stylesFile, [System.Text.Encoding]::UTF8)
-        if ($st -notmatch "layout\.css") {
-            $st = "@import url('./layout.css');`n" + $st
-            [System.IO.File]::WriteAllText($stylesFile, $st, [System.Text.UTF8Encoding]::new($false))
-        }
-    }
-}
-
-# 6. Create thin App Shell index.html (idempotent: preserve existing index.html if present)
-$indexPath = Join-Path $appDir 'wwwroot/index.html'
-if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
-    $indexHtml = @"
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>$ProjectName</title>
-  <link rel="stylesheet" href="/css/styles.css" />
-  <script type="module" src="/js/top-layer.js"></script>
-  <script type="module" src="/js/ui-health-probe.js"></script>
-  <script type="module" src="/components/app-header.js"></script>
-  <script type="module" src="/components/app-dialog.js"></script>
-  <script type="module" src="/components/app-drawer.js"></script>
-  <script type="module" src="/components/app-toast.js"></script>
-  <script type="module" src="/components/app-cmd-palette.js"></script>
-  <script type="module" src="/components/app-ai-assistant.js"></script>
-</head>
-<body>
-  <app-header brand="$ProjectName" active="home"></app-header>
-  <main class="app-shell">
-  </main>
-  <app-drawer drawer-id="app-ai-drawer" title="AI Assistant">
-    <app-ai-assistant></app-ai-assistant>
-  </app-drawer>
-  <app-drawer drawer-id="app-inspector-drawer" title="System & AI Inspector">
-    <p class="card__subtitle">Press Ctrl+K for Command Palette, Ctrl+J for AI Assistant, or inspect live UI geometry below.</p>
-  </app-drawer>
-  <app-cmd-palette></app-cmd-palette>
-  <app-toast></app-toast>
-</body>
-</html>
-"@
-    [System.IO.File]::WriteAllText($indexPath, $indexHtml, $utf8NoBom)
-}
-
-# 7. Create tests/<ProjectName>.Tests project
-$testProjDir = Join-Path $repoRoot "tests/$ProjectName.Tests"
-New-Item -ItemType Directory -Path $testProjDir -Force | Out-Null
-
-$testCsprojPath = Join-Path $testProjDir "$ProjectName.Tests.csproj"
-if (-not (Test-Path -LiteralPath $testCsprojPath -PathType Leaf)) {
-    $testCsproj = @"
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <IsPackable>false</IsPackable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="FluentAssertions" Version="6.12.2" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="xunit" Version="2.9.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\$ProjectName\$ProjectName.csproj" />
-  </ItemGroup>
-
-</Project>
-"@
-    [System.IO.File]::WriteAllText($testCsprojPath, $testCsproj, $utf8NoBom)
-}
-
-# 8. Write base Program.cs wiring SQLite WAL Engine, OpenAPI + Scalar, and IChatClient fallback (idempotent)
-$programPath = Join-Path $appDir 'Program.cs'
-if (-not (Test-Path -LiteralPath $programPath -PathType Leaf)) {
-    $programCs = @"
-using Microsoft.Extensions.AI;
-using Scalar.AspNetCore;
-using $ProjectName.Infrastructure;
-
-var builder = WebApplication.CreateBuilder(args);
-
-var dbPath = builder.Configuration["DatabasePath"]
-    ?? Path.Combine(builder.Environment.ContentRootPath, "Data", "app.db");
-builder.Services.AddOpenApi();
-builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
-builder.Services.AddSingleton<IChatClient, DeterministicFallbackChatClient>();
-
-var app = builder.Build();
-
-app.MapOpenApi();
-app.MapScalarApiReference();
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
-// Built-in Resilient AI Assistant Endpoints
-app.MapPost("/api/ai/chat", async (AiPromptRequest request, IChatClient chatClient, CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Prompt))
-    {
-        return Results.BadRequest(new { error = "Prompt cannot be empty." });
-    }
-
-    var response = await chatClient.GetResponseAsync(request.Prompt, cancellationToken: ct);
-    return Results.Ok(new AiChatResponse(response.Text ?? "No response generated."));
-});
-
-app.MapPost("/api/ai/stream", (AiPromptRequest request, IChatClient chatClient, CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Prompt))
-    {
-        return Results.BadRequest(new { error = "Prompt cannot be empty." });
-    }
-
-    return TypedResults.ServerSentEvents(
-        StreamAiTokensAsync(request.Prompt, chatClient, ct),
-        eventType: "token");
-});
-
-static async IAsyncEnumerable<string> StreamAiTokensAsync(
-    string prompt,
-    IChatClient chatClient,
-    [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
-{
-    await foreach (var update in chatClient.GetStreamingResponseAsync(prompt, cancellationToken: ct))
-    {
-        if (!string.IsNullOrEmpty(update.Text))
-        {
-            yield return update.Text;
-        }
-    }
-}
-
-app.Run();
-
-public sealed record AiPromptRequest(string Prompt);
-public sealed record AiChatResponse(string Reply);
-
-public partial class Program;
-"@
-    [System.IO.File]::WriteAllText($programPath, $programCs, $utf8NoBom)
-}
-
-# 9. Generate First Vertical Slice, Isolated Web Component & Spec via new-slice.ps1
+# 4. First vertical slice: spec docs + slice files (Features/<Slice>, tests, <slice-*> component)
 & (Join-Path $repoRoot '.agents/skills/lean-slice/scripts/new-slice.ps1') `
     -SliceName $FirstSlice `
     -Description $Mission `

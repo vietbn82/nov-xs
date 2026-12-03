@@ -17,6 +17,7 @@ $scriptDir = $PSScriptRoot
 $templateRoot = (Resolve-Path -LiteralPath (Join-Path $scriptDir '../../../..')).Path
 $repoRoot = if ($TargetRoot) { (Resolve-Path -LiteralPath $TargetRoot).Path } else { $templateRoot }
 $themesDir = Join-Path $templateRoot '.specify/themes'
+. (Join-Path $templateRoot '.specify/scripts/powershell/common.ps1')
 
 if (-not (Test-Path $themesDir)) {
     Write-Error "Themes directory not found at: $themesDir"
@@ -27,7 +28,7 @@ $themeFiles = Get-ChildItem -Path $themesDir -Filter '*.css' | Sort-Object Name
 
 switch ($Action) {
     'list' {
-        Write-Host "`n🎨 Nov-XS 22+ Studio-Grade UI Themes:" -ForegroundColor Cyan
+        Write-Host "`n🎨 Nov-XS $($themeFiles.Count) Studio-Grade UI Themes:" -ForegroundColor Cyan
         Write-Host "────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
         foreach ($file in $themeFiles) {
             $id = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
@@ -41,7 +42,8 @@ switch ($Action) {
     }
 
     'preview' {
-        $gallerySrc = Join-Path $templateRoot '.specify/templates/web/theme-gallery.html'
+        $web = Join-Path (Get-GoldenRoot $templateRoot) 'src/NovApp/wwwroot'
+        $gallerySrc = Join-Path $web 'theme-gallery.html'
         if (-not (Test-Path $gallerySrc)) {
             Write-Error "Gallery template not found at: $gallerySrc"
             exit 1
@@ -57,17 +59,16 @@ switch ($Action) {
         $lyDir = Join-Path $tempDir "layouts"
         foreach ($d in @($cssDir, $jsDir, $compDir, $thDir, $lyDir)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 
-        $tokensSrc = Join-Path $templateRoot ".specify/templates/tokens-template.css"
-        $stylesSrc = Join-Path $templateRoot ".specify/templates/web/styles-template.css"
-        Copy-Item $stylesSrc (Join-Path $cssDir "styles.css") -Force
-        Copy-Item $tokensSrc (Join-Path $cssDir "tokens.css") -Force
-        Copy-Item (Join-Path $templateRoot ".specify/templates/web/top-layer.js") (Join-Path $jsDir "top-layer.js") -Force
-        Copy-Item (Join-Path $templateRoot ".specify/templates/web/ui-health-probe.js") (Join-Path $jsDir "ui-health-probe.js") -Force
+        $tokensSrc = Join-Path $themesDir 'neo-dark.css'
+        $baseSrc = Join-Path $web 'css/base.css'
+        $stylesSrc = Join-Path $web 'css/styles.css'
+        Copy-Item $stylesSrc (Join-Path $cssDir 'styles.css') -Force
+        Copy-Item $tokensSrc (Join-Path $cssDir 'tokens.css') -Force
+        Copy-Item $baseSrc (Join-Path $cssDir 'base.css') -Force
+        Copy-Item (Join-Path $templateRoot '.specify/layouts/layout-bento-grid.css') (Join-Path $cssDir 'layout.css') -Force
+        Copy-Item (Join-Path $web 'js/*.js') $jsDir -Force
 
-        foreach ($comp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-toast.js', 'app-cmd-palette.js', 'app-ai-assistant.js')) {
-            $srcC = Join-Path $templateRoot ".specify/templates/web/$comp"
-            if (Test-Path $srcC) { Copy-Item $srcC (Join-Path $compDir $comp) -Force }
-        }
+        Copy-Item (Join-Path $web 'components/app-*.js') $compDir -Force
 
         # Copy individual themes and layouts
         Copy-Item "$themesDir/*.css" $thDir -Force
@@ -91,8 +92,10 @@ switch ($Action) {
         }
         $layoutsJson = ($layoutsDict | ConvertTo-Json -Compress)
 
-        $coreTokens = if (Test-Path $tokensSrc) { [System.IO.File]::ReadAllText($tokensSrc, [System.Text.Encoding]::UTF8) } else { '' }
-        $coreStyles = if (Test-Path $stylesSrc) { [System.IO.File]::ReadAllText($stylesSrc, [System.Text.Encoding]::UTF8) } else { '' }
+        # file:// can't follow @import, so inline tokens + base + components (imports stripped) for the offline copy.
+        $coreTokens = [System.IO.File]::ReadAllText($tokensSrc, [System.Text.Encoding]::UTF8)
+        $coreStyles = ([System.IO.File]::ReadAllText($baseSrc, [System.Text.Encoding]::UTF8) + "`n" +
+            [System.IO.File]::ReadAllText($stylesSrc, [System.Text.Encoding]::UTF8)) -replace '(?m)^@import .*$', ''
 
         # Inject inlined core styles and pre-bundled dictionaries into index.html
         $galleryHtml = [System.IO.File]::ReadAllText($gallerySrc, [System.Text.Encoding]::UTF8)
@@ -119,9 +122,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+const root = path.resolve('$safeDir');
 const server = http.createServer((req, res) => {
-  const p = path.join('$safeDir', req.url.split('?')[0] === '/' ? 'index.html' : req.url.split('?')[0]);
-  if (fs.existsSync(p) && !fs.statSync(p).isDirectory()) {
+  const url = req.url.split('?')[0];
+  const p = path.resolve(root, '.' + (url === '/' ? '/index.html' : url));
+  if (p.startsWith(root + path.sep) && fs.existsSync(p) && !fs.statSync(p).isDirectory()) { // no ../ escapes
     res.writeHead(200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' });
     fs.createReadStream(p).pipe(res);
   } else {
@@ -142,6 +147,12 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
             $tcp.Close()
         } catch { $portOpen = $false }
 
+        if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+            # ponytail: no Node -> file:// preview; ES modules are blocked there, so components stay unstyled stubs.
+            Write-Warning "Node.js not found; opening the offline file preview (interactive components need Node for the local server)."
+            Start-Process $previewUrl
+            return
+        }
         if (-not $portOpen) {
             Start-Process -FilePath "node" -ArgumentList $serverScript -WindowStyle Hidden
             Start-Sleep -Milliseconds 600
@@ -156,7 +167,7 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
 
     'apply' {
         if (-not $Theme) {
-            Write-Host "Specify a theme ID. Run './vibe.ps1 theme list' to see all 22 themes." -ForegroundColor Yellow
+            Write-Host "Specify a theme ID. Run './vibe.ps1 theme list' to see all $($themeFiles.Count) themes." -ForegroundColor Yellow
             $Theme = Read-Host "Theme ID (e.g. deep-space, universal-light, forest-emerald)"
         }
         $themeClean = $Theme.Trim().ToLowerInvariant()
@@ -166,14 +177,9 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
             exit 1
         }
 
-        # Find target tokens.css
-        $targetTokens = Get-ChildItem -Path (Join-Path $repoRoot 'src') -Filter 'tokens.css' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $targetTokens) {
-            # Fallback to .specify template
-            $targetTokens = Join-Path $repoRoot '.specify/templates/tokens-template.css'
-        } else {
-            $targetTokens = $targetTokens.FullName
-        }
+        $webRoot = Find-WebRoot $repoRoot
+        if (-not $webRoot) { throw "No project found under $repoRoot/src. Create one first: ./vibe.ps1 new MyApp" }
+        $targetTokens = Join-Path $webRoot 'css/tokens.css'
 
         Copy-Item -LiteralPath $themeSrc -Destination $targetTokens -Force
         Write-Host "`n✅ Successfully applied theme '$themeClean' to $targetTokens" -ForegroundColor Green
@@ -187,12 +193,13 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
     }
 
     'get' {
-        $targetTokens = Get-ChildItem -Path (Join-Path $repoRoot 'src') -Filter 'tokens.css' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        $webRoot = Find-WebRoot $repoRoot
+        $targetTokens = if ($webRoot) { Get-Item -LiteralPath (Join-Path $webRoot 'css/tokens.css') -ErrorAction SilentlyContinue }
         if ($targetTokens) {
             $firstLine = (Get-Content $targetTokens.FullName -TotalCount 4)[2]
             Write-Host "Active theme: $firstLine" -ForegroundColor Cyan
         } else {
-            Write-Host "Default template theme: deep-space" -ForegroundColor Cyan
+            Write-Host "No project found; new apps default to deep-space" -ForegroundColor Cyan
         }
     }
 }

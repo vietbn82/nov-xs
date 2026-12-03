@@ -4,7 +4,7 @@
 */
 
 @layer layouts {
-  .app-shell--bento {
+  .app-shell--bento-grid {
     max-width: var(--max-content-width);
     margin: 0 auto;
     padding: var(--space-6) var(--space-4);
@@ -46,20 +46,18 @@
     max-width: 65ch;
   }
 
+  /* Unclassed children (e.g. <slice-*> elements) span the full row; bento-span-* opt into narrower tiles. */
+  .app-shell--bento-grid > * { grid-column: 1 / -1; min-width: 0; }
   .bento-span-8 { grid-column: span 8; }
   .bento-span-4 { grid-column: span 4; }
   .bento-span-6 { grid-column: span 6; }
   .bento-span-12 { grid-column: span 12; }
 
+  /* .app-shell is the inline-size container, so tiles stack based on the shell width, not the viewport. */
   @container (max-width: 840px) {
     .bento-span-8, .bento-span-4, .bento-span-6 {
       grid-column: span 12;
     }
-  }
-
-  @media (max-width: 840px) {
-    .app-shell--bento { grid-template-columns: 1fr; }
-    .bento-span-8, .bento-span-4, .bento-span-6, .bento-span-12 { grid-column: 1 / -1; }
   }
 
   .bento-tile {

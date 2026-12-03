@@ -40,7 +40,6 @@ if (-not (Test-Path -LiteralPath $paths.TASKS -PathType Leaf)) {
 
 $docs = @('spec.md', 'plan.md')
 if (Test-Path -LiteralPath $paths.TASKS -PathType Leaf) { $docs += 'tasks.md' }
-if (Test-Path -LiteralPath $paths.CHECKLIST -PathType Leaf) { $docs += 'checklist.md' }
 
 if ($Json) {
     [PSCustomObject]@{

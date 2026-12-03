@@ -15,19 +15,19 @@
 - **CSS `@scope` Boundary**: Any slice-specific CSS must be wrapped in `@scope (slice-name) { ... }` so selectors can never bleed into sibling components.
 
 ### Law 2: Hard Anti-Monolith File Ceilings (Enforced by `audit-dod.ps1`)
-[`audit-dod.ps1`](../.agents/skills/ui-dod-audit/scripts/audit-dod.ps1) automatically fails the build if:
+[`audit-dod.ps1`](../.agents/skills/ui-dod-audit/scripts/audit-dod.ps1) (run by `./vibe.ps1 check`) fails if:
 - `wwwroot/index.html` exceeds **150 lines**.
 - Any `wwwroot/**/*.js` or `wwwroot/**/*.css` file exceeds **300 lines**.
 - This forces the AI agent to split new features into clean, isolated Web Components rather than dumping code into existing files.
 
 ### Law 3: Token First, Class Later (Studio-Grade Dark Craft)
-[`tokens-template.css`](../.specify/templates/tokens-template.css) and [`styles-template.css`](../.specify/templates/web/styles-template.css) bake in Linear/Raycast-grade dark craft by default:
+Themes in [`.specify/themes/`](../.specify/themes/) are pure tokens ([`neo-dark.css`](../.specify/themes/neo-dark.css) is the reference contract the audit lints every theme against). [`base.css`](../.specify/templates/web/base.css) derives `--color-on-primary` / `--color-primary-strong` with relative colour syntax, and [`styles-template.css`](../.specify/templates/web/styles-template.css) bakes in Linear/Raycast-grade dark craft by default:
 - **Semantic Intent Tokens (`oklch`)**: Deep canvas (`--color-bg-root`) $\rightarrow$ Elevated card (`--color-bg-surface`) $\rightarrow$ Interactive hover (`--color-bg-elevated`) $\rightarrow$ Translucent glass (`--color-bg-glass`).
 - **Specular Hairline Borders**: Subtle `1px` borders (`oklch(0.98 0.01 265 / 0.09)`) with inset top-edge specular highlights (`--shadow-card`).
-- **Open-Code Primitives**: All shared components (`app-header.js`, `app-ai-assistant.js`, `app-dialog.js`, `app-drawer.js`, `app-cmd-palette.js`, `app-toast.js`, `slice-component.js.template`) live transparently inside the repository as clean vanilla Custom Elements under 300 lines.
+- **Open-Code Primitives**: All shared components (`app-header.js`, `app-ai-assistant.js`, `app-dialog.js`, `app-drawer.js`, `app-cmd-palette.js`, `app-toast.js`, `slice-sample.js`) live transparently inside the repository as clean vanilla Custom Elements under 300 lines.
 
 ### Law 4: Intrinsic Zero-Jank Layouts ("Every Layout" Primitives & 4-State Completeness)
-AI agents are **forbidden** from writing fragile `@media` queries or hardcoded pixel margins when the 5 algorithmic primitives in `styles.css` can be composed:
+AI agents are **forbidden** from writing viewport `@media` queries or hardcoded pixel margins when the 5 algorithmic primitives in `styles.css` or `@container` queries can be composed (`.app-shell` is an inline-size container; the only `@media` allowed is `prefers-*` in `base.css`):
 - **`.l-stack`**: Vertical flow (`> * + * { margin-block-start: var(--stack-space, var(--space-4)); }`).
 - **`.l-cluster`**: Intrinsic inline wrapping (`display: flex; flex-wrap: wrap; gap: var(--space-3)`).
 - **`.l-split`**: Space-between header/action bar with automatic `flex-wrap: wrap`.
@@ -36,7 +36,7 @@ AI agents are **forbidden** from writing fragile `@media` queries or hardcoded p
 - **Zero-Jank Accordions & Wrapping**: `.collapsible` uses `grid-template-rows: 0fr -> 1fr` (banning `max-height` hacks), `.card` and `.item-row` enforce `min-width: 0; overflow-wrap: anywhere;`, and every `<slice-*>` renders **Loading**, **Empty**, **Populated**, and **Error** states.
 
 ### Law 5: Top-Layer Exclusivity & Mathematical Bounding-Box Verification (`ui-health-probe.js`)
-Every scaffolded project includes [`top-layer.js`](../.specify/templates/web/top-layer.js) and [`ui-health-probe.js`](../.specify/templates/web/ui-health-probe.js) (`window.UiHealthProbe.runAudit()`), which inspects `getBoundingClientRect()` across the live DOM to detect:
+Every scaffolded project includes [`top-layer.js`](../.specify/templates/app/src/NovApp/wwwroot/js/top-layer.js) and [`ui-health-probe.js`](../.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js) (`window.UiHealthProbe.runAudit()`), which inspects `getBoundingClientRect()` across the live DOM to detect:
 1. **Horizontal Viewport Overflow & Off-Screen Clipping** (`scrollWidth > clientWidth` or `rect.right > winWidth`).
 2. **Interactive Element Collisions** (two visible buttons/inputs overlapping in 2D space).
 3. **Undersized Touch Targets** (`< 44px` interactive controls).

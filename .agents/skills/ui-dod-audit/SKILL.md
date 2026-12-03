@@ -19,17 +19,26 @@ Execute [audit-dod.ps1](./scripts/audit-dod.ps1):
 pwsh -NoProfile -File .agents/skills/ui-dod-audit/scripts/audit-dod.ps1
 ```
 
-This script automatically enforces:
+This script (static, no browser) enforces, for `src/*/wwwroot` excluding `bin`/`obj`:
 1. **Anti-Monolith Ceilings**: `index.html <= 150 lines`, all `wwwroot/**/*.{js,css} <= 300 lines`.
-2. **Slice Isolation**: Zero `document.getElementById` or global `document.querySelector` inside `wwwroot/components/slice-*.js` (must use scoped `this.querySelector`).
-3. **Token & Animation Purity**: Zero hardcoded hex colors (`#[0-9a-fA-F]{3,8}`), pixel font sizes (`font-size: ...px`), raw `z-index`, or `max-height` transitions outside `tokens.css`.
-4. **Secret Hygiene & Tests**: Zero leaked API keys and `dotnet test --nologo` exits `0`.
+2. **Slice Isolation**: Zero `document.getElementById` / `document.querySelector` inside `components/slice-*.js` (use scoped `this.querySelector`).
+3. **Token & Animation Purity**: no hex colours in CSS declarations, quoted `style`/`fill`/`stroke` attributes or JS colour assignments; no px `font`/`font-size` outside `clamp()`/`var()`; no numeric `z-index` (use `var(--z-*)`); no `max-height` transitions. Comments are ignored.
+4. **Theme Contract**: `tokens.css` and every `themes/*.css` define all custom properties of `.specify/themes/neo-dark.css`, with `--color-*` in `oklch()`.
+5. **Secret Hygiene & Tests**: no Google/OpenAI/Anthropic/GitHub-style keys in source, config, `.env` or scripts; `dotnet test` exits `0`; warnings are errors via `TreatWarningsAsErrors` (skip with `-SkipTests`).
+
+It does **not** check overlays or geometry; that is Step 2.
 
 ## Step 2: Run Live DOM Bounding-Box & Viewport Probe (`375px` & `1440px`)
 
-When a browser or Chrome DevTools MCP is available:
+`./vibe.ps1 check` runs this automatically when Node.js and Chrome/Edge exist:
+
+```powershell
+node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot   # exit 1 on any failure; artifacts in .ui-audit/
+```
+
+It covers every layout and theme at 375px and 1440px (geometry probe + WCAG contrast for text, muted text and button text), the app shell with each overlay open (geometry + accessible name for every interactive control from Chrome's accessibility tree), and behaviour (combobox keyboard flow, backdrop light-dismiss, toast roles, slice create/edit/delete, stale-edit 412 recovery, AI streaming). Pages are served under the app's production CSP (read from `Program.cs`), so CSP violations fail the run. For manual checks in a browser or DevTools MCP:
 1. Inspect the page at **Mobile (`375x812`)** and **Desktop (`1440x900`)**.
-2. Execute `window.UiHealthProbe.runAudit()` in the browser console (from [ui-health-probe.js](../../../.specify/templates/web/ui-health-probe.js)) and confirm `passed: true`:
+2. Execute `window.UiHealthProbe.runAudit()` in the browser console (from [ui-health-probe.js](../../../.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js)) and confirm `passed: true`:
    - Zero horizontal overflow (`scrollWidth <= clientWidth`).
    - Zero overlapping interactive controls (`ELEMENT_OVERLAP` bounding-box check).
    - All buttons/inputs meet minimum hit target bounds (`>= 44px`).

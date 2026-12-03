@@ -1,4 +1,4 @@
-@layer tokens, base, components, utilities;
+@layer tokens, base, components, layouts, utilities;
 
 /* Nov-XS Theme: Ocean Abyss (ocean-abyss) */
 @layer tokens {
@@ -60,54 +60,11 @@
     --shadow-float: 0 1px 0 0 oklch(1 0 0 / 0.12) inset, 0 24px 48px -12px oklch(0 0 0 / 0.70);
     --shadow-glow: 0 0 24px -4px var(--color-primary-soft);
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --bg-ambient: radial-gradient(ellipse 75% 45% at 50% -15%, var(--color-primary-soft), transparent 70%), radial-gradient(ellipse 55% 35% at 85% 15%, var(--color-accent-soft), transparent 60%);
 
     /* 5. Z-Index Hierarchy */
     --z-sticky: 30;
     --z-drawer: 40;
     --z-popover: 50;
-  }
-}
-
-@layer base {
-  *, *::before, *::after {
-    box-sizing: border-box;
-  }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    background-color: var(--color-bg-root);
-    background-image: radial-gradient(ellipse 75% 45% at 50% -15%, var(--color-primary-soft), transparent 70%), radial-gradient(ellipse 55% 35% at 85% 15%, var(--color-accent-soft), transparent 60%);
-    color: var(--color-text-main);
-    font-family: var(--font-sans);
-    font-size: var(--font-base);
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  button, [role="button"], input, select, textarea {
-    font: inherit;
-    min-height: var(--touch-target-min);
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  dialog {
-    background-color: var(--color-bg-surface);
-    color: var(--color-text-main);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-float);
-    padding: var(--space-6);
-    max-width: min(92vw, 560px);
-    width: 100%;
-  }
-
-  dialog::backdrop {
-    background: oklch(0.06 0.01 265 / 0.72);
-    backdrop-filter: blur(6px);
   }
 }
