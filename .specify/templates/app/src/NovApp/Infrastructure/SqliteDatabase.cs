@@ -92,7 +92,27 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
         return connection;
     }
 
-    public void Dispose() => _initLock.Dispose();
+    // Runs at host shutdown (DI disposes the singleton): folds the WAL into the main file so a stopped app's
+    // .db alone is a complete backup/copy. Best effort: a failed checkpoint only leaves the -wal file behind.
+    public void Dispose()
+    {
+        if (_initialized)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(_connectionString);
+                connection.Open();
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqliteException)
+            {
+            }
+        }
+
+        _initLock.Dispose();
+    }
 }
 
 /// <summary>Health probe for /health: the database file can be opened and the schema is initialized.</summary>

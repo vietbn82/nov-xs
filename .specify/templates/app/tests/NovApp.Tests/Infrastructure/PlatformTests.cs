@@ -150,6 +150,21 @@ public sealed class PlatformTests : IDisposable
         public void Dispose() { }
     }
 
+    [Fact]
+    public async Task SqliteFactory_Dispose_CheckpointsWalIntoMainFile()
+    {
+        var factory = new SqliteConnectionFactory(_tempDb);
+        await new SqliteSliceStore<ProbeRow>(factory, "probe").UpsertAsync("1", new ProbeRow("1"), Ct);
+        new FileInfo(_tempDb + "-wal").Length.Should().BeGreaterThan(0, "writes land in the WAL first");
+
+        factory.Dispose();
+
+        var wal = new FileInfo(_tempDb + "-wal");
+        (!wal.Exists || wal.Length == 0).Should().BeTrue("shutdown truncates the WAL after checkpointing");
+    }
+
+    public sealed record ProbeRow(string Id);
+
     public enum ProbeLevel { Low, High }
 
     public sealed record FallbackProbe(string Title, ProbeLevel Level, Guid Id, DateTimeOffset At, int? Count);
