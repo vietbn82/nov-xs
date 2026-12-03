@@ -73,10 +73,12 @@ app.Use(async (context, next) =>
     var headers = context.Response.Headers;
     headers.XContentTypeOptions = "nosniff";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    // Scalar's UI ships inline scripts, so the dev-only API reference is exempt from the CSP.
-    if (!context.Request.Path.StartsWithSegments("/scalar"))
+    // Scalar's UI ships inline scripts, so the dev-only API reference is exempt; the Design Studio gallery injects
+    // theme <style> text. Everything else gets no inline script or style. browser-audit.mjs reads both policies from here.
+    var path = context.Request.Path;
+    if (!path.StartsWithSegments("/scalar"))
     {
-        headers.ContentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
+        headers.ContentSecurityPolicy = path.Equals("/theme-gallery.html") ? GalleryCsp : StrictCsp;
     }
     await next();
 });
@@ -92,4 +94,8 @@ app.MapSampleEndpoints();
 
 app.Run();
 
-public partial class Program;
+public partial class Program
+{
+    const string StrictCsp = "default-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    const string GalleryCsp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
+}

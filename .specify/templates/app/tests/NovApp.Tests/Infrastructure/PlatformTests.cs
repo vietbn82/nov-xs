@@ -87,7 +87,7 @@ public sealed class PlatformTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         response.Headers.GetValues("X-Content-Type-Options").Should().ContainSingle("nosniff");
-        response.Headers.Contains("Content-Security-Policy").Should().BeTrue();
+        response.Headers.GetValues("Content-Security-Policy").Should().ContainSingle().Which.Should().NotContain("unsafe-inline");
     }
 
     [Fact]

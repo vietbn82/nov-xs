@@ -1,7 +1,8 @@
 // Headless Chrome verification for Nov-XS layouts, themes and app shell.
 // Usage: node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot [--out .ui-audit]
 // Checks per viewport (375px, 1440px): UiHealthProbe geometry for every layout and theme,
-// WCAG contrast (text, muted text, button text) for every theme, console errors, and the app shell overlays.
+// WCAG contrast (text, muted text, button text) for every theme, console + CSP errors (served under the app's
+// production CSP from Program.cs), and the app shell overlays.
 // Writes screenshots + results.json to --out (default ./.ui-audit). Exit code: 0 = all green, 1 = any failure.
 
 import http from 'node:http';
@@ -18,6 +19,12 @@ if (!arg('--web-root') && !process.env.NOVXS_WEB_ROOT || !fs.existsSync(path.joi
 }
 const outDir = path.resolve(arg('--out') ?? '.ui-audit');
 fs.mkdirSync(outDir, { recursive: true });
+
+// Serve the app under its production Content-Security-Policy (read from ../Program.cs), so a CSP violation fails the suite.
+const programCs = path.join(webRoot, '..', 'Program.cs');
+const policy = (name, fallback) => (fs.existsSync(programCs) && fs.readFileSync(programCs, 'utf8').match(new RegExp(`${name} = "([^"]+)"`))?.[1]) || fallback;
+const STRICT_CSP = policy('StrictCsp', "default-src 'self'");
+const GALLERY_CSP = policy('GalleryCsp', "default-src 'self'; style-src 'self' 'unsafe-inline'");
 
 const VIEWPORTS = [{ width: 375, height: 812, mobile: true }, { width: 1440, height: 900, mobile: false }];
 const MIN_CONTRAST = { text: 4.5, muted: 4.5, onPrimary: 4.5 };
@@ -49,7 +56,11 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(webRoot + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404); return res.end('Not Found');
   }
-  res.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream' });
+  res.writeHead(200, {
+    'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': urlPath === '/theme-gallery.html' ? GALLERY_CSP : STRICT_CSP
+  });
   fs.createReadStream(file).pipe(res);
 });
 const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
@@ -146,6 +157,8 @@ async function main() {
   on((m) => {
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    // Browser-side errors that never reach console.*: CSP violations, blocked resources, deprecations turned errors.
+    if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && m.params.entry.source !== 'network') errors.push(`[${m.params.entry.source}] ${m.params.entry.text}`);
   });
   const results = [];
   const record = (entry) => {
@@ -164,6 +177,7 @@ async function main() {
   try {
     await send('Page.enable');
     await send('Runtime.enable');
+    await send('Log.enable');
     for (const vp of VIEWPORTS) {
       await send('Emulation.setDeviceMetricsOverride', { ...vp, deviceScaleFactor: 1 });
       await navigate(`${base}/theme-gallery.html`);
