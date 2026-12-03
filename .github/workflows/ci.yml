@@ -1,5 +1,6 @@
-# Self-test: scaffold a fresh app from this template, add a slice, and run the full DoD gate
-# (dotnet tests + static UI audit + headless browser suite) on Linux and Windows.
+# 1. golden: build + test the golden app (.specify/templates/app) directly; fails fast on C# breakage.
+# 2. scaffold-and-check: scaffold a fresh app from this template, add a slice, and run the full DoD gate
+#    (dotnet tests + static UI audit + headless browser suite) on Linux and Windows.
 name: ci
 
 on:
@@ -16,7 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('.specify/templates/app/**/*.csproj') }}
+
+      - name: Test golden app
+        working-directory: .specify/templates/app
+        run: dotnet test --solution NovApp.slnx
+
   scaffold-and-check:
+    needs: golden
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +57,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('.specify/templates/app/**/*.csproj') }}
 
       - name: Scaffold app (../CiApp) and add a second slice
         run: |
