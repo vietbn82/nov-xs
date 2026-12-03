@@ -57,8 +57,8 @@ class SliceSample extends HTMLElement {
         input.value = '';
         window.AppToast?.show({ title: 'Saved to Sample', variant: 'success' });
         await this.loadItems();
-      } catch {
-        window.AppToast?.show({ title: 'Unable to save item.', variant: 'danger' });
+      } catch (err) {
+        await this.onWriteError(err, 'Unable to save item.');
       } finally {
         submitBtn.disabled = false;
       }
@@ -90,14 +90,31 @@ class SliceSample extends HTMLElement {
     });
   }
 
-  async send(method, url, body) {
-    const res = await fetch(url, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res;
+  // Throws an Error carrying the HTTP status and the server's ProblemDetails message (validation error first).
+  async send(method, url, body, etag) {
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    if (etag) headers['If-Match'] = etag;
+    const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    if (res.ok) return res;
+    const problem = await res.json().catch(() => ({}));
+    const firstError = Object.values(problem.errors ?? {}).flat()[0];
+    throw Object.assign(new Error(firstError ?? problem.detail ?? problem.title ?? `HTTP ${res.status}`), { status: res.status });
+  }
+
+  // Optimistic concurrency: writes send the version we rendered; 412 means someone else saved first.
+  etagOf(id) {
+    const version = this.items.get(id)?.version;
+    return version ? `"${version}"` : undefined;
+  }
+
+  async onWriteError(err, fallback) {
+    if (err.status === 412) {
+      window.AppToast?.show({ title: 'Changed elsewhere; showing the latest version.', variant: 'info' });
+      await this.loadItems();
+      return;
+    }
+    window.AppToast?.show({ title: err.message ? `${fallback} ${err.message}` : fallback, variant: 'danger' });
   }
 
   startEdit(id) {
@@ -124,15 +141,19 @@ class SliceSample extends HTMLElement {
     input.disabled = true;
     try {
       // PUT replaces the item, so send the cached notes back unchanged.
-      await this.send('PUT', `${this.apiBase}/${encodeURIComponent(id)}`, { title, notes: this.items.get(id)?.notes ?? null });
+      await this.send('PUT', `${this.apiBase}/${encodeURIComponent(id)}`, { title, notes: this.items.get(id)?.notes ?? null }, this.etagOf(id));
       this.editingId = null;
       window.AppToast?.show({ title: 'Item updated', variant: 'success' });
       await this.loadItems();
       this.focusAction('edit', id);
-    } catch {
-      input.disabled = false;
-      input.focus();
-      window.AppToast?.show({ title: 'Unable to update item.', variant: 'danger' });
+    } catch (err) {
+      if (err.status === 412) {
+        this.editingId = null;
+      } else {
+        input.disabled = false;
+        input.focus();
+      }
+      await this.onWriteError(err, 'Unable to update item.');
     }
   }
 
@@ -147,12 +168,12 @@ class SliceSample extends HTMLElement {
   async deleteItem(btn) {
     btn.disabled = true;
     try {
-      await this.send('DELETE', `${this.apiBase}/${encodeURIComponent(btn.dataset.id)}`);
+      await this.send('DELETE', `${this.apiBase}/${encodeURIComponent(btn.dataset.id)}`, null, this.etagOf(btn.dataset.id));
       window.AppToast?.show({ title: 'Item removed', variant: 'info' });
       await this.loadItems();
-    } catch {
+    } catch (err) {
       btn.disabled = false;
-      window.AppToast?.show({ title: 'Unable to delete item.', variant: 'danger' });
+      await this.onWriteError(err, 'Unable to delete item.');
     }
   }
 

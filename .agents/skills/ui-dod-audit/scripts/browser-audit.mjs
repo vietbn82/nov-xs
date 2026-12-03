@@ -64,19 +64,21 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-// In-memory slice store with the generated endpoints' verbs: GET list, POST create, PUT replace, DELETE.
+// In-memory slice store with the generated endpoints' verbs: GET list, POST create, PUT replace, DELETE (+ If-Match/412).
 const stores = new Map();
 let nextId = 1;
 function mockSlice(req, res, name, id) {
   const store = stores.get(name) ?? stores.set(name, new Map()).get(name);
   if (req.method === 'GET' && !id) return json(res, 200, [...store.values()]);
+  const stale = id && req.headers['if-match'] && store.has(id) && req.headers['if-match'] !== `"${store.get(id).version}"`;
+  if (stale) return json(res, 412, { title: 'Item changed since you loaded it' });
   if (req.method === 'DELETE') return store.delete(id) ? (res.writeHead(204), res.end()) : json(res, 404, {});
   let raw = '';
   req.on('data', (chunk) => (raw += chunk));
   req.on('end', () => {
     const { title, notes } = JSON.parse(raw || '{}');
-    if (req.method === 'POST') { const item = { id: `m${nextId++}`, title, notes: notes ?? '' }; store.set(item.id, item); return json(res, 201, item); }
-    if (req.method === 'PUT' && store.has(id)) { const item = { ...store.get(id), title, notes: notes ?? '' }; store.set(id, item); return json(res, 200, item); }
+    if (req.method === 'POST') { const item = { id: `m${nextId++}`, title, notes: notes ?? '', version: 1 }; store.set(item.id, item); return json(res, 201, item); }
+    if (req.method === 'PUT' && store.has(id)) { const old = store.get(id); const item = { ...old, title, notes: notes ?? '', version: old.version + 1 }; store.set(id, item); return json(res, 200, item); }
     json(res, 404, {});
   });
 }
@@ -251,6 +253,19 @@ async function main() {
       await until(`${s}.querySelector('[data-role="title"]')?.textContent === 'audit item edited' && document.activeElement?.dataset.action === 'edit'`);
       const saved = await evaluate(`fetch(${s}.apiBase).then((r) => r.json())`);
       if (saved[0]?.notes !== 'keep me') throw new Error(`PUT dropped notes: ${JSON.stringify(saved[0])}`);
+      await evaluate(`${s}.querySelector('button[data-action="delete"]').click()`);
+      await until(`${s}.querySelector('.empty-state')`);
+    });
+    await behaviour('slice-stale-edit-412', async () => {
+      // Someone else saves while we edit: our PUT carries the old ETag, gets 412, and the UI reloads the winner.
+      const s = `document.querySelector('.slice-host')`;
+      const api = (method, url, body) => `fetch(${url}, { method: '${method}', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(${JSON.stringify(body)}) }).then((r) => r.json())`;
+      const id = await evaluate(`(async () => { const s = ${s}; const item = await ${api('POST', 's.apiBase', { title: 'race item' })}; await s.loadItems(); return item.id; })()`);
+      await evaluate(`${s}.querySelector('button[data-action="edit"]').click()`);
+      await until(`document.activeElement?.matches('[data-role="edit-input"]')`);
+      await evaluate(`${api('PUT', `${s}.apiBase + '/${id}'`, { title: 'saved elsewhere' })}`);
+      await evaluate(`(() => { const i = document.activeElement; i.value = 'my stale edit'; i.form.requestSubmit(); })()`);
+      await until(`${s}.querySelector('[data-role="title"]')?.textContent === 'saved elsewhere' && document.querySelector('app-toast').textContent.includes('Changed elsewhere')`);
       await evaluate(`${s}.querySelector('button[data-action="delete"]').click()`);
       await until(`${s}.querySelector('.empty-state')`);
     });
