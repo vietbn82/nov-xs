@@ -223,7 +223,7 @@
     transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
   }
   .item-row:hover { background-color: var(--color-bg-elevated); border-color: var(--color-border-strong); }
-  .item-row > span, .cmd-item > span { min-width: 0; overflow-wrap: anywhere; flex: 1 1 auto; }
+  .item-row > span, .item-row > form, .cmd-item > span { min-width: 0; overflow-wrap: anywhere; flex: 1 1 auto; }
   .cmd-item { cursor: pointer; min-height: var(--touch-target-min); }
   .cmd-item[aria-selected="true"] { background-color: var(--color-bg-elevated); border-color: var(--color-primary); }
 

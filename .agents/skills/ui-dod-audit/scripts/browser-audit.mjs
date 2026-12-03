@@ -42,7 +42,8 @@ const server = http.createServer((req, res) => {
     return res.end();
   }
   if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
-  if (urlPath.startsWith('/api/')) return req.method === 'GET' ? json(res, 200, []) : json(res, 201, { id: 'mock', title: 'Mock' });
+  const slice = urlPath.match(/^\/api\/([\w-]+)(?:\/([\w-]+))?$/);
+  if (slice) return mockSlice(req, res, slice[1], slice[2]);
 
   const file = path.join(webRoot, urlPath === '/' ? 'index.html' : urlPath);
   if (!file.startsWith(webRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -52,6 +53,22 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+// In-memory slice store with the generated endpoints' verbs: GET list, POST create, PUT replace, DELETE.
+const stores = new Map();
+let nextId = 1;
+function mockSlice(req, res, name, id) {
+  const store = stores.get(name) ?? stores.set(name, new Map()).get(name);
+  if (req.method === 'GET' && !id) return json(res, 200, [...store.values()]);
+  if (req.method === 'DELETE') return store.delete(id) ? (res.writeHead(204), res.end()) : json(res, 404, {});
+  let raw = '';
+  req.on('data', (chunk) => (raw += chunk));
+  req.on('end', () => {
+    const { title, notes } = JSON.parse(raw || '{}');
+    if (req.method === 'POST') { const item = { id: `m${nextId++}`, title, notes: notes ?? '' }; store.set(item.id, item); return json(res, 201, item); }
+    if (req.method === 'PUT' && store.has(id)) { const item = { ...store.get(id), title, notes: notes ?? '' }; store.set(id, item); return json(res, 200, item); }
+    json(res, 404, {});
+  });
+}
 
 // --- Minimal CDP client ---
 async function launchChrome() {
@@ -182,7 +199,7 @@ async function main() {
         record({ type: 'app', id, viewport: vp.width, passed: probe.passed, issues: probe.issues });
       }
     }
-    // Behaviour checks on the app shell (last viewport): keyboard combobox, real backdrop click, toast role, AI stream.
+    // Behaviour checks on the app shell (last viewport): keyboard combobox, real backdrop click, toast role, slice CRUD, AI stream.
     const until = (expr) => evaluate(`new Promise((ok, fail) => { const t = Date.now(); (function poll() { if (${expr}) ok(true); else if (Date.now() - t > 3000) fail(new Error('timeout: ' + ${JSON.stringify(expr)})); else setTimeout(poll, 25); })(); })`);
     const behaviour = async (id, fn) => {
       try { await fn(); record({ type: 'behaviour', id, viewport: 1440, passed: true, issues: [] }); }
@@ -210,6 +227,18 @@ async function main() {
     await behaviour('danger-toast-is-alert', async () => {
       await evaluate(`window.AppToast.show({ title: 'Boom', variant: 'danger' })`);
       await until(`document.querySelector('.app-toast--danger[role="alert"]')`);
+    });
+    await behaviour('slice-crud-inline-edit', async () => {
+      const s = `document.querySelector('.slice-host')`;
+      await evaluate(`(async () => { const s = ${s}; await fetch(s.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'audit item', notes: 'keep me' }) }); await s.loadItems(); })()`);
+      await evaluate(`${s}.querySelector('button[data-action="edit"]').click()`);
+      await until(`document.activeElement?.matches('[data-role="edit-input"]')`);
+      await evaluate(`(() => { const i = document.activeElement; i.value = 'audit item edited'; i.form.requestSubmit(); })()`);
+      await until(`${s}.querySelector('[data-role="title"]')?.textContent === 'audit item edited' && document.activeElement?.dataset.action === 'edit'`);
+      const saved = await evaluate(`fetch(${s}.apiBase).then((r) => r.json())`);
+      if (saved[0]?.notes !== 'keep me') throw new Error(`PUT dropped notes: ${JSON.stringify(saved[0])}`);
+      await evaluate(`${s}.querySelector('button[data-action="delete"]').click()`);
+      await until(`${s}.querySelector('.empty-state')`);
     });
     await behaviour('ai-stream-reply', async () => {
       await evaluate(`window.TopLayer.openModal('app-ai-drawer')`);

@@ -106,7 +106,7 @@ class AppAiAssistant extends HTMLElement {
   async unary(prompt, signal) {
     const res = await post('/api/ai/chat', prompt, signal);
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(body.detail ?? body.title ?? `HTTP ${res.status}`); // ProblemDetails
     return body.reply ?? '';
   }
 
