@@ -6,6 +6,10 @@ using System.Threading.RateLimiting;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
 using OpenAI;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using Scalar.AspNetCore;
 using NovApp.Features.Ai;
 using NovApp.Features.Sample;
@@ -45,13 +49,28 @@ builder.Services.AddChatClient(sp => ai["Model"] is not { Length: > 0 } model
         new DeterministicFallbackChatClient(),
     ], leaveOpen: false))
     .UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 5) // runs the model's tool calls (slice AITools)
+    .UseOpenTelemetry() // gen_ai.* spans + metrics per model call and tool call; prompts are not recorded by default
     .UseLogging();
 #pragma warning restore MEAI001
 // Embeddings for semantic search: the provider's model when Ai:EmbeddingModel is set, else offline hashing vectors.
 // No failover between them on purpose: vectors from two models live in different spaces and don't compare.
 builder.Services.AddEmbeddingGenerator(_ => ai["EmbeddingModel"] is { Length: > 0 } embeddingModel
     ? openAi.Value.GetEmbeddingClient(embeddingModel).AsIEmbeddingGenerator()
-    : new DeterministicEmbeddingGenerator());
+    : new DeterministicEmbeddingGenerator())
+    .UseOpenTelemetry();
+
+// GenAI observability: exported only when OTEL_EXPORTER_OTLP_ENDPOINT is set (Aspire dashboard, Jaeger, Grafana, ...),
+// so the default app pays nothing. Traces: HTTP + gen_ai spans; metrics: token usage + durations; logs.
+if (!string.IsNullOrEmpty(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+{
+    const string AiTelemetry = "Experimental.Microsoft.Extensions.AI";
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(r => r.AddService(builder.Environment.ApplicationName))
+        .WithTracing(t => t.AddAspNetCoreInstrumentation().AddSource(AiTelemetry))
+        .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddMeter(AiTelemetry))
+        .WithLogging()
+        .UseOtlpExporter();
+}
 // A hung provider must not hold a connection forever: 504 problem+json after Ai:TimeoutSeconds (also caps SSE streams).
 builder.Services.AddRequestTimeouts(options => options.AddPolicy(AiEndpoints.TimeoutPolicy,
     new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy { Timeout = aiTimeout, TimeoutStatusCode = StatusCodes.Status504GatewayTimeout }));

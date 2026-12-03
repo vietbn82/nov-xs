@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
@@ -112,6 +113,24 @@ public sealed class PlatformTests : IDisposable
             Endpoint = new Uri(http.BaseAddress!, "/mcp"),
             AdditionalHeaders = authorization is null ? null : new Dictionary<string, string> { ["Authorization"] = authorization },
         }, http, loggerFactory: null, ownsHttpClient: false);
+
+    [Fact]
+    public async Task AiChat_EmitsGenAiTelemetry()
+    {
+        var spans = new ConcurrentBag<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Experimental.Microsoft.Extensions.AI",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = spans.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var client = CreateClient();
+
+        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("telemetry probe"), Ct)).EnsureSuccessStatusCode();
+
+        spans.Should().Contain(a => (a.GetTagItem("gen_ai.operation.name") as string) == "chat");
+    }
 
     [Fact]
     public async Task AiEndpoints_AreRateLimitedPerClient()
