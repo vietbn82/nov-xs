@@ -2,7 +2,7 @@
 // Usage: node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot [--out .ui-audit]
 // Checks per viewport (375px, 1440px): UiHealthProbe geometry for every layout and theme,
 // WCAG contrast (text, muted text, button text) for every theme, console + CSP errors (served under the app's
-// production CSP from Program.cs), and the app shell overlays.
+// production CSP from Program.cs), the app shell overlays, and accessible names of every interactive control.
 // Writes screenshots + results.json to --out (default ./.ui-audit). Exit code: 0 = all green, 1 = any failure.
 
 import http from 'node:http';
@@ -25,6 +25,9 @@ const programCs = path.join(webRoot, '..', 'Program.cs');
 const policy = (name, fallback) => (fs.existsSync(programCs) && fs.readFileSync(programCs, 'utf8').match(new RegExp(`${name} = "([^"]+)"`))?.[1]) || fallback;
 const STRICT_CSP = policy('StrictCsp', "default-src 'self'");
 const GALLERY_CSP = policy('GalleryCsp', "default-src 'self'; style-src 'self' 'unsafe-inline'");
+
+// Interactive roles that screen readers announce by name; an empty name is a WCAG 4.1.2 failure.
+const NAMED_ROLES = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox', 'listbox', 'checkbox', 'radio', 'switch', 'slider', 'tab', 'menuitem', 'dialog']);
 
 const VIEWPORTS = [{ width: 375, height: 812, mobile: true }, { width: 1440, height: 900, mobile: false }];
 const MIN_CONTRAST = { text: 4.5, muted: 4.5, onPrimary: 4.5 };
@@ -167,6 +170,16 @@ async function main() {
     results.push(entry);
     console.log(`${entry.passed ? '✅' : '❌'} ${entry.viewport}px ${entry.type.padEnd(8)} ${entry.id.padEnd(18)} ${entry.passed ? '' : JSON.stringify(entry.issues)}`);
   };
+  // Chrome's computed accessibility tree (what assistive tech gets), not a DOM heuristic.
+  const unnamedControls = async () => {
+    const { nodes } = await send('Accessibility.getFullAXTree');
+    const unnamed = nodes.filter((n) => !n.ignored && NAMED_ROLES.has(n.role?.value) && !n.name?.value?.trim());
+    return Promise.all(unnamed.map(async (n) => {
+      const { node } = await send('DOM.describeNode', { backendNodeId: n.backendDOMNodeId }).catch(() => ({ node: {} }));
+      const attrs = Object.fromEntries((node.attributes ?? []).reduce((pairs, v, i, a) => (i % 2 ? pairs : [...pairs, [v, a[i + 1]]]), []));
+      return { type: 'NO_ACCESSIBLE_NAME', detail: `${n.role.value} <${node.localName ?? '?'}${attrs.class ? ` class="${attrs.class}"` : ''}>` };
+    }));
+  };
   const navigate = async (url) => {
     let off;
     const loaded = new Promise((r) => { off = on((m) => m.method === 'Page.loadEventFired' && r()); });
@@ -211,8 +224,10 @@ async function main() {
       for (const [id, open] of [['app-shell', null], ['ai-drawer', 'app-ai-drawer'], ['cmd-palette', 'app-cmd-dialog']]) {
         if (open) await evaluate(`window.TopLayer.openModal('${open}')`);
         const probe = await evaluate('window.UiHealthProbe.runAudit()');
+        const unnamed = await unnamedControls();
         if (open) await evaluate(`window.TopLayer.closeModal('${open}')`);
         record({ type: 'app', id, viewport: vp.width, passed: probe.passed, issues: probe.issues });
+        record({ type: 'a11y', id, viewport: vp.width, passed: unnamed.length === 0, issues: unnamed });
       }
     }
     // Behaviour checks on the app shell (last viewport): keyboard combobox, real backdrop click, toast role, slice CRUD, AI stream.

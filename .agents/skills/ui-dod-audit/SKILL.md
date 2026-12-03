@@ -36,7 +36,7 @@ It does **not** check overlays or geometry; that is Step 2.
 node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot   # exit 1 on any failure; artifacts in .ui-audit/
 ```
 
-It covers every layout and theme at 375px and 1440px (geometry probe + WCAG contrast for text, muted text and button text), the app shell with each overlay open, and behaviour (combobox keyboard flow, backdrop light-dismiss, toast roles, AI streaming). For manual checks in a browser or DevTools MCP:
+It covers every layout and theme at 375px and 1440px (geometry probe + WCAG contrast for text, muted text and button text), the app shell with each overlay open (geometry + accessible name for every interactive control from Chrome's accessibility tree), and behaviour (combobox keyboard flow, backdrop light-dismiss, toast roles, slice create/edit/delete, stale-edit 412 recovery, AI streaming). Pages are served under the app's production CSP (read from `Program.cs`), so CSP violations fail the run. For manual checks in a browser or DevTools MCP:
 1. Inspect the page at **Mobile (`375x812`)** and **Desktop (`1440x900`)**.
 2. Execute `window.UiHealthProbe.runAudit()` in the browser console (from [ui-health-probe.js](../../../.specify/templates/app/src/NovApp/wwwroot/js/ui-health-probe.js)) and confirm `passed: true`:
    - Zero horizontal overflow (`scrollWidth <= clientWidth`).
