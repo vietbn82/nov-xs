@@ -39,21 +39,49 @@ if (-not (Test-Path -LiteralPath $TargetRoot -PathType Container)) {
 }
 $repoRoot = (Resolve-Path -LiteralPath $TargetRoot).Path
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.specify') -PathType Container)) {
-    foreach ($item in @('AGENTS.md', 'README.md', 'vibe.ps1', '.editorconfig', '.gitignore', '.agents', '.specify', 'docs')) {
+    foreach ($item in @('AGENTS.md', 'CLAUDE.md', 'vibe.ps1', '.editorconfig', '.gitignore', '.agents', '.specify', 'docs')) {
         $srcItem = Join-Path $templateRoot $item
         if (Test-Path -LiteralPath $srcItem) {
             Copy-Item -LiteralPath $srcItem -Destination $repoRoot -Recurse -Force
         }
     }
+    Write-TemplateStamp $repoRoot $templateRoot
 }
 
 if ($InitGit -and -not (Test-Path -LiteralPath (Join-Path $repoRoot '.git') -PathType Container)) {
     Push-Location $repoRoot
-    try { git init -b main | Out-Null } finally { Pop-Location }
+    try {
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Warning 'git not found; skipping repository init.' }
+        else {
+            git init -b main 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { Write-Warning "git init failed (exit $LASTEXITCODE); needs git 2.28+ for -b." }
+        }
+    } finally { Pop-Location }
 }
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $routeSlug = ConvertTo-KebabCase $FirstSlice
+
+# 0. App README (the toolkit README stays in the template)
+$readmePath = Join-Path $repoRoot 'README.md'
+if (-not (Test-Path -LiteralPath $readmePath -PathType Leaf)) {
+    $readme = @"
+# $ProjectName
+
+$Mission
+
+| Task | Command |
+| :--- | :--- |
+| Run (API docs at ``/scalar/v1`` in Development) | ``./vibe.ps1 run`` |
+| Tests + UI audit + browser checks | ``./vibe.ps1 check`` |
+| Add a feature slice | ``./vibe.ps1 slice <Name>`` |
+| Themes / layouts | ``./vibe.ps1 theme preview`` · ``./vibe.ps1 layout apply <id>`` |
+| Pull newer Nov-XS toolkit files | ``./vibe.ps1 upgrade`` |
+
+Built from the Nov-XS template (provenance in ``.specify/template.json``). Agent rules: [AGENTS.md](AGENTS.md).
+"@
+    [System.IO.File]::WriteAllText($readmePath, $readme, [System.Text.UTF8Encoding]::new($false))
+}
 
 # 1. Update Constitution placeholders
 $constitutionPath = Join-Path $repoRoot '.specify/memory/constitution.md'

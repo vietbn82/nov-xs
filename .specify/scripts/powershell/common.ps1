@@ -155,3 +155,61 @@ function Find-WebRoot([string]$Root) {
 function Get-CatalogIds([string]$Dir, [string]$Prefix = '') {
     @(Get-ChildItem -LiteralPath $Dir -Filter "$Prefix*.css" -File | ForEach-Object { $_.BaseName.Substring($Prefix.Length) } | Sort-Object)
 }
+
+# --- Template provenance & upgrade (vibe.ps1 upgrade) ---
+
+function Write-TemplateStamp([string]$AppRoot, [string]$TemplateRoot) {
+    $commit = 'unknown'
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        $sha = git -C $TemplateRoot rev-parse --short HEAD 2>$null
+        if ($LASTEXITCODE -eq 0 -and $sha) { $commit = "$sha".Trim() }
+    }
+    $stamp = [ordered]@{ source = $TemplateRoot; commit = $commit; date = (Get-Date).ToString('yyyy-MM-dd') } | ConvertTo-Json
+    [System.IO.File]::WriteAllText((Join-Path $AppRoot '.specify/template.json'), $stamp, [System.Text.UTF8Encoding]::new($false))
+}
+
+function Copy-IfChanged([string]$Source, [string]$Destination) {
+    if ((Test-Path -LiteralPath $Destination) -and (Get-FileHash -LiteralPath $Source).Hash -eq (Get-FileHash -LiteralPath $Destination).Hash) { return $false }
+    New-Item -ItemType Directory -Path (Split-Path $Destination -Parent) -Force | Out-Null
+    Copy-Item -LiteralPath $Source -Destination $Destination -Force
+    return $true
+}
+
+# Refreshes toolkit-owned files in an app from a newer template. Never touches specs/, .specify/memory/,
+# C# sources, index.html, slice-*.js or the user-owned css (tokens/styles/layout); those are only reported.
+function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
+    if (-not (Test-Path -LiteralPath (Join-Path $TemplateRoot '.specify/templates') -PathType Container)) { throw "Not a Nov-XS template: $TemplateRoot" }
+    if ((Resolve-Path -LiteralPath $AppRoot).Path -eq (Resolve-Path -LiteralPath $TemplateRoot).Path) { throw 'Run upgrade inside an app, not in the template itself.' }
+
+    $pairs = [System.Collections.Generic.List[object]]::new()
+    $add = { param($src, $dst) $pairs.Add([pscustomobject]@{ Src = $src; Dst = $dst }) }
+    foreach ($dir in '.agents', '.specify/scripts', '.specify/templates', '.specify/themes', '.specify/layouts', 'docs') {
+        $srcDir = Join-Path $TemplateRoot $dir
+        if (-not (Test-Path -LiteralPath $srcDir)) { continue }
+        Get-ChildItem -LiteralPath $srcDir -Recurse -File | ForEach-Object {
+            & $add $_.FullName (Join-Path (Join-Path $AppRoot $dir) ([System.IO.Path]::GetRelativePath($srcDir, $_.FullName)))
+        }
+    }
+    foreach ($file in 'vibe.ps1', 'AGENTS.md', 'CLAUDE.md') {
+        if (Test-Path -LiteralPath (Join-Path $TemplateRoot $file)) { & $add (Join-Path $TemplateRoot $file) (Join-Path $AppRoot $file) }
+    }
+
+    $webRoot = Find-WebRoot $AppRoot
+    $reportOnly = @()
+    if ($webRoot) {
+        $web = Join-Path $TemplateRoot '.specify/templates/web'
+        Get-ChildItem -LiteralPath $web -Filter 'app-*.js' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "components/$($_.Name)") }
+        foreach ($js in 'top-layer.js', 'ui-health-probe.js', 'gallery-app.js', 'gallery-layouts.js') { & $add (Join-Path $web $js) (Join-Path $webRoot "js/$js") }
+        & $add (Join-Path $web 'base.css') (Join-Path $webRoot 'css/base.css')
+        & $add (Join-Path $web 'theme-gallery.html') (Join-Path $webRoot 'theme-gallery.html')
+        Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/themes') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "themes/$($_.Name)") }
+        Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/layouts') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "layouts/$($_.Name)") }
+        $reportOnly += [pscustomobject]@{ Src = (Join-Path $web 'styles-template.css'); Dst = (Join-Path $webRoot 'css/styles.css') }
+    }
+
+    $updated = @($pairs | Where-Object { Copy-IfChanged $_.Src $_.Dst } | ForEach-Object { [System.IO.Path]::GetRelativePath($AppRoot, $_.Dst) })
+    $diverged = @($reportOnly | Where-Object { (Test-Path -LiteralPath $_.Dst) -and (Get-FileHash -LiteralPath $_.Src).Hash -ne (Get-FileHash -LiteralPath $_.Dst).Hash } |
+        ForEach-Object { "$([System.IO.Path]::GetRelativePath($AppRoot, $_.Dst))  (template: $($_.Src))" })
+    Write-TemplateStamp $AppRoot $TemplateRoot
+    [pscustomobject]@{ Updated = $updated; Diverged = $diverged }
+}

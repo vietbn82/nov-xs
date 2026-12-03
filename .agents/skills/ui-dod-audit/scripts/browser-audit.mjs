@@ -56,7 +56,9 @@ const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'a
 // --- Minimal CDP client ---
 async function launchChrome() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'novxs-chrome-'));
-  const proc = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', 'about:blank']);
+  // CI Linux runners (Ubuntu 24.04 AppArmor) block Chrome's user-namespace sandbox.
+  const sandbox = process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [];
+  const proc = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', ...sandbox, 'about:blank']);
   const portFile = path.join(profile, 'DevToolsActivePort');
   const deadline = Date.now() + TIMEOUT_MS;
   while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, 'utf8').includes('\n')) {

@@ -12,6 +12,13 @@ TestResults/
 *.db
 *.db-wal
 *.db-shm
+*.db-journal
+
+## Secrets & tooling
+.env
+.env.*
+!.env.example
+node_modules/
 
 ## SpecKit Machine-Local State
 .specify/feature.json

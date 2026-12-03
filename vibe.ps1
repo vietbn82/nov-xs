@@ -6,10 +6,11 @@
 #   ./vibe.ps1 theme [preview|list|apply]   -> Preview and apply 22+ studio-grade UI themes
 #   ./vibe.ps1 slice <SliceName>            -> Add a new vertical slice + isolated UI component
 #   ./vibe.ps1 run                          -> Run the .NET 10 app
-#   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit
+#   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit + headless browser suite
+#   ./vibe.ps1 upgrade [TemplatePath]       -> Refresh toolkit files from a newer Nov-XS template
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'help')]
+    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'upgrade', 'help')]
     [string]$Command = 'help',
 
     [Parameter(Position = 1)]
@@ -106,6 +107,21 @@ switch ($Command) {
             Write-Host "skipped: browser suite (needs an app plus Node.js; Chrome/Edge or CHROME_PATH)" -ForegroundColor DarkYellow
         }
     }
+    'upgrade' {
+        $stampPath = Join-Path $root '.specify/template.json'
+        $from = if ($Name) { $Name } elseif (Test-Path -LiteralPath $stampPath) { (Get-Content -LiteralPath $stampPath -Raw | ConvertFrom-Json).source } else { '' }
+        if (-not $from -or -not (Test-Path -LiteralPath $from)) { throw "Template not found ('$from'). Run: ./vibe.ps1 upgrade <path-to-nov-xs>" }
+        # Load the helpers from the *new* template so upgrade logic fixes apply immediately.
+        . (Join-Path $from '.specify/scripts/powershell/common.ps1')
+        $result = Invoke-TemplateUpgrade -AppRoot $root -TemplateRoot (Resolve-Path -LiteralPath $from).Path
+        Write-Host "Updated $($result.Updated.Count) toolkit file(s) from $from" -ForegroundColor Green
+        $result.Updated | ForEach-Object { Write-Host "  ~ $_" -ForegroundColor DarkGray }
+        if ($result.Diverged.Count) {
+            Write-Host "Your copies differ from the template (not touched; merge by hand if you want the changes):" -ForegroundColor Yellow
+            $result.Diverged | ForEach-Object { Write-Host "  ! $_" -ForegroundColor Yellow }
+        }
+        Write-Host "Next: review with git diff (local edits to toolkit/framework files are replaced), then ./vibe.ps1 check" -ForegroundColor Cyan
+    }
     default {
         Write-Host "`n⚡ Nov-XS Vibe Commands:" -ForegroundColor Cyan
         Write-Host "  ./vibe.ps1 new MyApp          # Create ../MyApp sibling with fresh Git repo (default)"
@@ -119,6 +135,7 @@ switch ($Command) {
         Write-Host "  ./vibe.ps1 layout apply <Id>  # Apply a layout to the active project"
         Write-Host "  ./vibe.ps1 slice Bookmarks    # Add a new feature slice + UI card"
         Write-Host "  ./vibe.ps1 run                # Start the web app"
-        Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check`n"
+        Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check"
+        Write-Host "  ./vibe.ps1 upgrade            # Pull newer Nov-XS toolkit files into this app`n"
     }
 }
