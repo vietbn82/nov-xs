@@ -133,6 +133,9 @@ $tokenSrc = ".specify/themes/$Theme.css"
 foreach ($pair in @(
     @{ Src = $tokenSrc; Dst = (Join-Path $cssDir 'tokens.css') },
     @{ Src = '.specify/templates/web/styles-template.css'; Dst = (Join-Path $cssDir 'styles.css') },
+    @{ Src = '.specify/templates/web/base.css'; Dst = (Join-Path $cssDir 'base.css') },
+    @{ Src = '.specify/templates/web/gallery-app.js'; Dst = (Join-Path $jsDir 'gallery-app.js') },
+    @{ Src = '.specify/templates/web/gallery-layouts.js'; Dst = (Join-Path $jsDir 'gallery-layouts.js') },
     @{ Src = '.specify/templates/web/top-layer.js'; Dst = (Join-Path $jsDir 'top-layer.js') },
     @{ Src = '.specify/templates/web/ui-health-probe.js'; Dst = (Join-Path $jsDir 'ui-health-probe.js') }
 )) {
@@ -141,11 +144,9 @@ foreach ($pair in @(
     }
 }
 
-foreach ($webComp in @('app-header.js', 'app-dialog.js', 'app-drawer.js', 'app-toast.js', 'app-cmd-palette.js', 'app-ai-assistant.js')) {
-    $dstComp = Join-Path $compDir $webComp
-    if (-not (Test-Path -LiteralPath $dstComp -PathType Leaf)) {
-        [System.IO.File]::Copy((Join-Path $repoRoot ".specify/templates/web/$webComp"), $dstComp, $true)
-    }
+foreach ($webComp in Get-ChildItem -Path (Join-Path $repoRoot '.specify/templates/web') -Filter 'app-*.js') {
+    $dstComp = Join-Path $compDir $webComp.Name
+    if (-not (Test-Path -LiteralPath $dstComp -PathType Leaf)) { Copy-Item -LiteralPath $webComp.FullName -Destination $dstComp }
 }
 
 # 5b. Copy Design Studio Gallery, 22+ Themes and 10 Layout Archetypes

@@ -29,7 +29,7 @@ export const TopLayer = {
     });
 
     const dialog = document.getElementById(dialogId);
-    if (!dialog || typeof dialog.showModal !== 'function') return;
+    if (!dialog || typeof dialog.showModal !== 'function' || dialog.open) return;
 
     dialog._returnFocusEl = inheritedTrigger;
     dialog.addEventListener(
@@ -45,9 +45,7 @@ export const TopLayer = {
       { once: true }
     );
 
-    if (!dialog.open) {
-      dialog.showModal();
-    }
+    dialog.showModal();
   },
 
   closeModal(dialogId) {

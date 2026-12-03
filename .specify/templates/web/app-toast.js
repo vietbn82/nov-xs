@@ -1,52 +1,59 @@
-// Top-Layer Notification Stack (<app-toast>)
-// Uses HTML5 `popover="manual"` so toasts render in the native Top-Layer above <dialog> modals without z-index conflicts.
+// Toast stack (<app-toast>) rendered in the top layer via popover="manual", so it stays above open <dialog>s.
+// Danger toasts are role="alert"; hover/focus pauses auto-dismiss; every toast has a close button.
 
 class AppToast extends HTMLElement {
   connectedCallback() {
-    if (this.hasAttribute('rendered')) return;
-    this.setAttribute('rendered', 'true');
-
-    this.innerHTML = `
-      <div id="app-toast-stack" class="app-toast-stack" popover="manual" role="status" aria-live="polite"></div>
-    `;
-    this.stackEl = this.querySelector('#app-toast-stack');
+    if (this.stackEl) return;
+    this.innerHTML = '<section class="app-toast-stack" popover="manual" aria-label="Notifications" aria-live="polite"></section>';
+    this.stackEl = this.firstElementChild;
   }
 
-  show({ title, variant = 'info', durationMs = 3200 }) {
+  show({ title, variant = 'info', durationMs = 4000 }) {
     if (!this.stackEl) return;
-    try {
-      // Re-insert into the Top-Layer so toasts always render above any <dialog> opened after the stack.
-      if (this.stackEl.matches(':popover-open')) this.stackEl.hidePopover();
-      this.stackEl.showPopover();
-    } catch {
-      // Fallback if popover API is unsupported in test runner
-    }
+    // Re-enter the top layer so the stack sits above any dialog opened since the last toast.
+    if (this.stackEl.matches(':popover-open')) this.stackEl.hidePopover();
+    this.stackEl.showPopover();
 
     const toast = document.createElement('div');
     toast.className = `app-toast app-toast--${variant}`;
-    toast.textContent = title;
-    this.stackEl.appendChild(toast);
+    toast.setAttribute('role', variant === 'danger' ? 'alert' : 'status');
+    toast.innerHTML = '<span></span><button type="button" class="btn btn--ghost" aria-label="Dismiss notification">✕</button>';
+    toast.firstElementChild.textContent = title;
 
-    setTimeout(() => {
+    let remaining = durationMs;
+    let startedAt = 0;
+    let timer = 0;
+    const dismiss = () => {
+      clearTimeout(timer);
       toast.remove();
-      if (this.stackEl && this.stackEl.children.length === 0) {
-        try {
-          this.stackEl.hidePopover();
-        } catch {}
-      }
-    }, durationMs);
+      if (!this.stackEl.children.length) this.stackEl.hidePopover();
+    };
+    const resume = () => {
+      if (timer || toast.matches(':hover, :focus-within')) return;
+      startedAt = Date.now();
+      timer = setTimeout(dismiss, remaining);
+    };
+    const pause = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = 0;
+      remaining -= Date.now() - startedAt;
+    };
+    toast.addEventListener('pointerenter', pause);
+    toast.addEventListener('focusin', pause);
+    toast.addEventListener('pointerleave', () => setTimeout(resume));
+    toast.addEventListener('focusout', () => setTimeout(resume));
+    toast.lastElementChild.addEventListener('click', dismiss);
+
+    this.stackEl.append(toast);
+    resume();
   }
 }
 
-if (!customElements.get('app-toast')) {
-  customElements.define('app-toast', AppToast);
-}
+if (!customElements.get('app-toast')) customElements.define('app-toast', AppToast);
 
 window.AppToast = {
   show(options) {
-    const el = document.querySelector('app-toast');
-    if (el && typeof el.show === 'function') {
-      el.show(typeof options === 'string' ? { title: options } : options);
-    }
+    document.querySelector('app-toast')?.show(typeof options === 'string' ? { title: options } : options);
   }
 };

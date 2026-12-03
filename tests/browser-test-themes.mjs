@@ -99,8 +99,13 @@ function cdp(ws) {
 // Resolves tokens through the cascade, paints them on a canvas (sRGB) and returns WCAG ratios.
 const CONTRAST_JS = `(() => {
   const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
-  const probe = document.body.appendChild(document.createElement('span'));
-  const resolve = (v) => { probe.style.color = 'var(' + v + ')'; return getComputedStyle(probe).color; };
+  const resolve = (v) => {
+    const el = document.body.appendChild(document.createElement('span'));
+    el.style.cssText = 'transition: none; color: var(' + v + ')';
+    const color = getComputedStyle(el).color;
+    el.remove();
+    return color;
+  };
   const paint = (cols) => { g.clearRect(0, 0, 1, 1); for (const c of cols) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const lum = (rgb) => rgb.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (fg, bg) => {
@@ -108,8 +113,8 @@ const CONTRAST_JS = `(() => {
     const [a, b] = [lum(paint([...base, resolve(fg)])), lum(paint(base))].sort((x, y) => y - x);
     return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
   };
-  const out = { text: ratio('--color-text-main', '--color-bg-surface'), muted: ratio('--color-text-muted', '--color-bg-surface'), onPrimary: ratio('--color-on-primary', '--color-primary') };
-  probe.remove();
+  const out = { text: ratio('--color-text-main', '--color-bg-surface'), muted: ratio('--color-text-muted', '--color-bg-surface'), onPrimary: ratio('--color-on-primary', '--color-primary'),
+    resolved: ['--color-bg-surface', '--color-text-main', '--color-primary', '--color-on-primary'].map(resolve) };
   return out;
 })()`;
 
@@ -143,6 +148,7 @@ async function main() {
     for (const vp of VIEWPORTS) {
       await send('Emulation.setDeviceMetricsOverride', { ...vp, deviceScaleFactor: 1 });
       await navigate(`${base}/theme-gallery.html`);
+      await evaluate(`window.galleryReady || new Promise((r) => addEventListener('gallery-ready', r, { once: true }))`);
       const layouts = await evaluate('window.LAYOUTS.map((l) => l.id)');
       const themes = await evaluate('window.THEMES.map((t) => t.id)');
 
@@ -152,7 +158,7 @@ async function main() {
         const shell = await evaluate(`!!document.querySelector('#preview-stage .app-shell--${id}')`);
         const issues = [...probe.issues, ...(shell ? [] : [{ type: 'MISSING_MARKUP', detail: `no .app-shell--${id} in preview` }])];
         record({ type: 'layout', id, viewport: vp.width, passed: issues.length === 0, issues });
-        if (vp.width === 1440) await screenshot(send, `layout-${id}`);
+        await screenshot(send, `layout-${id}-${vp.width}`);
       }
       await evaluate(`window.applyLayout('${layouts[0]}')`);
       for (const id of themes) {
@@ -172,6 +178,40 @@ async function main() {
         record({ type: 'app', id, viewport: vp.width, passed: probe.passed, issues: probe.issues });
       }
     }
+    // Behaviour checks on the app shell (last viewport): keyboard combobox, real backdrop click, toast role, AI stream.
+    const until = (expr) => evaluate(`new Promise((ok, fail) => { const t = Date.now(); (function poll() { if (${expr}) ok(true); else if (Date.now() - t > 3000) fail(new Error('timeout: ' + ${JSON.stringify(expr)})); else setTimeout(poll, 25); })(); })`);
+    const behaviour = async (id, fn) => {
+      try { await fn(); record({ type: 'behaviour', id, viewport: 1440, passed: true, issues: [] }); }
+      catch (err) { record({ type: 'behaviour', id, viewport: 1440, passed: false, issues: [err.message] }); }
+    };
+    const key = (k) => `document.querySelector('#app-cmd-dialog input').dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`;
+    await behaviour('cmd-palette-keyboard', async () => {
+      await evaluate(`document.querySelector('app-cmd-palette').open()`);
+      await evaluate(key('ArrowDown'));
+      await until(`document.querySelector('#app-cmd-dialog input').getAttribute('aria-activedescendant') === 'app-cmd-open-inspector'`);
+      await evaluate(key('Enter'));
+      await until(`document.getElementById('app-inspector-drawer').open && !document.getElementById('app-cmd-dialog').open`);
+    });
+    await behaviour('drawer-backdrop-dismiss', async () => {
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: 20, y: 400, button: 'left', clickCount: 1 });
+      await until(`!document.getElementById('app-inspector-drawer').open`);
+    });
+    await behaviour('drawer-panel-click-stays-open', async () => {
+      await evaluate(`window.TopLayer.openModal('app-inspector-drawer')`);
+      const box = await evaluate(`(() => { const r = document.querySelector('#app-inspector-drawer .app-dialog__panel').getBoundingClientRect(); return { x: r.left + 4, y: r.top + 4 }; })()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...box, button: 'left', clickCount: 1 });
+      await until(`document.getElementById('app-inspector-drawer').open`);
+      await evaluate(`window.TopLayer.closeModal('app-inspector-drawer')`);
+    });
+    await behaviour('danger-toast-is-alert', async () => {
+      await evaluate(`window.AppToast.show({ title: 'Boom', variant: 'danger' })`);
+      await until(`document.querySelector('.app-toast--danger[role="alert"]')`);
+    });
+    await behaviour('ai-stream-reply', async () => {
+      await evaluate(`window.TopLayer.openModal('app-ai-drawer')`);
+      await evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = 'hi'; a.querySelector('form').requestSubmit(); })()`);
+      await until(`[...document.querySelectorAll('#app-ai-drawer .ai-bubble--bot')].some((b) => b.textContent === 'Hello from the mock.') && document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`);
+    });
     if (errors.length) record({ type: 'console', id: 'errors', viewport: 0, passed: false, issues: errors });
   } finally {
     ws.close();

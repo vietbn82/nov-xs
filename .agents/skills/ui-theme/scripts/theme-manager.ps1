@@ -58,10 +58,13 @@ switch ($Action) {
         $lyDir = Join-Path $tempDir "layouts"
         foreach ($d in @($cssDir, $jsDir, $compDir, $thDir, $lyDir)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 
-        $tokensSrc = Join-Path $templateRoot ".specify/templates/tokens-template.css"
-        $stylesSrc = Join-Path $templateRoot ".specify/templates/web/styles-template.css"
-        Copy-Item $stylesSrc (Join-Path $cssDir "styles.css") -Force
-        Copy-Item $tokensSrc (Join-Path $cssDir "tokens.css") -Force
+        $tokensSrc = Join-Path $themesDir 'neo-dark.css'
+        $baseSrc = Join-Path $templateRoot '.specify/templates/web/base.css'
+        $stylesSrc = Join-Path $templateRoot '.specify/templates/web/styles-template.css'
+        Copy-Item $stylesSrc (Join-Path $cssDir 'styles.css') -Force
+        Copy-Item $tokensSrc (Join-Path $cssDir 'tokens.css') -Force
+        Copy-Item $baseSrc (Join-Path $cssDir 'base.css') -Force
+        Copy-Item (Join-Path $templateRoot '.specify/layouts/layout-bento-grid.css') (Join-Path $cssDir 'layout.css') -Force
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/top-layer.js") (Join-Path $jsDir "top-layer.js") -Force
         Copy-Item (Join-Path $templateRoot ".specify/templates/web/ui-health-probe.js") (Join-Path $jsDir "ui-health-probe.js") -Force
 
@@ -90,8 +93,10 @@ switch ($Action) {
         }
         $layoutsJson = ($layoutsDict | ConvertTo-Json -Compress)
 
-        $coreTokens = if (Test-Path $tokensSrc) { [System.IO.File]::ReadAllText($tokensSrc, [System.Text.Encoding]::UTF8) } else { '' }
-        $coreStyles = if (Test-Path $stylesSrc) { [System.IO.File]::ReadAllText($stylesSrc, [System.Text.Encoding]::UTF8) } else { '' }
+        # file:// can't follow @import, so inline tokens + base + components (imports stripped) for the offline copy.
+        $coreTokens = [System.IO.File]::ReadAllText($tokensSrc, [System.Text.Encoding]::UTF8)
+        $coreStyles = ([System.IO.File]::ReadAllText($baseSrc, [System.Text.Encoding]::UTF8) + "`n" +
+            [System.IO.File]::ReadAllText($stylesSrc, [System.Text.Encoding]::UTF8)) -replace '(?m)^@import .*$', ''
 
         # Inject inlined core styles and pre-bundled dictionaries into index.html
         $galleryHtml = [System.IO.File]::ReadAllText($gallerySrc, [System.Text.Encoding]::UTF8)

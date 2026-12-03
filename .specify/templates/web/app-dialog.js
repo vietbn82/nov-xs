@@ -1,41 +1,43 @@
-class AppDialog extends HTMLElement {
+// Modal dialog (<app-dialog dialog-id="x" heading="Title">content</app-dialog>) on native <dialog> + window.TopLayer.
+// <app-drawer> extends this class (see app-drawer.js).
+
+export const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export class AppDialog extends HTMLElement {
+  static kind = 'dialog';
+  static lightDismiss = false; // modal forms keep Esc-only dismissal so a stray click can't discard input
+
   connectedCallback() {
     if (this.hasAttribute('rendered')) return;
-    this.setAttribute('rendered', 'true');
+    this.setAttribute('rendered', '');
 
-    const rawDialogId = this.getAttribute('dialog-id') || 'app-modal';
-    const dialogId = rawDialogId.replace(/[^a-zA-Z0-9_-]/g, '');
-    const title = this.escapeHtml(this.getAttribute('title') || 'Details');
-    const childNodes = Array.from(this.childNodes);
+    const { kind, lightDismiss } = this.constructor;
+    const id = (this.getAttribute(`${kind}-id`) || `app-${kind}`).replace(/[^\w-]/g, '');
+    const heading = escapeHtml(this.getAttribute('heading') ?? this.getAttribute('title') ?? 'Details');
+    this.removeAttribute('title'); // a host title attribute would show as a tooltip over the whole dialog
+    const content = [...this.childNodes];
 
     this.innerHTML = `
-      <dialog id="${dialogId}" class="app-dialog" aria-labelledby="${dialogId}-title">
-        <div class="l-split app-dialog__header">
-          <h2 id="${dialogId}-title" class="app-dialog__title">${title}</h2>
-          <button type="button" class="btn btn--ghost" data-close-dialog="${dialogId}" aria-label="Close modal">
-            ✕
-          </button>
+      <dialog id="${id}" class="app-${kind}" aria-labelledby="${id}-title" ${lightDismiss ? 'closedby="any"' : ''}>
+        <div class="app-dialog__panel">
+          <div class="l-split app-dialog__header">
+            <h2 id="${id}-title" class="app-dialog__title">${heading}</h2>
+            <button type="button" class="btn btn--ghost" data-close aria-label="Close">✕</button>
+          </div>
+          <div class="l-stack app-dialog__body"></div>
         </div>
-        <div class="app-dialog__body"></div>
-      </dialog>
-    `;
+      </dialog>`;
 
-    this.querySelector('.app-dialog__body')?.append(...childNodes);
-    this.querySelector('[data-close-dialog]')?.addEventListener('click', () => {
-      window.TopLayer?.closeModal(dialogId);
-    });
-  }
+    this.querySelector('.app-dialog__body').append(...content);
+    this.querySelector('[data-close]').addEventListener('click', () => window.TopLayer?.closeModal(id));
 
-  escapeHtml(str) {
-    return String(str)
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
+    // closedby="any" is native light dismiss; older engines get the backdrop-click fallback.
+    // The panel fills the dialog box, so only clicks on the ::backdrop target <dialog> itself.
+    const dialog = this.querySelector('dialog');
+    if (lightDismiss && !('closedBy' in HTMLDialogElement.prototype)) {
+      dialog.addEventListener('click', (e) => e.target === dialog && window.TopLayer?.closeModal(id));
+    }
   }
 }
 
-if (!customElements.get('app-dialog')) {
-  customElements.define('app-dialog', AppDialog);
-}
+if (!customElements.get('app-dialog')) customElements.define('app-dialog', AppDialog);

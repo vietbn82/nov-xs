@@ -1,5 +1,6 @@
 @layer tokens, base, components, layouts, utilities;
 @import url('./tokens.css');
+@import url('./base.css');
 @import url('./layout.css');
 
 @layer components {
@@ -37,6 +38,7 @@
 
   /* 2. Studio-Grade Shell & Open-Code Atomic Primitives */
   .app-header {
+    container-type: inline-size;
     position: sticky;
     top: 0;
     z-index: var(--z-sticky);
@@ -66,10 +68,18 @@
     display: inline-flex;
     align-items: center;
     min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
     gap: var(--space-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .app-header__accent { color: var(--color-primary); }
-  .app-header__nav { display: flex; align-items: center; gap: var(--space-2); }
+  .app-header__nav { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-2); }
+  @container (max-width: 40rem) {
+    .app-header__label { display: none; }
+    .app-header__nav .btn { padding-inline: var(--space-3); }
+  }
 
   .app-header__link {
     display: inline-flex;
@@ -89,9 +99,13 @@
   }
 
   .app-shell {
+    container-type: inline-size;
     max-width: var(--max-content-width);
     margin: 0 auto;
     padding: var(--space-6) var(--space-4);
+  }
+  /* Default card grid; a layout archetype (app-shell--<id>, layouts layer) owns the arrangement instead. */
+  .app-shell:not([class*="app-shell--"]) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
     gap: var(--space-6);
@@ -159,8 +173,8 @@
     border-radius: var(--radius-sm);
     border: 1px solid transparent;
     cursor: pointer;
-    background: linear-gradient(180deg, var(--color-primary), oklch(0.64 0.20 250));
-    color: oklch(0.98 0 0);
+    background: linear-gradient(180deg, var(--color-primary), var(--color-primary-strong));
+    color: var(--color-on-primary);
     box-shadow: 0 1px 3px oklch(0 0 0 / 0.4), 0 1px 0 0 oklch(1 0 0 / 0.2) inset;
     transition: transform 120ms var(--ease-out), opacity 150ms var(--ease-out);
   }
@@ -169,8 +183,8 @@
   .btn--ghost { background: transparent; color: var(--color-text-main); border: 1px solid var(--color-border); box-shadow: none; }
   .btn--ghost:hover { background: var(--color-bg-elevated); border-color: var(--color-border-strong); }
   .btn--ai {
-    background: linear-gradient(135deg, var(--color-primary), var(--color-ai));
-    color: oklch(0.98 0 0);
+    background: linear-gradient(135deg, var(--color-primary), var(--color-primary-strong));
+    color: var(--color-on-primary);
     box-shadow: 0 0 16px -2px var(--color-primary-soft), 0 1px 0 0 oklch(1 0 0 / 0.25) inset;
   }
   .btn--ai:hover { opacity: 0.96; transform: translateY(-1px); }
@@ -187,7 +201,7 @@
     box-shadow: 0 1px 2px oklch(0 0 0 / 0.25) inset;
     transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
   }
-  .input-field:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-soft); }
+  .input-field:focus-visible { border-color: var(--color-primary); box-shadow: 0 0 0 4px var(--color-primary-soft); }
 
   .item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .item-row, .cmd-item {
@@ -210,10 +224,14 @@
   }
   .item-row:hover { background-color: var(--color-bg-elevated); border-color: var(--color-border-strong); }
   .item-row > span, .cmd-item > span { min-width: 0; overflow-wrap: anywhere; flex: 1 1 auto; }
-  .cmd-item:hover { background-color: var(--color-bg-elevated); border-color: var(--color-border-strong); cursor: pointer; }
+  .cmd-item { cursor: pointer; min-height: var(--touch-target-min); }
+  .cmd-item[aria-selected="true"] { background-color: var(--color-bg-elevated); border-color: var(--color-primary); }
 
   /* 3. AI Assistant Native UI Component Primitives */
   .ai-chat { display: flex; flex-direction: column; height: 100%; min-height: 400px; gap: var(--space-3); }
+  .ai-chat__bar { padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border); }
+  .ai-chat__hint { font-size: var(--font-xs); color: var(--color-text-muted); }
+  .ai-chat__form { margin-bottom: 0; }
   .ai-msgs { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding-inline-end: var(--space-1); }
   .ai-bubble {
     padding: var(--space-3) var(--space-4);
@@ -226,6 +244,7 @@
   }
   .ai-bubble--user { align-self: flex-end; background-color: var(--color-primary-soft); border: 1px solid var(--color-primary); color: var(--color-text-main); }
   .ai-bubble--bot { align-self: flex-start; background-color: var(--color-bg-root); border: 1px solid var(--color-border-strong); color: var(--color-text-main); }
+  .ai-bubble--error { border-color: var(--color-danger); background-color: var(--color-danger-soft); }
   .ai-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .ai-chip {
     padding: var(--space-1) var(--space-3);
@@ -259,12 +278,15 @@
   .collapsible[data-open="true"] { grid-template-rows: 1fr; }
   .collapsible__inner { overflow: hidden; }
 
-  /* 4. Top-Layer Drawer, Command Palette & Toast Stack */
-  .app-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: min(100vw, var(--drawer-width)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
-  .app-toast-stack { position: fixed; inset: auto var(--space-4) var(--space-4) auto; margin: 0; padding: 0; border: none; background: transparent; display: grid; gap: var(--space-2); }
-  .app-toast { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background-color: var(--color-bg-elevated); color: var(--color-text-main); border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-float); font-size: var(--font-sm); }
-  .app-toast--success { border-color: var(--color-accent); }
-  .app-toast--danger { border-color: var(--color-danger); }
+  /* 4. Top-Layer Dialog, Drawer, Command Palette & Toast Stack (padding lives on the panel so backdrop clicks hit <dialog>) */
+  .app-dialog__panel { padding: var(--space-6); }
   .app-dialog__header { margin-bottom: var(--space-4); }
   .app-dialog__title { margin: 0; font-size: var(--font-lg); }
+  .app-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: min(100vw, var(--drawer-width)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+  .app-drawer .app-dialog__panel { height: 100%; overflow-y: auto; }
+  .app-toast-stack { position: fixed; inset: auto var(--space-4) var(--space-4) auto; margin: 0; padding: 0; border: none; background: transparent; display: grid; gap: var(--space-2); max-width: min(28rem, calc(100vw - 2 * var(--space-4))); }
+  .app-toast { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-sm); background-color: var(--color-bg-elevated); color: var(--color-text-main); border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-float); font-size: var(--font-sm); }
+  .app-toast > span { flex: 1 1 auto; overflow-wrap: anywhere; }
+  .app-toast--success { border-color: var(--color-accent); }
+  .app-toast--danger { border-color: var(--color-danger); }
 }

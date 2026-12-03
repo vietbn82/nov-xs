@@ -96,11 +96,9 @@ class Slice__SLICE_NAME__ extends HTMLElement {
       listEl.innerHTML = items
         .map(
           (item) =>
-            '<li class="item-row"><span>' +
-            this.escapeHtml(item.title) +
-            '</span><button type="button" class="btn btn--ghost" data-delete-id="' +
-            this.escapeHtml(item.id) +
-            '" aria-label="Delete item">✕</button></li>'
+            `<li class="item-row"><span>${this.escapeHtml(item.title)}</span>` +
+            `<button type="button" class="btn btn--ghost" data-delete-id="${this.escapeHtml(item.id)}"` +
+            ` aria-label="Delete ${this.escapeHtml(item.title)}">✕</button></li>`
         )
         .join('');
     } catch {
@@ -108,13 +106,8 @@ class Slice__SLICE_NAME__ extends HTMLElement {
     }
   }
 
-  escapeHtml(str) {
-    return String(str)
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
+  escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   }
 }
 

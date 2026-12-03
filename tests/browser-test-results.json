@@ -1,6 +1,6 @@
 {
-  "failures": 53,
-  "total": 70,
+  "failures": 0,
+  "total": 75,
   "results": [
     {
       "type": "layout",
@@ -34,191 +34,168 @@
       "type": "layout",
       "id": "catalog-showcase",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--catalog-showcase in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "magazine-shelf",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--magazine-shelf in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "sidebar-deck",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--sidebar-deck in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "fluid-split",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--fluid-split in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "arcane-codex",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--arcane-codex in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "zen-masonry",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--zen-masonry in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "theme",
       "id": "neo-dark",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.44 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.41,
         "muted": 8.42,
-        "onPrimary": 2.44
+        "onPrimary": 8.13,
+        "resolved": [
+          "oklch(0.16 0.016 260)",
+          "oklch(0.98 0.005 260)",
+          "oklch(0.72 0.19 250)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "deep-space",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.84 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.96,
         "muted": 8.08,
-        "onPrimary": 1.84
+        "onPrimary": 10.74,
+        "resolved": [
+          "oklch(0.13 0.02 270)",
+          "oklch(0.98 0.005 270)",
+          "oklch(0.75 0.18 200)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "universal-light",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 3.96 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.8,
         "muted": 6.54,
-        "onPrimary": 3.96
+        "onPrimary": 4.74,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.18 0.02 260)",
+          "oklch(0.55 0.2 250)",
+          "oklch(1 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "universal-dark",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.21 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.68,
         "muted": 7.06,
-        "onPrimary": 2.21
+        "onPrimary": 8.93,
+        "resolved": [
+          "oklch(0.18 0.01 260)",
+          "oklch(0.98 0 0)",
+          "oklch(0.72 0.16 230)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "fantasy-arcane",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.82 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.48,
         "muted": 8.82,
-        "onPrimary": 1.82
+        "onPrimary": 10.26,
+        "resolved": [
+          "oklch(0.15 0.025 45)",
+          "oklch(0.96 0.02 75)",
+          "oklch(0.78 0.17 75)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "forest-emerald",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.83 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.76,
         "muted": 8.41,
-        "onPrimary": 1.83
+        "onPrimary": 10.59,
+        "resolved": [
+          "oklch(0.16 0.03 145)",
+          "oklch(0.97 0.015 145)",
+          "oklch(0.76 0.19 155)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "cyber-neon",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.84 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.95,
         "muted": 9.27,
-        "onPrimary": 2.84
+        "onPrimary": 6.96,
+        "resolved": [
+          "oklch(0.13 0.025 320)",
+          "oklch(0.98 0.01 320)",
+          "oklch(0.7 0.25 330)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -230,92 +207,103 @@
       "contrast": {
         "text": 19.1,
         "muted": 7.08,
-        "onPrimary": 4.96
+        "onPrimary": 5.45,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.17 0.02 230)",
+          "oklch(0.58 0.16 225)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "sunset-amber",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.29 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.34,
         "muted": 8.69,
-        "onPrimary": 2.29
+        "onPrimary": 8.63,
+        "resolved": [
+          "oklch(0.16 0.024 50)",
+          "oklch(0.98 0.01 60)",
+          "oklch(0.74 0.18 55)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "editorial-swiss",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 4.12 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 19.68,
         "muted": 7.9,
-        "onPrimary": 4.12
+        "onPrimary": 5.1,
+        "resolved": [
+          "oklch(0.15 0 0)",
+          "oklch(1 0 0)",
+          "oklch(0.62 0.24 25)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "fintech-sapphire",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.87 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.61,
         "muted": 8.55,
-        "onPrimary": 2.87
+        "onPrimary": 6.94,
+        "resolved": [
+          "oklch(0.15 0.028 250)",
+          "oklch(0.98 0.005 250)",
+          "oklch(0.66 0.2 245)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "retro-terminal",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.39 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 16.36,
         "muted": 8.02,
-        "onPrimary": 1.39
+        "onPrimary": 12.17,
+        "resolved": [
+          "oklch(0.12 0.02 140)",
+          "oklch(0.92 0.18 145)",
+          "oklch(0.8 0.22 145)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "aurora-borealis",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.72 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.71,
         "muted": 9,
-        "onPrimary": 1.72
+        "onPrimary": 11.5,
+        "resolved": [
+          "oklch(0.14 0.025 210)",
+          "oklch(0.98 0.01 210)",
+          "oklch(0.78 0.18 165)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -327,109 +315,121 @@
       "contrast": {
         "text": 18.84,
         "muted": 6.54,
-        "onPrimary": 5.48
+        "onPrimary": 6.11,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.18 0.025 60)",
+          "oklch(0.65 0.16 300)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "tokyo-night",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.6 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.84,
         "muted": 8.65,
-        "onPrimary": 2.6
+        "onPrimary": 7.6,
+        "resolved": [
+          "oklch(0.14 0.035 275)",
+          "oklch(0.98 0.01 275)",
+          "oklch(0.72 0.22 340)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "luxury-monochrome",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.35 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 19.08,
         "muted": 7.56,
-        "onPrimary": 1.35
+        "onPrimary": 14.68,
+        "resolved": [
+          "oklch(0.12 0 0)",
+          "oklch(0.98 0 0)",
+          "oklch(0.88 0.01 260)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "coffee-roast",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.13 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.32,
         "muted": 8.41,
-        "onPrimary": 2.13
+        "onPrimary": 8.78,
+        "resolved": [
+          "oklch(0.16 0.028 45)",
+          "oklch(0.96 0.015 65)",
+          "oklch(0.74 0.15 65)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "crimson-forge",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 3.05 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.56,
         "muted": 8.47,
-        "onPrimary": 3.05
+        "onPrimary": 6.48,
+        "resolved": [
+          "oklch(0.15 0.02 20)",
+          "oklch(0.98 0.005 20)",
+          "oklch(0.68 0.22 35)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "ocean-abyss",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.83 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.99,
         "muted": 8.71,
-        "onPrimary": 1.83
+        "onPrimary": 10.84,
+        "resolved": [
+          "oklch(0.13 0.03 230)",
+          "oklch(0.98 0.01 230)",
+          "oklch(0.76 0.16 195)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "vapor-synth",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.41 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.59,
         "muted": 9.15,
-        "onPrimary": 2.41
+        "onPrimary": 8.21,
+        "resolved": [
+          "oklch(0.15 0.04 300)",
+          "oklch(0.98 0.01 300)",
+          "oklch(0.74 0.22 335)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -441,125 +441,53 @@
       "contrast": {
         "text": 18.85,
         "muted": 6.55,
-        "onPrimary": 7.95
+        "onPrimary": 8.85,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.18 0.02 70)",
+          "oklch(0.74 0.18 70)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "dracula-vamp",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.52 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.1,
         "muted": 8.41,
-        "onPrimary": 2.52
+        "onPrimary": 7.86,
+        "resolved": [
+          "oklch(0.2 0.028 280)",
+          "oklch(0.98 0.01 280)",
+          "oklch(0.72 0.18 310)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "app",
       "id": "app-shell",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "Document scrollWidth (506px) exceeds viewport (375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (278px..419px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (426px..506px vs 375px)."
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "app",
       "id": "ai-drawer",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "Document scrollWidth (506px) exceeds viewport (375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (278px..419px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (426px..506px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (438px..482px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (428px..482px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (362px..461px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<input> extends outside horizontal viewport (155px..413px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (421px..482px vs 375px)."
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "app",
       "id": "cmd-palette",
       "viewport": 375,
-      "passed": false,
-      "issues": [
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "Document scrollWidth (506px) exceeds viewport (375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (278px..419px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (426px..506px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<input> extends outside horizontal viewport (104px..402px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (104px..402px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (104px..402px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (104px..402px vs 375px)."
-        },
-        {
-          "type": "HORIZONTAL_OVERFLOW",
-          "detail": "<button> extends outside horizontal viewport (104px..402px vs 375px)."
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
@@ -593,191 +521,168 @@
       "type": "layout",
       "id": "catalog-showcase",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--catalog-showcase in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "magazine-shelf",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--magazine-shelf in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "sidebar-deck",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--sidebar-deck in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "fluid-split",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--fluid-split in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "arcane-codex",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--arcane-codex in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "layout",
       "id": "zen-masonry",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "MISSING_MARKUP",
-          "detail": "no .app-shell--zen-masonry in preview"
-        }
-      ]
+      "passed": true,
+      "issues": []
     },
     {
       "type": "theme",
       "id": "neo-dark",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.44 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.41,
         "muted": 8.42,
-        "onPrimary": 2.44
+        "onPrimary": 8.13,
+        "resolved": [
+          "oklch(0.16 0.016 260)",
+          "oklch(0.98 0.005 260)",
+          "oklch(0.72 0.19 250)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "deep-space",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.84 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.96,
         "muted": 8.08,
-        "onPrimary": 1.84
+        "onPrimary": 10.74,
+        "resolved": [
+          "oklch(0.13 0.02 270)",
+          "oklch(0.98 0.005 270)",
+          "oklch(0.75 0.18 200)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "universal-light",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 3.96 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.8,
         "muted": 6.54,
-        "onPrimary": 3.96
+        "onPrimary": 4.74,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.18 0.02 260)",
+          "oklch(0.55 0.2 250)",
+          "oklch(1 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "universal-dark",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.21 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.68,
         "muted": 7.06,
-        "onPrimary": 2.21
+        "onPrimary": 8.93,
+        "resolved": [
+          "oklch(0.18 0.01 260)",
+          "oklch(0.98 0 0)",
+          "oklch(0.72 0.16 230)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "fantasy-arcane",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.82 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.48,
         "muted": 8.82,
-        "onPrimary": 1.82
+        "onPrimary": 10.26,
+        "resolved": [
+          "oklch(0.15 0.025 45)",
+          "oklch(0.96 0.02 75)",
+          "oklch(0.78 0.17 75)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "forest-emerald",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.83 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.76,
         "muted": 8.41,
-        "onPrimary": 1.83
+        "onPrimary": 10.59,
+        "resolved": [
+          "oklch(0.16 0.03 145)",
+          "oklch(0.97 0.015 145)",
+          "oklch(0.76 0.19 155)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "cyber-neon",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.84 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.95,
         "muted": 9.27,
-        "onPrimary": 2.84
+        "onPrimary": 6.96,
+        "resolved": [
+          "oklch(0.13 0.025 320)",
+          "oklch(0.98 0.01 320)",
+          "oklch(0.7 0.25 330)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -789,92 +694,103 @@
       "contrast": {
         "text": 19.1,
         "muted": 7.08,
-        "onPrimary": 4.96
+        "onPrimary": 5.45,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.17 0.02 230)",
+          "oklch(0.58 0.16 225)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "sunset-amber",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.29 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.34,
         "muted": 8.69,
-        "onPrimary": 2.29
+        "onPrimary": 8.63,
+        "resolved": [
+          "oklch(0.16 0.024 50)",
+          "oklch(0.98 0.01 60)",
+          "oklch(0.74 0.18 55)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "editorial-swiss",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 4.12 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 19.68,
         "muted": 7.9,
-        "onPrimary": 4.12
+        "onPrimary": 5.1,
+        "resolved": [
+          "oklch(0.15 0 0)",
+          "oklch(1 0 0)",
+          "oklch(0.62 0.24 25)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "fintech-sapphire",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.87 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.61,
         "muted": 8.55,
-        "onPrimary": 2.87
+        "onPrimary": 6.94,
+        "resolved": [
+          "oklch(0.15 0.028 250)",
+          "oklch(0.98 0.005 250)",
+          "oklch(0.66 0.2 245)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "retro-terminal",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.39 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 16.36,
         "muted": 8.02,
-        "onPrimary": 1.39
+        "onPrimary": 12.17,
+        "resolved": [
+          "oklch(0.12 0.02 140)",
+          "oklch(0.92 0.18 145)",
+          "oklch(0.8 0.22 145)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "aurora-borealis",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.72 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.71,
         "muted": 9,
-        "onPrimary": 1.72
+        "onPrimary": 11.5,
+        "resolved": [
+          "oklch(0.14 0.025 210)",
+          "oklch(0.98 0.01 210)",
+          "oklch(0.78 0.18 165)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -886,109 +802,121 @@
       "contrast": {
         "text": 18.84,
         "muted": 6.54,
-        "onPrimary": 5.48
+        "onPrimary": 6.11,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.18 0.025 60)",
+          "oklch(0.65 0.16 300)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "tokyo-night",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.6 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.84,
         "muted": 8.65,
-        "onPrimary": 2.6
+        "onPrimary": 7.6,
+        "resolved": [
+          "oklch(0.14 0.035 275)",
+          "oklch(0.98 0.01 275)",
+          "oklch(0.72 0.22 340)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "luxury-monochrome",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.35 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 19.08,
         "muted": 7.56,
-        "onPrimary": 1.35
+        "onPrimary": 14.68,
+        "resolved": [
+          "oklch(0.12 0 0)",
+          "oklch(0.98 0 0)",
+          "oklch(0.88 0.01 260)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "coffee-roast",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.13 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.32,
         "muted": 8.41,
-        "onPrimary": 2.13
+        "onPrimary": 8.78,
+        "resolved": [
+          "oklch(0.16 0.028 45)",
+          "oklch(0.96 0.015 65)",
+          "oklch(0.74 0.15 65)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "crimson-forge",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 3.05 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.56,
         "muted": 8.47,
-        "onPrimary": 3.05
+        "onPrimary": 6.48,
+        "resolved": [
+          "oklch(0.15 0.02 20)",
+          "oklch(0.98 0.005 20)",
+          "oklch(0.68 0.22 35)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "ocean-abyss",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 1.83 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.99,
         "muted": 8.71,
-        "onPrimary": 1.83
+        "onPrimary": 10.84,
+        "resolved": [
+          "oklch(0.13 0.03 230)",
+          "oklch(0.98 0.01 230)",
+          "oklch(0.76 0.16 195)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "vapor-synth",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.41 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 18.59,
         "muted": 9.15,
-        "onPrimary": 2.41
+        "onPrimary": 8.21,
+        "resolved": [
+          "oklch(0.15 0.04 300)",
+          "oklch(0.98 0.01 300)",
+          "oklch(0.74 0.22 335)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -1000,24 +928,31 @@
       "contrast": {
         "text": 18.85,
         "muted": 6.55,
-        "onPrimary": 7.95
+        "onPrimary": 8.85,
+        "resolved": [
+          "oklch(1 0 0)",
+          "oklch(0.18 0.02 70)",
+          "oklch(0.74 0.18 70)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
       "type": "theme",
       "id": "dracula-vamp",
       "viewport": 1440,
-      "passed": false,
-      "issues": [
-        {
-          "type": "LOW_CONTRAST",
-          "detail": "onPrimary 2.52 < 4.5"
-        }
-      ],
+      "passed": true,
+      "issues": [],
       "contrast": {
         "text": 17.1,
         "muted": 8.41,
-        "onPrimary": 2.52
+        "onPrimary": 7.86,
+        "resolved": [
+          "oklch(0.2 0.028 280)",
+          "oklch(0.98 0.01 280)",
+          "oklch(0.72 0.18 310)",
+          "oklch(0 0 0)"
+        ]
       }
     },
     {
@@ -1037,6 +972,41 @@
     {
       "type": "app",
       "id": "cmd-palette",
+      "viewport": 1440,
+      "passed": true,
+      "issues": []
+    },
+    {
+      "type": "behaviour",
+      "id": "cmd-palette-keyboard",
+      "viewport": 1440,
+      "passed": true,
+      "issues": []
+    },
+    {
+      "type": "behaviour",
+      "id": "drawer-backdrop-dismiss",
+      "viewport": 1440,
+      "passed": true,
+      "issues": []
+    },
+    {
+      "type": "behaviour",
+      "id": "drawer-panel-click-stays-open",
+      "viewport": 1440,
+      "passed": true,
+      "issues": []
+    },
+    {
+      "type": "behaviour",
+      "id": "danger-toast-is-alert",
+      "viewport": 1440,
+      "passed": true,
+      "issues": []
+    },
+    {
+      "type": "behaviour",
+      "id": "ai-stream-reply",
       "viewport": 1440,
       "passed": true,
       "issues": []

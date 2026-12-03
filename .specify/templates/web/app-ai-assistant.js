@@ -1,182 +1,133 @@
-// Interactive AI Assistant Native Web Component (<app-ai-assistant>)
-// Real-time SSE streaming, prompt chips, resilient fallback, and scoped DOM isolation.
+// AI assistant (<app-ai-assistant>): streams POST /api/ai/stream (SSE), falls back to POST /api/ai/chat,
+// aborts in-flight requests when removed. The log is aria-busy while streaming, so screen readers announce
+// each finished reply once instead of every token.
+
+const GREETING = '👋 Hi! Ask me to summarize, analyze, or draft improvements for your project.';
+const CHIPS = [
+  ['📊 Summarize', 'Summarize the current status and key metrics.'],
+  ['⚡ Optimize', 'Suggest next optimization steps for my workspace.'],
+  ['🔍 Risk check', 'Explain recent changes and highlight potential risks.']
+];
+
+const post = (url, prompt, signal) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }), signal });
 
 class AppAiAssistant extends HTMLElement {
-  constructor() {
-    super();
-    this.messages = [];
-    this.isStreaming = false;
-  }
+  #abort = null;
 
   connectedCallback() {
-    if (this.hasAttribute('rendered')) return;
-    this.setAttribute('rendered', 'true');
-
+    if (this.messagesEl) return; // re-attached (e.g. moved into a drawer): keep state
     this.innerHTML = `
       <div class="ai-chat">
-        <div class="l-split" style="padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border);">
-          <div class="l-cluster" style="gap: var(--space-2);">
+        <div class="l-split ai-chat__bar">
+          <div class="l-cluster">
             <span class="badge" data-role="status">Ready</span>
-            <span style="font-size: var(--font-xs); color: var(--color-text-muted);">Local / Resilient AI</span>
+            <span class="ai-chat__hint">Local / resilient AI</span>
           </div>
-          <button type="button" class="btn btn--ghost" data-action="clear-chat" title="Clear conversation" style="padding: 0 var(--space-3); min-height: var(--touch-target-min);">
-            Clear
-          </button>
+          <button type="button" class="btn btn--ghost" data-action="clear">Clear</button>
         </div>
-
-        <div class="ai-chips" data-role="chips">
-          <button type="button" class="ai-chip" data-prompt="Summarize the current status and key metrics.">📊 Summarize</button>
-          <button type="button" class="ai-chip" data-prompt="Suggest next optimization steps for my workspace.">⚡ Optimize</button>
-          <button type="button" class="ai-chip" data-prompt="Explain recent changes and highlight potential risks.">🔍 Risk Check</button>
+        <div class="ai-chips">
+          ${CHIPS.map(([label, prompt]) => `<button type="button" class="ai-chip" data-prompt="${prompt}">${label}</button>`).join('')}
         </div>
-
-        <div class="ai-msgs" data-role="messages" aria-live="polite">
-          <div class="ai-bubble ai-bubble--bot">
-            👋 <strong>Hi! I am your AI assistant.</strong><br/>
-            Ask me to summarize, analyze, or draft improvements for your project.
-          </div>
-        </div>
-
-        <form data-role="ai-form" class="input-group" style="margin-bottom: 0;">
-          <input
-            data-role="prompt-input"
-            class="input-field"
-            type="text"
-            placeholder="Ask AI anything (Enter to send)..."
-            aria-label="AI prompt"
-            autocomplete="off"
-            required
-          />
-          <button type="submit" class="btn btn--ai" data-role="send-btn" aria-label="Send prompt">
-            <span>Send</span>
-          </button>
+        <div class="ai-msgs" data-role="messages" role="log" aria-label="Conversation"></div>
+        <form class="input-group ai-chat__form">
+          <input class="input-field" type="text" placeholder="Ask AI anything…" aria-label="AI prompt" autocomplete="off" required />
+          <button type="submit" class="btn btn--ai">Send</button>
         </form>
-      </div>
-    `;
+      </div>`;
 
-    this.formEl = this.querySelector('[data-role="ai-form"]');
-    this.inputEl = this.querySelector('[data-role="prompt-input"]');
     this.messagesEl = this.querySelector('[data-role="messages"]');
     this.statusEl = this.querySelector('[data-role="status"]');
-    this.sendBtn = this.querySelector('[data-role="send-btn"]');
+    this.inputEl = this.querySelector('input');
+    this.sendBtn = this.querySelector('[type="submit"]');
+    this.addMessage('bot', GREETING);
 
-    this.formEl?.addEventListener('submit', (e) => {
+    this.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const prompt = this.inputEl?.value?.trim();
-      if (prompt && !this.isStreaming) {
-        this.submitPrompt(prompt);
-      }
+      const prompt = this.inputEl.value.trim();
+      if (prompt && !this.#abort) this.submit(prompt);
     });
-
-    this.querySelector('[data-action="clear-chat"]')?.addEventListener('click', () => {
-      this.messages = [];
-      if (this.messagesEl) {
-        this.messagesEl.innerHTML = `
-          <div class="ai-bubble ai-bubble--bot">
-            Conversation cleared. How can I assist you next?
-          </div>
-        `;
-      }
+    this.querySelector('[data-action="clear"]').addEventListener('click', () => {
+      this.#abort?.abort();
+      this.messagesEl.replaceChildren();
+      this.addMessage('bot', 'Conversation cleared. How can I help next?');
     });
-
-    this.querySelectorAll('.ai-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        const prompt = chip.getAttribute('data-prompt');
-        if (prompt && this.inputEl) {
-          this.inputEl.value = prompt;
-          this.inputEl.focus();
-        }
-      });
+    this.querySelector('.ai-chips').addEventListener('click', (e) => {
+      const prompt = e.target.closest('[data-prompt]')?.dataset.prompt;
+      if (prompt) { this.inputEl.value = prompt; this.inputEl.focus(); }
     });
   }
 
-  async submitPrompt(prompt) {
-    this.appendMessage('user', prompt);
-    if (this.inputEl) this.inputEl.value = '';
-    this.setStreaming(true);
+  disconnectedCallback() {
+    this.#abort?.abort();
+  }
 
-    const botBubble = this.appendMessage('bot', '');
-    let fullResponse = '';
-
+  async submit(prompt) {
+    const abort = (this.#abort = new AbortController());
+    this.addMessage('user', prompt);
+    this.inputEl.value = '';
+    const bubble = this.addMessage('bot', '');
+    this.setBusy(true);
     try {
-      const response = await fetch('/api/ai/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
-      });
-
-      if (response.ok && response.body) {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const token = line.slice(6);
-              fullResponse += token;
-              botBubble.textContent = fullResponse;
-              this.scrollToBottom();
-            }
-          }
-        }
-        if (buffer.startsWith('data: ')) {
-          fullResponse += buffer.slice(6);
-          botBubble.textContent = fullResponse;
-        }
-      } else {
-        // Fallback to unary JSON endpoint
-        const fallbackRes = await fetch('/api/ai/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt })
-        });
-        const data = await fallbackRes.json();
-        fullResponse = data.reply || '[AI Response received]';
-        botBubble.textContent = fullResponse;
-      }
+      const streamed = await this.stream(prompt, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); });
+      bubble.textContent = streamed ?? (await this.unary(prompt, abort.signal));
     } catch (err) {
-      botBubble.textContent = `Offline response: Heuristic analysis for "${prompt}" completed successfully.`;
+      if (err.name === 'AbortError') return;
+      bubble.classList.add('ai-bubble--error');
+      bubble.textContent = `AI unavailable: ${err.message}`;
     } finally {
-      this.setStreaming(false);
-      this.scrollToBottom();
+      if (this.#abort === abort) this.#abort = null;
+      this.setBusy(false);
+      this.scrollToEnd();
     }
   }
 
-  appendMessage(role, text) {
+  // Returns the full streamed text, or null when the stream endpoint is unavailable (caller falls back).
+  async stream(prompt, signal, onText) {
+    const res = await post('/api/ai/stream', prompt, signal);
+    if (!res.ok || !res.body) return null;
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    let text = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer = (buffer + (value ?? '')).replace(/\r\n?/g, '\n');
+      const events = buffer.split('\n\n');
+      buffer = done ? '' : events.pop();
+      for (const event of events) {
+        // SSE: an event's data is its `data:` lines joined by newlines (one optional space after the colon).
+        const data = event.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(l.startsWith('data: ') ? 6 : 5));
+        if (data.length) { text += data.join('\n'); onText(text); }
+      }
+      if (done) return text;
+    }
+  }
+
+  async unary(prompt, signal) {
+    const res = await post('/api/ai/chat', prompt, signal);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    return body.reply ?? '';
+  }
+
+  addMessage(role, text) {
     const bubble = document.createElement('div');
-    bubble.className = `ai-bubble ${role === 'user' ? 'ai-bubble--user' : 'ai-bubble--bot'}`;
+    bubble.className = `ai-bubble ai-bubble--${role}`;
     bubble.textContent = text;
-    this.messagesEl?.appendChild(bubble);
-    this.scrollToBottom();
+    this.messagesEl.append(bubble);
+    this.scrollToEnd();
     return bubble;
   }
 
-  setStreaming(streaming) {
-    this.isStreaming = streaming;
-    if (this.statusEl) {
-      this.statusEl.textContent = streaming ? 'Thinking...' : 'Ready';
-      this.statusEl.className = streaming ? 'badge' : 'badge';
-    }
-    if (this.sendBtn) {
-      this.sendBtn.disabled = streaming;
-    }
+  setBusy(busy) {
+    this.messagesEl.setAttribute('aria-busy', String(busy));
+    this.statusEl.textContent = busy ? 'Thinking…' : 'Ready';
+    this.sendBtn.disabled = busy;
   }
 
-  scrollToBottom() {
-    if (this.messagesEl) {
-      this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
-    }
+  scrollToEnd() {
+    this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
   }
 }
 
-if (!customElements.get('app-ai-assistant')) {
-  customElements.define('app-ai-assistant', AppAiAssistant);
-}
+if (!customElements.get('app-ai-assistant')) customElements.define('app-ai-assistant', AppAiAssistant);

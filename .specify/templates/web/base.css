@@ -1,0 +1,60 @@
+/* Nov-XS base layer: reset, document surface, focus, dialogs and theme-derived colours.
+   Theme-agnostic: themes (tokens.css) only define tokens. */
+@layer base {
+  :root {
+    /* Derived from each theme's primary via relative colour syntax (Baseline 2024). */
+    --color-primary-strong: oklch(from var(--color-primary) calc(l - 0.05) c h);
+    /* ponytail: black/white by OKLCH lightness (>= 4.5:1 on all bundled themes); use contrast-color() once Baseline. */
+    --color-on-primary: oklch(from var(--color-primary) clamp(0, (0.565 - l) * 1000, 1) 0 0);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-bg-root);
+    background-image: var(--bg-ambient, none);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: var(--font-base);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, [role="button"], input, select, textarea {
+    font: inherit;
+    min-height: var(--touch-target-min);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  dialog {
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-main);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-float);
+    padding: 0;
+    max-width: min(92vw, 560px);
+    width: 100%;
+  }
+
+  dialog::backdrop {
+    background: oklch(0.06 0.01 265 / 0.72);
+    backdrop-filter: blur(6px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      /* 0s, not 0.01ms: a non-zero duration makes every property transition (transition-property defaults to all). */
+      animation-duration: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
