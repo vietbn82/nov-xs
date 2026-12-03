@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
@@ -8,6 +9,8 @@ namespace NovApp.Infrastructure;
 /// <summary>
 /// Deterministic offline/test IChatClient fallback that guarantees 100% testability
 /// and offline resilience for plain text, streaming, and GetResponseAsync&lt;T&gt;() structured outputs.
+/// It is also a tiny deterministic agent: "list ..." / "show ..." calls the matching *_list tool, and a tool
+/// result is answered with that result, so the function-invocation loop runs for real in tests and offline.
 /// </summary>
 public sealed class DeterministicFallbackChatClient : IChatClient
 {
@@ -19,14 +22,37 @@ public sealed class DeterministicFallbackChatClient : IChatClient
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var lastUserText = messages.LastOrDefault(m => m.Role == ChatRole.User)?.Text?.Trim() ?? string.Empty;
+        var history = messages as IList<ChatMessage> ?? messages.ToList();
+        var lastUserText = history.LastOrDefault(m => m.Role == ChatRole.User)?.Text?.Trim() ?? string.Empty;
+
+        if (history.LastOrDefault()?.Contents.OfType<FunctionResultContent>().FirstOrDefault() is { } toolResult)
+        {
+            return Task.FromResult(Reply($"[Fallback Agent] Tool result: {toolResult.Result}"));
+        }
+
+        if (PlanToolCall(lastUserText, options) is { } call)
+        {
+            return Task.FromResult(new ChatResponse([new ChatMessage(ChatRole.Assistant, [call])]) { ModelId = "offline-v1" });
+        }
 
         var content = options?.ResponseFormat is ChatResponseFormatJson jsonFormat
             ? BuildStructuredJson(jsonFormat.Schema, lastUserText)
             : $"[Fallback Response] Processed: {lastUserText}";
 
-        var reply = new ChatMessage(ChatRole.Assistant, content);
-        return Task.FromResult(new ChatResponse([reply]) { ModelId = "offline-v1" });
+        return Task.FromResult(Reply(content));
+    }
+
+    private static ChatResponse Reply(string text) => new([new ChatMessage(ChatRole.Assistant, text)]) { ModelId = "offline-v1" };
+
+    // "list books" -> the *_list tool whose slice name appears in the prompt (else the first one).
+    private static FunctionCallContent? PlanToolCall(string prompt, ChatOptions? options)
+    {
+        if (options?.Tools is not { Count: > 0 } tools || !Regex.IsMatch(prompt, @"^(list|show)\b", RegexOptions.IgnoreCase)) return null;
+        var tool = tools.OfType<AIFunction>()
+            .Where(t => t.Name.EndsWith("_list", StringComparison.Ordinal))
+            .OrderByDescending(t => prompt.Contains(t.Name[..^"_list".Length], StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
+        return tool is null ? null : new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, new Dictionary<string, object?>());
     }
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -35,6 +61,12 @@ public sealed class DeterministicFallbackChatClient : IChatClient
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var response = await GetResponseAsync(messages, options, cancellationToken);
+        if (response.Messages[0].Contents.OfType<FunctionCallContent>().Any())
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, response.Messages[0].Contents); // tool calls stream as one update
+            yield break;
+        }
+
         foreach (var word in (response.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             cancellationToken.ThrowIfCancellationRequested();

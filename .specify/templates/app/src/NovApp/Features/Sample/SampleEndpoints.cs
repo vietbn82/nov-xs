@@ -1,15 +1,36 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.AI;
 using NovApp.Infrastructure;
 
 namespace NovApp.Features.Sample;
 
 public static class SampleEndpoints
 {
-    /// <summary>Slice services: a SQLite-backed store (rows tagged "sample") and the slice service.</summary>
+    /// <summary>
+    /// Slice services: a SQLite-backed store (rows tagged "sample"), the slice service, and the slice's AI tools.
+    /// The tools are registered once as AITool and used twice: by the in-app assistant (function invocation)
+    /// and by external agents over MCP (/mcp).
+    /// </summary>
     public static IServiceCollection AddSampleSlice(this IServiceCollection services) => services
         .AddSingleton<ISliceStore<SampleItem>>(sp => new SqliteSliceStore<SampleItem>(sp.GetRequiredService<ISqliteConnectionFactory>(), "sample"))
-        .AddSingleton<SampleService>();
+        .AddSingleton<SampleService>()
+        .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
+            (int limit = 20, CancellationToken ct = default) => sp.GetRequiredService<SampleService>().GetAllAsync(Math.Clamp(limit, 1, 50), ct),
+            "sample_list",
+            "Lists the most recently updated Sample items (id, title, notes, version)."))
+        // ponytail: no delete tool on purpose; wrap one in ApprovalRequiredAIFunction if agents must delete.
+        .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
+            (string title, string? notes = null, CancellationToken ct = default) =>
+            {
+                // Tool arguments come from a model: validate exactly like the HTTP endpoint does.
+                var request = new SaveSampleRequest(title, notes);
+                Validator.ValidateObject(request, new ValidationContext(request), validateAllProperties: true);
+                return sp.GetRequiredService<SampleService>().CreateAsync(request, ct);
+            },
+            "sample_create",
+            "Creates a Sample item. title: up to 200 characters; notes: optional, up to 2000 characters."));
 
     public static IEndpointRouteBuilder MapSampleEndpoints(this IEndpointRouteBuilder app)
     {

@@ -40,7 +40,9 @@ builder.Services.AddChatClient(sp => ai["Model"] is not { Length: > 0 } model
             .GetChatClient(model).AsIChatClient()
             .AsBuilder().UseLogging(sp.GetRequiredService<ILoggerFactory>()).Build(), // logs the provider error behind a failover
         new DeterministicFallbackChatClient(),
-    ], leaveOpen: false)).UseLogging();
+    ], leaveOpen: false))
+    .UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 5) // runs the model's tool calls (slice AITools)
+    .UseLogging();
 #pragma warning restore MEAI001
 // A hung provider must not hold a connection forever: 504 problem+json after Ai:TimeoutSeconds (also caps SSE streams).
 builder.Services.AddRequestTimeouts(options => options.AddPolicy(AiEndpoints.TimeoutPolicy,

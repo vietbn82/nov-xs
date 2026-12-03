@@ -54,6 +54,31 @@ public sealed class PlatformTests : IDisposable
     }
 
     [Fact]
+    public async Task AiChat_ListPrompt_RunsTheSliceToolLoopOffline()
+    {
+        using var client = CreateClient();
+        (await client.PostAsJsonAsync("/api/sample", new { title = "tool-visible item" }, Ct)).EnsureSuccessStatusCode();
+
+        // Offline client plans a sample_list call; UseFunctionInvocation runs it; the reply quotes the tool result.
+        var chat = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("list sample"), Ct);
+        (await chat.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!.Reply.Should().Contain("tool-visible item");
+
+        var stream = await client.PostAsJsonAsync("/api/ai/stream", new AiPromptRequest("list sample"), Ct);
+        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("tool-visible");
+    }
+
+    [Fact]
+    public async Task AiChat_History_IsAcceptedAndValidated()
+    {
+        using var client = CreateClient();
+        var turn = new AiTurn("user", "earlier question");
+
+        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi", [turn, turn with { Role = "assistant" }]), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi", Enumerable.Repeat(turn, 21).ToList()), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi", [turn with { Role = "system" }]), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task AiEndpoints_AreRateLimitedPerClient()
     {
         using var client = CreateClient(aiPermitsPerMinute: 2);
