@@ -96,11 +96,12 @@ foreach ($file in $codeFiles) {
     }
 }
 
-# 3. Run dotnet test with -warnaserror if a solution exists and -SkipTests is not set
+# 3. Run dotnet test (Microsoft.Testing.Platform via global.json) if a solution exists and -SkipTests is not set
 $testsPassed = $true
 $slnFile = Get-ChildItem -LiteralPath $repoRoot -File -Filter *.sln* -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($slnFile -and -not $SkipTests) {
-    & dotnet test $slnFile.FullName --nologo --verbosity quiet -warnaserror | Out-Host
+    # Warnings already fail the build: generated csproj files set TreatWarningsAsErrors (MTP's dotnet test rejects -warnaserror).
+    & dotnet test --solution $slnFile.FullName | Out-Host
     if ($LASTEXITCODE -ne 0) {
         $testsPassed = $false
         $violations.Add("Automated Test Suite Failed: dotnet test returned exit code $LASTEXITCODE")

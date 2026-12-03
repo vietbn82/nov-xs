@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace __PROJECT_NAME__.Infrastructure;
 
@@ -48,7 +49,6 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                 pragmaCmd.CommandText = """
                     PRAGMA busy_timeout = 5000;
                     PRAGMA synchronous = NORMAL;
-                    PRAGMA foreign_keys = ON;
                     """;
                 await pragmaCmd.ExecuteNonQueryAsync(ct);
             }
@@ -95,9 +95,26 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
     public void Dispose() => _initLock.Dispose();
 }
 
+/// <summary>Health probe for /health: the database file can be opened and the schema is initialized.</summary>
+public sealed class SqliteHealthCheck(ISqliteConnectionFactory db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var conn = await db.OpenConnectionAsync(cancellationToken);
+            return HealthCheckResult.Healthy();
+        }
+        catch (SqliteException ex)
+        {
+            return HealthCheckResult.Unhealthy("SQLite unavailable", ex);
+        }
+    }
+}
+
 public interface ISliceStore<T> where T : class
 {
-    Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<T>> GetAllAsync(int limit = 100, CancellationToken ct = default);
     Task<T?> GetByIdAsync(string id, CancellationToken ct = default);
     Task<T> UpsertAsync(string id, T item, CancellationToken ct = default);
     Task<bool> DeleteAsync(string id, CancellationToken ct = default);
@@ -106,6 +123,8 @@ public interface ISliceStore<T> where T : class
 /// <summary>
 /// Schema-agnostic Vertical Slice store backed by SQLite WAL + JSON serialization.
 /// Eliminates EF Core migration friction while preserving ACID transactions and SQL queryability.
+/// ponytail: Microsoft.Data.Sqlite's async methods complete synchronously; fine for an embedded DB.
+/// ponytail: newest-first LIMIT only; add keyset paging on (updated_at_utc, id) when lists outgrow one page.
 /// </summary>
 public sealed class SqliteSliceStore<T>(
     ISqliteConnectionFactory db,
@@ -115,7 +134,7 @@ public sealed class SqliteSliceStore<T>(
 {
     private readonly JsonSerializerOptions _options = jsonOptions ?? new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<T>> GetAllAsync(int limit = 100, CancellationToken ct = default)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = conn.CreateCommand();
@@ -123,9 +142,11 @@ public sealed class SqliteSliceStore<T>(
             SELECT payload_json
             FROM slice_items
             WHERE slice = $slice
-            ORDER BY updated_at_utc DESC;
+            ORDER BY updated_at_utc DESC
+            LIMIT $limit;
             """;
         cmd.Parameters.AddWithValue("$slice", sliceName);
+        cmd.Parameters.AddWithValue("$limit", limit);
 
         var results = new List<T>();
         await using var reader = await cmd.ExecuteReaderAsync(ct);

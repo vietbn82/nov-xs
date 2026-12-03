@@ -83,11 +83,14 @@ if (-not [string]::IsNullOrWhiteSpace($ProjectName)) {
         $modelsPath = Join-Path $sliceDir "${SliceName}Models.cs"
         if (-not (Test-Path -LiteralPath $modelsPath -PathType Leaf)) {
             $modelsCode = @"
+using System.ComponentModel.DataAnnotations;
+
 namespace $ProjectName.Features.$SliceName;
 
-public sealed record ${SliceName}Item(string Id, string Title, string Notes, DateTimeOffset CreatedAtUtc);
+public sealed record ${SliceName}Item(string Id, string Title, string Notes, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc);
 
-public sealed record Create${SliceName}Request(string Title, string? Notes = null);
+/// <summary>Create/update payload. Validated by AddValidation() before the endpoint runs (400 problem+json).</summary>
+public sealed record Save${SliceName}Request([Required, StringLength(200)] string Title, [StringLength(2000)] string? Notes = null);
 "@
             [System.IO.File]::WriteAllText($modelsPath, $modelsCode, $utf8NoBom)
         }
@@ -101,20 +104,25 @@ namespace $ProjectName.Features.$SliceName;
 
 public sealed class ${SliceName}Service(ISliceStore<${SliceName}Item> store)
 {
-    public Task<IReadOnlyList<${SliceName}Item>> GetAllAsync(CancellationToken ct = default) =>
-        store.GetAllAsync(ct);
+    public Task<IReadOnlyList<${SliceName}Item>> GetAllAsync(int limit, CancellationToken ct = default) =>
+        store.GetAllAsync(limit, ct);
 
-    public async Task<${SliceName}Item> CreateAsync(Create${SliceName}Request request, CancellationToken ct = default)
+    public Task<${SliceName}Item?> GetAsync(string id, CancellationToken ct = default) =>
+        store.GetByIdAsync(id, ct);
+
+    public Task<${SliceName}Item> CreateAsync(Save${SliceName}Request request, CancellationToken ct = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
+        var now = DateTimeOffset.UtcNow;
+        var item = new ${SliceName}Item(Guid.CreateVersion7().ToString("N"), request.Title.Trim(), request.Notes?.Trim() ?? string.Empty, now, now);
+        return store.UpsertAsync(item.Id, item, ct);
+    }
 
-        var item = new ${SliceName}Item(
-            Id: Guid.CreateVersion7().ToString("N"),
-            Title: request.Title.Trim(),
-            Notes: request.Notes?.Trim() ?? string.Empty,
-            CreatedAtUtc: DateTimeOffset.UtcNow);
-
-        return await store.UpsertAsync(item.Id, item, ct);
+    // ponytail: last write wins; add a version/ETag check (If-Match) when concurrent edits matter.
+    public async Task<${SliceName}Item?> UpdateAsync(string id, Save${SliceName}Request request, CancellationToken ct = default)
+    {
+        if (await store.GetByIdAsync(id, ct) is not { } existing) return null;
+        var updated = existing with { Title = request.Title.Trim(), Notes = request.Notes?.Trim() ?? string.Empty, UpdatedAtUtc = DateTimeOffset.UtcNow };
+        return await store.UpsertAsync(id, updated, ct);
     }
 
     public Task<bool> DeleteAsync(string id, CancellationToken ct = default) =>
@@ -135,36 +143,25 @@ public static class ${SliceName}Endpoints
 {
     public static IEndpointRouteBuilder Map${SliceName}Endpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/$routeSlug").WithTags("$SliceName");
+        var group = app.MapGroup("/api/$routeSlug").WithTags("$SliceName").ProducesValidationProblem();
 
-        group.MapGet("/", async (${SliceName}Service service, CancellationToken ct) =>
-            TypedResults.Ok(await service.GetAllAsync(ct)));
+        group.MapGet("/", async (${SliceName}Service service, CancellationToken ct, int limit = 50) =>
+            TypedResults.Ok(await service.GetAllAsync(Math.Clamp(limit, 1, 200), ct)));
 
-        group.MapPost("/", async Task<Results<Created<${SliceName}Item>, ValidationProblem>> (
-            Create${SliceName}Request request,
-            ${SliceName}Service service,
-            CancellationToken ct) =>
+        group.MapGet("/{id:length(32)}", async Task<Results<Ok<${SliceName}Item>, NotFound>> (string id, ${SliceName}Service service, CancellationToken ct) =>
+            await service.GetAsync(id, ct) is { } item ? TypedResults.Ok(item) : TypedResults.NotFound());
+
+        group.MapPost("/", async (Save${SliceName}Request request, ${SliceName}Service service, CancellationToken ct) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Title))
-            {
-                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    [nameof(request.Title)] = ["Title is required."]
-                });
-            }
-
             var created = await service.CreateAsync(request, ct);
             return TypedResults.Created("/api/$routeSlug/" + created.Id, created);
         });
 
-        group.MapDelete("/{id}", async Task<Results<NoContent, NotFound>> (
-            string id,
-            ${SliceName}Service service,
-            CancellationToken ct) =>
-        {
-            var deleted = await service.DeleteAsync(id, ct);
-            return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
-        });
+        group.MapPut("/{id:length(32)}", async Task<Results<Ok<${SliceName}Item>, NotFound>> (string id, Save${SliceName}Request request, ${SliceName}Service service, CancellationToken ct) =>
+            await service.UpdateAsync(id, request, ct) is { } item ? TypedResults.Ok(item) : TypedResults.NotFound());
+
+        group.MapDelete("/{id:length(32)}", async Task<Results<NoContent, NotFound>> (string id, ${SliceName}Service service, CancellationToken ct) =>
+            await service.DeleteAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound());
 
         return app;
     }
@@ -232,7 +229,6 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.AI;
 using $ProjectName.Features.$SliceName;
 using $ProjectName.Infrastructure;
 using Xunit;
@@ -241,64 +237,69 @@ namespace $ProjectName.Tests.Features;
 
 public sealed class ${SliceName}Tests : IDisposable
 {
-    private readonly string _tempDb = Path.Combine(Path.GetTempPath(), $"test-$routeSlug-{Guid.NewGuid():N}.db");
+    private readonly string _tempDb = Path.Combine(Path.GetTempPath(), `$"test-$routeSlug-{Guid.NewGuid():N}.db");
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Service_CreateGetAndDelete_PersistsInSqliteWal()
+    public async Task Service_CreateUpdateDelete_PersistsInSqliteWal()
     {
         using var factory = new SqliteConnectionFactory(_tempDb);
-        var store = new SqliteSliceStore<${SliceName}Item>(factory, "$routeSlug");
-        var service = new ${SliceName}Service(store);
+        var service = new ${SliceName}Service(new SqliteSliceStore<${SliceName}Item>(factory, "$routeSlug"));
 
-        var created = await service.CreateAsync(new Create${SliceName}Request("SQLite WAL Item", "Verified via TDD"));
-
+        var created = await service.CreateAsync(new Save${SliceName}Request("SQLite WAL Item", "Verified via TDD"), Ct);
         created.Id.Should().HaveLength(32);
-        (await service.GetAllAsync()).Should().ContainSingle(x => x.Title == "SQLite WAL Item");
 
-        var deleted = await service.DeleteAsync(created.Id);
-        deleted.Should().BeTrue();
-        (await service.GetAllAsync()).Should().BeEmpty();
+        (await service.UpdateAsync(created.Id, new Save${SliceName}Request("Renamed"), Ct))!.Title.Should().Be("Renamed");
+        (await service.GetAllAsync(10, Ct)).Should().ContainSingle(x => x.Title == "Renamed");
+
+        (await service.DeleteAsync(created.Id, Ct)).Should().BeTrue();
+        (await service.GetAllAsync(10, Ct)).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task Endpoint_ValidationAndOpenApi_WorkCorrectly()
+    public async Task Api_RoundTrip_CreateReadUpdateListDelete()
     {
         await using var baseFactory = new WebApplicationFactory<Program>();
         await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
         using var client = appFactory.CreateClient();
 
-        var badResponse = await client.PostAsJsonAsync("/api/$routeSlug", new Create${SliceName}Request("   "));
-        badResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var create = await client.PostAsJsonAsync("/api/$routeSlug", new Save${SliceName}Request("First", "note"), Ct);
+        create.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = (await create.Content.ReadFromJsonAsync<${SliceName}Item>(Ct))!;
 
-        var openApiResponse = await client.GetAsync("/openapi/v1.json");
-        openApiResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(create.Headers.Location, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var update = await client.PutAsJsonAsync(`$"/api/$routeSlug/{created.Id}", new Save${SliceName}Request("Renamed"), Ct);
+        (await update.Content.ReadFromJsonAsync<${SliceName}Item>(Ct))!.Title.Should().Be("Renamed");
+
+        var list = await client.GetFromJsonAsync<List<${SliceName}Item>>("/api/${routeSlug}?limit=10", Ct);
+        list.Should().ContainSingle(x => x.Id == created.Id);
+
+        (await client.DeleteAsync(`$"/api/$routeSlug/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync(`$"/api/$routeSlug/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task FallbackChatClient_StructuredOutput_DeserializesCleanly()
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("This title is far too long for the slice and must be rejected by DataAnnotations validation before it ever reaches the service layer, because the limit is two hundred characters in total, which this sentence clearly exceeds.")]
+    public async Task Api_InvalidTitle_ReturnsValidationProblem(string title)
     {
-        using var chatClient = new DeterministicFallbackChatClient();
-        var response = await chatClient.GetResponseAsync<Create${SliceName}Request>("Test structured output");
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
+        using var client = appFactory.CreateClient();
 
-        response.Result.Should().NotBeNull();
-        response.Result.Title.Should().Contain("Fallback");
+        var response = await client.PostAsJsonAsync("/api/$routeSlug", new Save${SliceName}Request(title), Ct);
 
-        // Enums, Guids, dates and nullable fields must also round-trip through the offline fallback.
-        var probe = await chatClient.GetResponseAsync<FallbackProbe>("Probe");
-        probe.Result.Id.Should().Be(Guid.Empty);
-        probe.Result.Level.Should().Be(ProbeLevel.Low);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
     }
-
-    public enum ProbeLevel { Low, High }
-    public sealed record FallbackProbe(string Title, ProbeLevel Level, Guid Id, DateTimeOffset At, int? Count);
 
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
         foreach (var suffix in new[] { "", "-wal", "-shm" })
         {
-            var p = _tempDb + suffix;
-            if (File.Exists(p)) File.Delete(p);
+            File.Delete(_tempDb + suffix);
         }
     }
 }

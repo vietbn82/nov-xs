@@ -81,6 +81,12 @@ if (-not (Test-Path -LiteralPath $slnxPath -PathType Leaf)) {
     [System.IO.File]::WriteAllText($slnxPath, $slnxContent, $utf8NoBom)
 }
 
+# 2b. Opt into Microsoft.Testing.Platform for `dotnet test` (required by xunit.v3 on the .NET 10 SDK)
+$globalJsonPath = Join-Path $repoRoot 'global.json'
+if (-not (Test-Path -LiteralPath $globalJsonPath -PathType Leaf)) {
+    [System.IO.File]::WriteAllText($globalJsonPath, "{`n  `"test`": {`n    `"runner`": `"Microsoft.Testing.Platform`"`n  }`n}`n", $utf8NoBom)
+}
+
 # 3. Create src/<ProjectName> structure
 $appDir = Join-Path $repoRoot "src/$ProjectName"
 $infraDir = Join-Path $appDir 'Infrastructure'
@@ -108,7 +114,7 @@ if (-not (Test-Path -LiteralPath $csprojPath -PathType Leaf)) {
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
-    <PackageReference Include="Scalar.AspNetCore" Version="2.0.18" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.1" />
   </ItemGroup>
 
 </Project>
@@ -116,15 +122,21 @@ if (-not (Test-Path -LiteralPath $csprojPath -PathType Leaf)) {
     [System.IO.File]::WriteAllText($csprojPath, $csprojContent, $utf8NoBom)
 }
 
-# 4. Copy C# Infrastructure templates (SqliteDatabase + ResilientAiPipeline)
+# 4. Render C# templates (__PROJECT_NAME__ placeholder); existing files are never overwritten.
 $csharpTplDir = Join-Path $repoRoot '.specify/templates/csharp'
-foreach ($tpl in @('SqliteDatabase.cs.template', 'ResilientAiPipeline.cs.template')) {
-    $srcTpl = Join-Path $csharpTplDir $tpl
-    $dstPath = Join-Path $infraDir ($tpl.Replace('.template', ''))
-    if (-not (Test-Path -LiteralPath $dstPath -PathType Leaf)) {
-        $content = [System.IO.File]::ReadAllText($srcTpl, [System.Text.Encoding]::UTF8).Replace('__PROJECT_NAME__', $ProjectName)
-        [System.IO.File]::WriteAllText($dstPath, $content, $utf8NoBom)
-    }
+$testProjDir = Join-Path $repoRoot "tests/$ProjectName.Tests"
+foreach ($pair in @(
+    @{ Tpl = 'SqliteDatabase.cs.template'; Dst = (Join-Path $infraDir 'SqliteDatabase.cs') },
+    @{ Tpl = 'ResilientAiPipeline.cs.template'; Dst = (Join-Path $infraDir 'ResilientAiPipeline.cs') },
+    @{ Tpl = 'Program.cs.template'; Dst = (Join-Path $appDir 'Program.cs') },
+    @{ Tpl = 'AiEndpoints.cs.template'; Dst = (Join-Path $appDir 'Features/Ai/AiEndpoints.cs') },
+    @{ Tpl = 'appsettings.json.template'; Dst = (Join-Path $appDir 'appsettings.json') },
+    @{ Tpl = 'PlatformTests.cs.template'; Dst = (Join-Path $testProjDir 'Infrastructure/PlatformTests.cs') }
+)) {
+    if (Test-Path -LiteralPath $pair.Dst -PathType Leaf) { continue }
+    New-Item -ItemType Directory -Path (Split-Path $pair.Dst -Parent) -Force | Out-Null
+    $content = [System.IO.File]::ReadAllText((Join-Path $csharpTplDir $pair.Tpl), [System.Text.Encoding]::UTF8).Replace('__PROJECT_NAME__', $ProjectName)
+    [System.IO.File]::WriteAllText($pair.Dst, $content, $utf8NoBom)
 }
 
 # 5. Copy Studio-Grade Web Tokens (chosen theme), Top-Layer, Health Probe & Open-Code Component Kit
@@ -209,8 +221,6 @@ if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
 }
 
 # 7. Create tests/<ProjectName>.Tests project
-$testProjDir = Join-Path $repoRoot "tests/$ProjectName.Tests"
-New-Item -ItemType Directory -Path $testProjDir -Force | Out-Null
 
 $testCsprojPath = Join-Path $testProjDir "$ProjectName.Tests.csproj"
 if (-not (Test-Path -LiteralPath $testCsprojPath -PathType Leaf)) {
@@ -222,15 +232,16 @@ if (-not (Test-Path -LiteralPath $testCsprojPath -PathType Leaf)) {
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="FluentAssertions" Version="6.12.2" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="xunit" Version="2.9.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -240,77 +251,6 @@ if (-not (Test-Path -LiteralPath $testCsprojPath -PathType Leaf)) {
 </Project>
 "@
     [System.IO.File]::WriteAllText($testCsprojPath, $testCsproj, $utf8NoBom)
-}
-
-# 8. Write base Program.cs wiring SQLite WAL Engine, OpenAPI + Scalar, and IChatClient fallback (idempotent)
-$programPath = Join-Path $appDir 'Program.cs'
-if (-not (Test-Path -LiteralPath $programPath -PathType Leaf)) {
-    $programCs = @"
-using Microsoft.Extensions.AI;
-using Scalar.AspNetCore;
-using $ProjectName.Infrastructure;
-
-var builder = WebApplication.CreateBuilder(args);
-
-var dbPath = builder.Configuration["DatabasePath"]
-    ?? Path.Combine(builder.Environment.ContentRootPath, "Data", "app.db");
-builder.Services.AddOpenApi();
-builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
-builder.Services.AddSingleton<IChatClient, DeterministicFallbackChatClient>();
-
-var app = builder.Build();
-
-app.MapOpenApi();
-app.MapScalarApiReference();
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
-// Built-in Resilient AI Assistant Endpoints
-app.MapPost("/api/ai/chat", async (AiPromptRequest request, IChatClient chatClient, CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Prompt))
-    {
-        return Results.BadRequest(new { error = "Prompt cannot be empty." });
-    }
-
-    var response = await chatClient.GetResponseAsync(request.Prompt, cancellationToken: ct);
-    return Results.Ok(new AiChatResponse(response.Text ?? "No response generated."));
-});
-
-app.MapPost("/api/ai/stream", (AiPromptRequest request, IChatClient chatClient, CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Prompt))
-    {
-        return Results.BadRequest(new { error = "Prompt cannot be empty." });
-    }
-
-    return TypedResults.ServerSentEvents(
-        StreamAiTokensAsync(request.Prompt, chatClient, ct),
-        eventType: "token");
-});
-
-static async IAsyncEnumerable<string> StreamAiTokensAsync(
-    string prompt,
-    IChatClient chatClient,
-    [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
-{
-    await foreach (var update in chatClient.GetStreamingResponseAsync(prompt, cancellationToken: ct))
-    {
-        if (!string.IsNullOrEmpty(update.Text))
-        {
-            yield return update.Text;
-        }
-    }
-}
-
-app.Run();
-
-public sealed record AiPromptRequest(string Prompt);
-public sealed record AiChatResponse(string Reply);
-
-public partial class Program;
-"@
-    [System.IO.File]::WriteAllText($programPath, $programCs, $utf8NoBom)
 }
 
 # 9. Generate First Vertical Slice, Isolated Web Component & Spec via new-slice.ps1

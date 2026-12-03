@@ -1,0 +1,66 @@
+using System.Threading.RateLimiting;
+using Microsoft.Extensions.AI;
+using Scalar.AspNetCore;
+using __PROJECT_NAME__.Features.Ai;
+using __PROJECT_NAME__.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Relative paths resolve against the app folder, absolute paths (tests, containers) are used as-is.
+var dbPath = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["DatabasePath"] ?? "Data/app.db");
+var aiPermitsPerMinute = builder.Configuration.GetValue("Ai:RateLimitPerMinute", 20);
+
+builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddValidation();
+builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
+builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
+// Swap the offline fallback for a real provider (OpenAI, Azure OpenAI, Ollama, ...) here; the middleware stays.
+builder.Services.AddChatClient(_ => new DeterministicFallbackChatClient()).UseLogging();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AiEndpoints.RateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = aiPermitsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+else
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    // Scalar's UI ships inline scripts, so the dev-only API reference is exempt from the CSP.
+    if (!context.Request.Path.StartsWithSegments("/scalar"))
+    {
+        headers.ContentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
+    }
+    await next();
+});
+
+app.UseDefaultFiles();
+app.UseRouting(); // after UseDefaultFiles so "/" is rewritten to /index.html before endpoint matching
+app.UseRateLimiter();
+app.MapStaticAssets();
+app.MapHealthChecks("/health");
+app.MapAiEndpoints();
+
+app.Run();
+
+public partial class Program;

@@ -1,0 +1,114 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.AI;
+using __PROJECT_NAME__.Features.Ai;
+using __PROJECT_NAME__.Infrastructure;
+using Xunit;
+
+namespace __PROJECT_NAME__.Tests.Infrastructure;
+
+/// <summary>Cross-cutting behaviour of the app shell: AI endpoints, health, problem details, prod gating, headers.</summary>
+public sealed class PlatformTests : IDisposable
+{
+    private readonly string _tempDb = Path.Combine(Path.GetTempPath(), $"test-platform-{Guid.NewGuid():N}.db");
+    private readonly List<IDisposable> _factories = [];
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private HttpClient CreateClient(string environment = "Development", int aiPermitsPerMinute = 20)
+    {
+        var baseFactory = new WebApplicationFactory<Program>();
+        var factory = baseFactory.WithWebHostBuilder(b => b
+            .UseEnvironment(environment)
+            .UseSetting("DatabasePath", _tempDb)
+            .UseSetting("Ai:RateLimitPerMinute", aiPermitsPerMinute.ToString()));
+        _factories.Add(baseFactory);
+        _factories.Add(factory);
+        return factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task AiChat_ValidPrompt_RepliesAndRejectsInvalidPrompts()
+    {
+        using var client = CreateClient();
+
+        var ok = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hello"), Ct);
+        ok.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ok.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!.Reply.Should().Contain("hello");
+
+        foreach (var bad in new[] { "   ", new string('x', 4001) })
+        {
+            var response = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest(bad), Ct);
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        }
+    }
+
+    [Fact]
+    public async Task AiEndpoints_AreRateLimitedPerClient()
+    {
+        using var client = CreateClient(aiPermitsPerMinute: 2);
+        for (var i = 0; i < 2; i++)
+        {
+            (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi"), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi"), Ct)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task Health_ReportsHealthy()
+    {
+        using var client = CreateClient();
+        (await client.GetStringAsync("/health", Ct)).Should().Be("Healthy");
+    }
+
+    [Theory]
+    [InlineData("Development", HttpStatusCode.OK)]
+    [InlineData("Production", HttpStatusCode.NotFound)]
+    public async Task OpenApi_IsOnlyExposedInDevelopment(string environment, HttpStatusCode expected)
+    {
+        using var client = CreateClient(environment);
+        (await client.GetAsync("/openapi/v1.json", Ct)).StatusCode.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task UnknownRoute_ReturnsProblemDetailsWithSecurityHeaders()
+    {
+        using var client = CreateClient("Production");
+        var response = await client.GetAsync("/api/does-not-exist", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        response.Headers.GetValues("X-Content-Type-Options").Should().ContainSingle("nosniff");
+        response.Headers.Contains("Content-Security-Policy").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task FallbackChatClient_StructuredOutput_HonoursSchemaTypes()
+    {
+        using var chatClient = new DeterministicFallbackChatClient();
+        var probe = await chatClient.GetResponseAsync<FallbackProbe>("Probe", cancellationToken: Ct);
+
+        probe.Result.Title.Should().Contain("Fallback");
+        probe.Result.Id.Should().Be(Guid.Empty);
+        probe.Result.Level.Should().Be(ProbeLevel.Low);
+    }
+
+    public enum ProbeLevel { Low, High }
+
+    public sealed record FallbackProbe(string Title, ProbeLevel Level, Guid Id, DateTimeOffset At, int? Count);
+
+    public void Dispose()
+    {
+        _factories.ForEach(f => f.Dispose());
+        SqliteConnection.ClearAllPools();
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            File.Delete(_tempDb + suffix);
+        }
+    }
+}

@@ -28,7 +28,7 @@
   1. **Bootstrap App**: `./vibe.ps1 new <AppName> [FirstSlice]` (defaults to `../<AppName>` with a fresh Git repo; or `-Here` for current folder).
   2. **Add Feature Slice**: `./vibe.ps1 slice <SliceName>` (scaffolds `specs/###-<slice>/`, SQLite WAL slice, and `<slice-*>` Web Component).
   3. **TDD Implementation**: Customize `src/<App>/Features/<Slice>/`, `wwwroot/components/slice-<name>.js`, and `xUnit` tests.
-  4. **Verify Gate**: `./vibe.ps1 check` (`dotnet test -warnaserror` + UI/token/isolation audit) and `./vibe.ps1 run`.
+  4. **Verify Gate**: `./vibe.ps1 check` (`dotnet test` with warnings-as-errors + UI/token/isolation audit + headless browser suite) and `./vibe.ps1 run`.
 
 ## 3. On-Demand Workspace Skills & References
 
