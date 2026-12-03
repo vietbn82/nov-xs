@@ -1,329 +1,194 @@
-// 5-Pass Headless Chrome Browser Test Suite for Nov-XS Layout Archetypes & 22+ Themes
-// Validates live DOM rendering, layout geometries, OKLCH tokens, UiHealthProbe geometry, and interactions across 5 loops.
+// Headless Chrome verification for Nov-XS layouts, themes and app shell.
+// Usage: node tests/browser-test-themes.mjs --web-root <path-to-app/wwwroot>
+// Checks per viewport (375px, 1440px): UiHealthProbe geometry for every layout and theme,
+// WCAG contrast (text, muted text, button text) for every theme, console errors, and the app shell overlays.
+// Exit code: 0 = all green, 1 = any failure.
 
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-const wwwroot = path.resolve('E:/fdm-model/src/FdmModel/wwwroot');
-const screenshotsDir = path.resolve('E:/Nov-xs/tests/screenshots');
-fs.mkdirSync(screenshotsDir, { recursive: true });
+const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+const webRoot = path.resolve(arg('--web-root') ?? process.env.NOVXS_WEB_ROOT ?? '');
+if (!arg('--web-root') && !process.env.NOVXS_WEB_ROOT || !fs.existsSync(path.join(webRoot, 'theme-gallery.html'))) {
+  console.error('Usage: node tests/browser-test-themes.mjs --web-root <app>/src/<App>/wwwroot (must contain theme-gallery.html)');
+  process.exit(2);
+}
+const outDir = path.join(import.meta.dirname, 'screenshots');
+fs.mkdirSync(outDir, { recursive: true });
 
-const mimeTypes = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png'
-};
+const VIEWPORTS = [{ width: 375, height: 812, mobile: true }, { width: 1440, height: 900, mobile: false }];
+const MIN_CONTRAST = { text: 4.5, muted: 4.5, onPrimary: 4.5 };
+const TIMEOUT_MS = 15000;
 
+const chromePath = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'
+].find((p) => p && fs.existsSync(p));
+if (!chromePath) { console.error('Chrome/Edge not found. Set CHROME_PATH.'); process.exit(2); }
+
+// --- Static server + API mocks shaped like the scaffold's real endpoints ---
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
-  const urlPath = req.url.split('?')[0];
-
-  if (urlPath === '/api/print-models') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify([
-      { id: '1', modelName: '3DBenchy Speedboat', filamentType: 'PLA', nozzleDiameterMm: 0.4, estimatedPrintMinutes: 95, printStatus: 'Completed' },
-      { id: '2', modelName: 'Voron 2.4 Cable Chain', filamentType: 'PETG', nozzleDiameterMm: 0.4, estimatedPrintMinutes: 180, printStatus: 'Printing' }
-    ]));
-    return;
-  }
-
+  const urlPath = decodeURIComponent(req.url.split('?')[0]);
   if (urlPath === '/api/ai/stream') {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive'
-    });
-    res.write('event: token\ndata: "Hello from Nov-XS AI Assistant! All systems nominal."\n\n');
-    res.end();
-    return;
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+    for (const t of ['Hello ', 'from ', 'the ', 'mock.']) res.write(`event: token\ndata: ${t}\n\n`);
+    return res.end();
   }
+  if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
+  if (urlPath.startsWith('/api/')) return req.method === 'GET' ? json(res, 200, []) : json(res, 201, { id: 'mock', title: 'Mock' });
 
-  if (urlPath === '/api/ai/chat') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ text: 'AI Assistant ready and operational.' }));
-    return;
+  const file = path.join(webRoot, urlPath === '/' ? 'index.html' : urlPath);
+  if (!file.startsWith(webRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404); return res.end('Not Found');
   }
-
-  const filePath = path.join(wwwroot, urlPath === '/' ? 'index.html' : urlPath);
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not Found');
-    return;
-  }
-  const ext = path.extname(filePath);
-  res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
-  fs.createReadStream(filePath).pipe(res);
+  res.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
 });
+const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
-const PORT = 5353;
-const CHROME_PORT = 9338;
-const PASSES = 5;
+// --- Minimal CDP client ---
+async function launchChrome() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'novxs-chrome-'));
+  const proc = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', 'about:blank']);
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  const deadline = Date.now() + TIMEOUT_MS;
+  while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, 'utf8').includes('\n')) {
+    if (Date.now() > deadline) throw new Error('Chrome did not start (no DevToolsActivePort)');
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const ws = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+  return { proc, ws, profile };
+}
 
-server.listen(PORT, '127.0.0.1', async () => {
-  console.log(`\n========================================================================`);
-  console.log(`🌐 Nov-XS Live Browser Verification Suite (Headless Google Chrome)`);
-  console.log(`   Server: http://127.0.0.1:${PORT}`);
-  console.log(`   Chrome CDP Port: ${CHROME_PORT}`);
-  console.log(`   Passes: ${PASSES} Loops (10 Layouts + 22 Themes)`);
-  console.log(`========================================================================\n`);
+function cdp(ws) {
+  let id = 0;
+  const pending = new Map();
+  const listeners = new Set();
+  ws.onmessage = ({ data }) => {
+    const msg = JSON.parse(data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject, timer } = pending.get(msg.id);
+      clearTimeout(timer); pending.delete(msg.id);
+      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
+    } else listeners.forEach((fn) => fn(msg));
+  };
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const msgId = ++id;
+    const timer = setTimeout(() => { pending.delete(msgId); reject(new Error(`CDP timeout: ${method}`)); }, TIMEOUT_MS);
+    pending.set(msgId, { resolve, reject, timer });
+    ws.send(JSON.stringify({ id: msgId, method, params }));
+  });
+  const evaluate = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(`${expression}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+    return r.result.value;
+  };
+  return { send, evaluate, on: (fn) => (listeners.add(fn), () => listeners.delete(fn)) };
+}
 
-  const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', [
-    '--headless=new',
-    `--remote-debugging-port=${CHROME_PORT}`,
-    '--window-size=1280,900',
-    '--disable-gpu',
-    '--no-first-run',
-    '--no-default-browser-check',
-    'about:blank'
-  ]);
+// Resolves tokens through the cascade, paints them on a canvas (sRGB) and returns WCAG ratios.
+const CONTRAST_JS = `(() => {
+  const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const probe = document.body.appendChild(document.createElement('span'));
+  const resolve = (v) => { probe.style.color = 'var(' + v + ')'; return getComputedStyle(probe).color; };
+  const paint = (cols) => { g.clearRect(0, 0, 1, 1); for (const c of cols) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const lum = (rgb) => rgb.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (fg, bg) => {
+    const base = [resolve('--color-bg-root'), resolve(bg)];
+    const [a, b] = [lum(paint([...base, resolve(fg)])), lum(paint(base))].sort((x, y) => y - x);
+    return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
+  };
+  const out = { text: ratio('--color-text-main', '--color-bg-surface'), muted: ratio('--color-text-muted', '--color-bg-surface'), onPrimary: ratio('--color-on-primary', '--color-primary') };
+  probe.remove();
+  return out;
+})()`;
 
-  await new Promise(r => setTimeout(r, 1200));
+async function main() {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { proc, ws, profile } = await launchChrome();
+  const { send, evaluate, on } = cdp(ws);
+  const errors = [];
+  on((m) => {
+    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  });
+  const results = [];
+  const record = (entry) => {
+    results.push(entry);
+    console.log(`${entry.passed ? '✅' : '❌'} ${entry.viewport}px ${entry.type.padEnd(8)} ${entry.id.padEnd(18)} ${entry.passed ? '' : JSON.stringify(entry.issues)}`);
+  };
+  const navigate = async (url) => {
+    let off;
+    const loaded = new Promise((r) => { off = on((m) => m.method === 'Page.loadEventFired' && r()); });
+    await send('Page.navigate', { url });
+    await loaded;
+    off();
+    await evaluate('customElements.whenDefined("app-toast")');
+  };
 
   try {
-    const vRes = await fetch(`http://127.0.0.1:${CHROME_PORT}/json/list`);
-    const pages = await vRes.json();
-    const pageTarget = pages.find(p => p.type === 'page');
-    if (!pageTarget) throw new Error('No page target found');
-
-    const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
-    let msgId = 1;
-    const callbacks = new Map();
-    let loadResolver = null;
-    const browserLogs = [];
-
-    ws.onmessage = (evt) => {
-      const data = JSON.parse(evt.data);
-      if (data.method === 'Page.loadEventFired' && loadResolver) {
-        loadResolver();
-      }
-      if (data.method === 'Runtime.consoleAPICalled') {
-        const text = data.params.args.map(a => a.value).join(' ');
-        if (data.params.type === 'error') {
-          browserLogs.push({ type: 'error', text });
-        }
-      }
-      if (data.method === 'Runtime.exceptionThrown') {
-        browserLogs.push({ type: 'exception', text: data.params.exceptionDetails.text });
-      }
-      if (data.id && callbacks.has(data.id)) {
-        const { resolve, reject } = callbacks.get(data.id);
-        callbacks.delete(data.id);
-        if (data.error) reject(data.error);
-        else resolve(data.result);
-      }
-    };
-
-    function send(method, params = {}) {
-      return new Promise((resolve, reject) => {
-        const id = msgId++;
-        callbacks.set(id, { resolve, reject });
-        ws.send(JSON.stringify({ id, method, params }));
-      });
-    }
-
-    await new Promise(r => { ws.onopen = r; });
     await send('Page.enable');
     await send('Runtime.enable');
-    await send('Emulation.setDeviceMetricsOverride', {
-      width: 1280,
-      height: 900,
-      deviceScaleFactor: 1,
-      mobile: false
-    });
+    for (const vp of VIEWPORTS) {
+      await send('Emulation.setDeviceMetricsOverride', { ...vp, deviceScaleFactor: 1 });
+      await navigate(`${base}/theme-gallery.html`);
+      const layouts = await evaluate('window.LAYOUTS.map((l) => l.id)');
+      const themes = await evaluate('window.THEMES.map((t) => t.id)');
 
-    // 1. Navigate to Design Studio Gallery
-    const galleryLoadPromise = new Promise(r => { loadResolver = r; });
-    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/theme-gallery.html` });
-    await galleryLoadPromise;
-    await new Promise(r => setTimeout(r, 600));
+      for (const id of layouts) {
+        await evaluate(`window.applyLayout('${id}')`);
+        const probe = await evaluate('window.UiHealthProbe.runAudit()');
+        const shell = await evaluate(`!!document.querySelector('#preview-stage .app-shell--${id}')`);
+        const issues = [...probe.issues, ...(shell ? [] : [{ type: 'MISSING_MARKUP', detail: `no .app-shell--${id} in preview` }])];
+        record({ type: 'layout', id, viewport: vp.width, passed: issues.length === 0, issues });
+        if (vp.width === 1440) await screenshot(send, `layout-${id}`);
+      }
+      await evaluate(`window.applyLayout('${layouts[0]}')`);
+      for (const id of themes) {
+        await evaluate(`window.applyTheme('${id}')`);
+        const probe = await evaluate('window.UiHealthProbe.runAudit()');
+        const contrast = await evaluate(CONTRAST_JS);
+        const low = Object.entries(MIN_CONTRAST).filter(([k, min]) => contrast[k] < min).map(([k, min]) => ({ type: 'LOW_CONTRAST', detail: `${k} ${contrast[k]} < ${min}` }));
+        record({ type: 'theme', id, viewport: vp.width, passed: probe.passed && low.length === 0, issues: [...probe.issues, ...low], contrast });
+        if (vp.width === 1440) await screenshot(send, `theme-${id}`);
+      }
 
-    // Get list of layouts & themes from page
-    const layoutsRes = await send('Runtime.evaluate', {
-      expression: 'LAYOUTS.map(l => ({ id: l.id, name: l.name, ref: l.ref }))',
-      returnByValue: true
-    });
-    const layouts = layoutsRes.result.value;
-
-    const themesRes = await send('Runtime.evaluate', {
-      expression: 'THEMES.map(t => ({ id: t.id, name: t.name, archetype: t.archetype }))',
-      returnByValue: true
-    });
-    const themes = themesRes.result.value;
-
-    console.log(`Discovered ${layouts.length} Layout Archetypes & ${themes.length} Color Themes in Design Studio.\n`);
-
-    let failures = 0;
-    const auditResults = [];
-
-    // --- PART 1: 5 PASSES ACROSS ALL 10 LAYOUT ARCHETYPES ---
-    let layoutChecks = 0;
-    const totalLayoutChecks = layouts.length * PASSES;
-
-    for (let p = 1; p <= PASSES; p++) {
-      console.log(`------------------------------------------------------------------------`);
-      console.log(`📐 [LAYOUT PASS ${p}/${PASSES}] Auditing all ${layouts.length} Structural Layouts in Chrome`);
-      console.log(`------------------------------------------------------------------------`);
-
-      for (const l of layouts) {
-        layoutChecks++;
-        const checkStart = Date.now();
-
-        await send('Runtime.evaluate', {
-          expression: `window.applyLayout('${l.id}')`,
-          awaitPromise: true
-        });
-
-        await new Promise(r => setTimeout(r, 100));
-
-        const probeRes = await send('Runtime.evaluate', {
-          expression: 'window.UiHealthProbe.runAudit()',
-          returnByValue: true
-        });
-        const probe = probeRes.result.value;
-        const passed = probe.passed;
-        const elapsedMs = Date.now() - checkStart;
-
-        if (!passed) {
-          failures++;
-          console.error(`  ❌ [${layoutChecks}/${totalLayoutChecks}] Pass ${p}: Layout '${l.id}' (${l.ref}) FAILED! Issues:`, probe.issues);
-        } else {
-          console.log(`  ✅ [${String(layoutChecks).padStart(2)}/${totalLayoutChecks}] Pass ${p}: Layout ${l.name.padEnd(16)} (${l.ref.padEnd(12)}) | Controls: ${probe.interactiveCount} | ${elapsedMs}ms`);
-        }
-
-        auditResults.push({ type: 'layout', pass: p, id: l.id, passed, issues: probe.issues, elapsedMs });
-
-        if (p === 1) {
-          const shotRes = await send('Page.captureScreenshot', { format: 'png' });
-          fs.writeFileSync(path.join(screenshotsDir, `layout-${l.id}.png`), Buffer.from(shotRes.data, 'base64'));
-        }
+      await navigate(`${base}/`);
+      for (const [id, open] of [['app-shell', null], ['ai-drawer', 'app-ai-drawer'], ['cmd-palette', 'app-cmd-dialog']]) {
+        if (open) await evaluate(`window.TopLayer.openModal('${open}')`);
+        const probe = await evaluate('window.UiHealthProbe.runAudit()');
+        if (open) await evaluate(`window.TopLayer.closeModal('${open}')`);
+        record({ type: 'app', id, viewport: vp.width, passed: probe.passed, issues: probe.issues });
       }
     }
-
-    // --- PART 2: 5 PASSES ACROSS ALL 22 COLOR THEMES ---
-    let themeChecks = 0;
-    const totalThemeChecks = themes.length * PASSES;
-
-    for (let p = 1; p <= PASSES; p++) {
-      console.log(`\n------------------------------------------------------------------------`);
-      console.log(`🎨 [THEME PASS ${p}/${PASSES}] Auditing all ${themes.length} Color Themes in Chrome`);
-      console.log(`------------------------------------------------------------------------`);
-
-      for (const t of themes) {
-        themeChecks++;
-        const checkStart = Date.now();
-
-        await send('Runtime.evaluate', {
-          expression: `window.applyTheme('${t.id}')`,
-          awaitPromise: true
-        });
-
-        await new Promise(r => setTimeout(r, 80));
-
-        const styleRes = await send('Runtime.evaluate', {
-          expression: `
-            (() => {
-              const comp = window.getComputedStyle(document.documentElement);
-              const primary = comp.getPropertyValue('--color-primary').trim();
-              const bgRoot = comp.getPropertyValue('--color-bg-root').trim();
-              return { primary, bgRoot };
-            })()
-          `,
-          returnByValue: true
-        });
-        const styles = styleRes.result.value;
-
-        const probeRes = await send('Runtime.evaluate', {
-          expression: 'window.UiHealthProbe.runAudit()',
-          returnByValue: true
-        });
-        const probe = probeRes.result.value;
-
-        const passed = probe.passed && styles.primary.startsWith('oklch') && styles.bgRoot.startsWith('oklch');
-        const elapsedMs = Date.now() - checkStart;
-
-        if (!passed) {
-          failures++;
-          console.error(`  ❌ [${themeChecks}/${totalThemeChecks}] Pass ${p}: Theme '${t.id}' FAILED! Issues:`, probe.issues);
-        } else {
-          console.log(`  ✅ [${String(themeChecks).padStart(3)}/${totalThemeChecks}] Pass ${p}: Theme ${t.name.padEnd(18)} (${t.id}) | Controls: ${probe.interactiveCount} | ${elapsedMs}ms`);
-        }
-
-        auditResults.push({ type: 'theme', pass: p, id: t.id, passed, issues: probe.issues, elapsedMs });
-
-        if (p === 1) {
-          const shotRes = await send('Page.captureScreenshot', { format: 'png' });
-          fs.writeFileSync(path.join(screenshotsDir, `theme-${t.id}.png`), Buffer.from(shotRes.data, 'base64'));
-        }
-      }
-    }
-
-    // --- PART 3: LIVE APP INTERACTIVE AUDIT (index.html) ---
-    console.log(`\n------------------------------------------------------------------------`);
-    console.log(`📱 Auditing Live App (index.html) Interactive Components in Chrome`);
-    console.log(`------------------------------------------------------------------------`);
-
-    const appLoadPromise = new Promise(r => { loadResolver = r; });
-    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
-    await appLoadPromise;
-    await new Promise(r => setTimeout(r, 600));
-
-    const appBaseProbe = (await send('Runtime.evaluate', {
-      expression: 'window.UiHealthProbe.runAudit()',
-      returnByValue: true
-    })).result.value;
-    console.log(`  Base App Shell:   ${appBaseProbe.passed ? '✅ PASSED' : '❌ FAILED'} (${appBaseProbe.interactiveCount} controls checked)`);
-
-    await send('Runtime.evaluate', { expression: "window.TopLayer.openModal('app-ai-drawer');" });
-    await new Promise(r => setTimeout(r, 200));
-
-    const drawerProbe = (await send('Runtime.evaluate', {
-      expression: 'window.UiHealthProbe.runAudit()',
-      returnByValue: true
-    })).result.value;
-    console.log(`  AI Drawer Open:   ${drawerProbe.passed ? '✅ PASSED' : '❌ FAILED'} (${drawerProbe.interactiveCount} controls checked)`);
-
-    await send('Runtime.evaluate', { expression: "window.TopLayer.closeModal('app-ai-drawer');" });
-    await new Promise(r => setTimeout(r, 200));
-
-    await send('Runtime.evaluate', { expression: "window.TopLayer.openModal('app-cmd-dialog');" });
-    await new Promise(r => setTimeout(r, 200));
-
-    const cmdProbe = (await send('Runtime.evaluate', {
-      expression: 'window.UiHealthProbe.runAudit()',
-      returnByValue: true
-    })).result.value;
-    console.log(`  Cmd Palette Open: ${cmdProbe.passed ? '✅ PASSED' : '❌ FAILED'} (${cmdProbe.interactiveCount} controls checked)`);
-
-    await send('Runtime.evaluate', { expression: "window.TopLayer.closeModal('app-cmd-dialog');" });
-
-    const totalBrowserChecks = totalLayoutChecks + totalThemeChecks + 3;
-    console.log(`\n========================================================================`);
-    if (failures === 0 && appBaseProbe.passed && drawerProbe.passed && cmdProbe.passed) {
-      console.log(`🎉 ALL ${totalBrowserChecks} BROWSER CHECKS PASSED ACROSS 5 PASSES!`);
-      console.log(`   Layout Archetypes Tested: ${layouts.length} (50 audits)`);
-      console.log(`   Color Themes Tested: ${themes.length} (110 audits)`);
-      console.log(`   Screenshots Saved: ${screenshotsDir}`);
-      console.log(`   Browser Console Errors: ${browserLogs.length}`);
-      console.log(`   Geometry Health: 100% (0 overlaps, 0 clipping, 0 undersized targets)`);
-    } else {
-      console.error(`💥 BROWSER TESTS REPORTED ${failures} FAILURES!`);
-    }
-    console.log(`========================================================================\n`);
-
-    fs.writeFileSync(
-      path.resolve('E:/Nov-xs/tests/browser-test-results.json'),
-      JSON.stringify({ totalChecks: totalBrowserChecks, layoutChecks: totalLayoutChecks, themeChecks: totalThemeChecks, failures, results: auditResults }, null, 2)
-    );
-
-    ws.close();
-  } catch (err) {
-    console.error('Fatal test error:', err);
+    if (errors.length) record({ type: 'console', id: 'errors', viewport: 0, passed: false, issues: errors });
   } finally {
-    chrome.kill('SIGKILL');
+    ws.close();
+    proc.kill();
     server.close();
-    process.exit(0);
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome may still hold the profile lock */ }
   }
-});
+
+  const failures = results.filter((r) => !r.passed).length;
+  fs.writeFileSync(path.join(import.meta.dirname, 'browser-test-results.json'), JSON.stringify({ failures, total: results.length, results }, null, 2));
+  console.log(`\n${failures ? '❌' : '✅'} ${results.length - failures}/${results.length} browser checks passed.`);
+  return failures;
+}
+
+async function screenshot(send, name) {
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+}
+
+main().then((failures) => process.exit(failures ? 1 : 0), (err) => { console.error('Fatal:', err); process.exit(1); });
