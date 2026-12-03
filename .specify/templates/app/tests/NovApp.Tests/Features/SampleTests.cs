@@ -19,7 +19,7 @@ public sealed class SampleTests : IDisposable
     public async Task Service_CreateUpdateDelete_PersistsInSqliteWal()
     {
         using var factory = new SqliteConnectionFactory(_tempDb);
-        var service = new SampleService(new SqliteSliceStore<SampleItem>(factory, "sample"));
+        var service = new SampleService(new SqliteSliceStore<SampleItem>(factory, "sample"), new DeterministicEmbeddingGenerator());
 
         var created = await service.CreateAsync(new SaveSampleRequest("SQLite WAL Item", "Verified via TDD"), Ct);
         created.Id.Should().HaveLength(32);
@@ -52,6 +52,28 @@ public sealed class SampleTests : IDisposable
 
         (await client.DeleteAsync($"/api/sample/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await client.GetAsync($"/api/sample/{created.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Api_Search_RanksTheClosestItemFirst_AndTheAgentCanSearch()
+    {
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
+        using var client = appFactory.CreateClient();
+        foreach (var title in new[] { "Rust borrow checker notes", "Banana bread recipe", "Quarterly tax filing" })
+        {
+            (await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest(title), Ct)).EnsureSuccessStatusCode();
+        }
+
+        var hits = await client.GetFromJsonAsync<List<SampleHit>>("/api/sample/search?q=bread%20recipe&top=2", Ct);
+        hits!.First().Item.Title.Should().Be("Banana bread recipe");
+        hits.Should().HaveCount(2);
+
+        (await client.GetAsync("/api/sample/search?q=", Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // Offline agent: "find ..." plans a sample_search tool call; the reply carries the best hit.
+        var chat = await client.PostAsJsonAsync("/api/ai/chat", new { prompt = "find banana bread" }, Ct);
+        (await chat.Content.ReadAsStringAsync(Ct)).Should().Contain("Banana bread recipe");
     }
 
     [Fact]

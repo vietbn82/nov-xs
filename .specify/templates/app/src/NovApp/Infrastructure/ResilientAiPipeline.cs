@@ -1,3 +1,4 @@
+using System.Numerics.Tensors;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -44,15 +45,21 @@ public sealed class DeterministicFallbackChatClient : IChatClient
 
     private static ChatResponse Reply(string text) => new([new ChatMessage(ChatRole.Assistant, text)]) { ModelId = "offline-v1" };
 
-    // "list books" -> the *_list tool whose slice name appears in the prompt (else the first one).
+    // "list books" -> *_list; "find banana bread" -> *_search(query: "banana bread"). The tool whose slice name
+    // appears in the prompt wins, else the first one.
     private static FunctionCallContent? PlanToolCall(string prompt, ChatOptions? options)
     {
-        if (options?.Tools is not { Count: > 0 } tools || !Regex.IsMatch(prompt, @"^(list|show)\b", RegexOptions.IgnoreCase)) return null;
+        if (options?.Tools is not { Count: > 0 } tools) return null;
+        var match = Regex.Match(prompt, @"^(?:(?<list>list|show)|(?:find|search)\s+(?<query>.+))", RegexOptions.IgnoreCase);
+        if (!match.Success) return null;
+        var suffix = match.Groups["list"].Success ? "_list" : "_search";
         var tool = tools.OfType<AIFunction>()
-            .Where(t => t.Name.EndsWith("_list", StringComparison.Ordinal))
-            .OrderByDescending(t => prompt.Contains(t.Name[..^"_list".Length], StringComparison.OrdinalIgnoreCase))
+            .Where(t => t.Name.EndsWith(suffix, StringComparison.Ordinal))
+            .OrderByDescending(t => prompt.Contains(t.Name[..^suffix.Length], StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
-        return tool is null ? null : new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, new Dictionary<string, object?>());
+        var arguments = new Dictionary<string, object?>();
+        if (suffix == "_search") arguments["query"] = match.Groups["query"].Value.Trim();
+        return tool is null ? null : new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, arguments);
     }
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -138,5 +145,53 @@ public sealed class DeterministicFallbackChatClient : IChatClient
                 _ => JsonValue.Create($"[Fallback] {prompt}")
             }
         };
+    }
+}
+
+/// <summary>
+/// Offline embeddings: feature-hashed words and word bigrams (256 dims, L2-normalised). Honest lexical similarity,
+/// no network, stable across processes; set Ai:EmbeddingModel for real semantic vectors.
+/// </summary>
+public sealed class DeterministicEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
+{
+    public const int Dimensions = 256;
+    private readonly EmbeddingGeneratorMetadata _metadata = new("DeterministicHashing", new Uri("http://localhost"), "hash-256", Dimensions);
+
+    public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+        IEnumerable<string> values,
+        EmbeddingGenerationOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(values.Select(v => new Embedding<float>(Embed(v)))));
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null) =>
+        serviceType == typeof(EmbeddingGeneratorMetadata) ? _metadata :
+        serviceType.IsInstanceOfType(this) ? this : null;
+
+    public void Dispose() { }
+
+    private static float[] Embed(string text)
+    {
+        var vector = new float[Dimensions];
+        var words = Regex.Matches(text.ToLowerInvariant(), @"\p{L}[\p{L}\p{N}]*|\p{N}+").Select(m => m.Value).ToArray();
+        for (var i = 0; i < words.Length; i++)
+        {
+            Add(vector, words[i]);
+            if (i > 0) Add(vector, $"{words[i - 1]} {words[i]}");
+        }
+
+        var norm = TensorPrimitives.Norm(vector);
+        if (norm > 0) TensorPrimitives.Divide(vector, norm, vector);
+        return vector;
+    }
+
+    // FNV-1a: string.GetHashCode is randomised per process, which would scramble cached vectors.
+    private static void Add(float[] vector, string feature)
+    {
+        var hash = 2166136261u;
+        foreach (var c in feature) hash = (hash ^ c) * 16777619u;
+        vector[hash % Dimensions] += (hash & 0x80000000) == 0 ? 1f : -1f;
     }
 }

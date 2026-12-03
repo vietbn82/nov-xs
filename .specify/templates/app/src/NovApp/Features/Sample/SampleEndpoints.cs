@@ -20,6 +20,10 @@ public static class SampleEndpoints
             (int limit = 20, CancellationToken ct = default) => sp.GetRequiredService<SampleService>().GetAllAsync(Math.Clamp(limit, 1, 50), ct),
             "sample_list",
             "Lists the most recently updated Sample items (id, title, notes, version)."))
+        .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
+            (string query, int top = 5, CancellationToken ct = default) => sp.GetRequiredService<SampleService>().SearchAsync(query, Math.Clamp(top, 1, 20), ct),
+            "sample_search",
+            "Finds Sample items by meaning (semantic search), best match first, with a similarity score."))
         // ponytail: no delete tool on purpose; wrap one in ApprovalRequiredAIFunction if agents must delete.
         .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
             (string title, string? notes = null, CancellationToken ct = default) =>
@@ -38,6 +42,9 @@ public static class SampleEndpoints
 
         group.MapGet("/", async (SampleService service, CancellationToken ct, int limit = 50) =>
             TypedResults.Ok(await service.GetAllAsync(Math.Clamp(limit, 1, 200), ct)));
+
+        group.MapGet("/search", async ([Required, StringLength(500)] string q, SampleService service, CancellationToken ct, int top = 5) =>
+            TypedResults.Ok(await service.SearchAsync(q, Math.Clamp(top, 1, 20), ct)));
 
         group.MapGet("/{id:length(32)}", async Task<Results<Ok<SampleItem>, NotFound>> (string id, HttpResponse response, SampleService service, CancellationToken ct) =>
         {

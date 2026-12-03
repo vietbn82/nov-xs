@@ -28,25 +28,30 @@ builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
 // key in user-secrets or the Ai__ApiKey env var. No Ai:Model = offline deterministic client (tests, CI).
 // ponytail: OrderedFailoverChatClient is [Experimental] (MEAI001) in Microsoft.Extensions.AI 10.11; the package is pinned,
 // re-check this call when bumping it.
+var openAi = new Lazy<OpenAIClient>(() => new OpenAIClient(
+    new ApiKeyCredential(ai["ApiKey"] is { Length: > 0 } key ? key : "unused"),
+    new OpenAIClientOptions
+    {
+        Endpoint = new Uri(ai["Endpoint"] is { Length: > 0 } url ? url : "https://api.openai.com/v1"),
+        RetryPolicy = new ClientRetryPolicy(maxRetries: 1), // the failover is the outage plan; 3 backoff retries cost ~9s first
+    }));
 #pragma warning disable MEAI001
 builder.Services.AddChatClient(sp => ai["Model"] is not { Length: > 0 } model
     ? new DeterministicFallbackChatClient()
     : new OrderedFailoverChatClient( // fails over before the first streamed token; cancellation is never swallowed
     [
-        new OpenAIClient(
-                new ApiKeyCredential(ai["ApiKey"] is { Length: > 0 } key ? key : "unused"),
-                new OpenAIClientOptions
-                {
-                    Endpoint = new Uri(ai["Endpoint"] is { Length: > 0 } url ? url : "https://api.openai.com/v1"),
-                    RetryPolicy = new ClientRetryPolicy(maxRetries: 1), // the failover is the outage plan; 3 backoff retries cost ~9s first
-                })
-            .GetChatClient(model).AsIChatClient()
+        openAi.Value.GetChatClient(model).AsIChatClient()
             .AsBuilder().UseLogging(sp.GetRequiredService<ILoggerFactory>()).Build(), // logs the provider error behind a failover
         new DeterministicFallbackChatClient(),
     ], leaveOpen: false))
     .UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 5) // runs the model's tool calls (slice AITools)
     .UseLogging();
 #pragma warning restore MEAI001
+// Embeddings for semantic search: the provider's model when Ai:EmbeddingModel is set, else offline hashing vectors.
+// No failover between them on purpose: vectors from two models live in different spaces and don't compare.
+builder.Services.AddEmbeddingGenerator(_ => ai["EmbeddingModel"] is { Length: > 0 } embeddingModel
+    ? openAi.Value.GetEmbeddingClient(embeddingModel).AsIEmbeddingGenerator()
+    : new DeterministicEmbeddingGenerator());
 // A hung provider must not hold a connection forever: 504 problem+json after Ai:TimeoutSeconds (also caps SSE streams).
 builder.Services.AddRequestTimeouts(options => options.AddPolicy(AiEndpoints.TimeoutPolicy,
     new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy { Timeout = aiTimeout, TimeoutStatusCode = StatusCodes.Status504GatewayTimeout }));
