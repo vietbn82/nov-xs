@@ -28,7 +28,7 @@ $themeFiles = Get-ChildItem -Path $themesDir -Filter '*.css' | Sort-Object Name
 
 switch ($Action) {
     'list' {
-        Write-Host "`n🎨 Nov-XS 22+ Studio-Grade UI Themes:" -ForegroundColor Cyan
+        Write-Host "`n🎨 Nov-XS $($themeFiles.Count) Studio-Grade UI Themes:" -ForegroundColor Cyan
         Write-Host "────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
         foreach ($file in $themeFiles) {
             $id = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
@@ -123,9 +123,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+const root = path.resolve('$safeDir');
 const server = http.createServer((req, res) => {
-  const p = path.join('$safeDir', req.url.split('?')[0] === '/' ? 'index.html' : req.url.split('?')[0]);
-  if (fs.existsSync(p) && !fs.statSync(p).isDirectory()) {
+  const url = req.url.split('?')[0];
+  const p = path.resolve(root, '.' + (url === '/' ? '/index.html' : url));
+  if (p.startsWith(root + path.sep) && fs.existsSync(p) && !fs.statSync(p).isDirectory()) { // no ../ escapes
     res.writeHead(200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' });
     fs.createReadStream(p).pipe(res);
   } else {
@@ -166,7 +168,7 @@ server.listen(5252, '127.0.0.1', () => console.log('Studio running on http://127
 
     'apply' {
         if (-not $Theme) {
-            Write-Host "Specify a theme ID. Run './vibe.ps1 theme list' to see all 22 themes." -ForegroundColor Yellow
+            Write-Host "Specify a theme ID. Run './vibe.ps1 theme list' to see all $($themeFiles.Count) themes." -ForegroundColor Yellow
             $Theme = Read-Host "Theme ID (e.g. deep-space, universal-light, forest-emerald)"
         }
         $themeClean = $Theme.Trim().ToLowerInvariant()

@@ -46,7 +46,7 @@ const server = http.createServer((req, res) => {
   if (slice) return mockSlice(req, res, slice[1], slice[2]);
 
   const file = path.join(webRoot, urlPath === '/' ? 'index.html' : urlPath);
-  if (!file.startsWith(webRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+  if (!file.startsWith(webRoot + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404); return res.end('Not Found');
   }
   res.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream' });

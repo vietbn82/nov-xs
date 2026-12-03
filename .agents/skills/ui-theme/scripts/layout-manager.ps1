@@ -26,25 +26,19 @@ if (-not (Test-Path $layoutsDir)) {
     exit 1
 }
 
-$layouts = @(
-    @{ Id = 'bento-grid'; Name = 'Bento Box'; Ref = 'hero-web-73'; Desc = 'Asymmetric Bento tiles, console & telemetry deck' },
-    @{ Id = 'centered-hero'; Name = 'Centered Hero'; Ref = 'hero-web-4'; Desc = 'Centered stack, badge, oversized headline & stage' },
-    @{ Id = 'split-masthead'; Name = 'Split Masthead'; Ref = 'hero-web-18'; Desc = 'Giant editorial typography & floating controller' },
-    @{ Id = 'ledger-dossier'; Name = 'Ledger Dossier'; Ref = 'hero-web-23'; Desc = 'Formal docket, sticky sidebar & data ledger' },
-    @{ Id = 'catalog-showcase'; Name = 'Catalog Showcase'; Ref = 'hero-web-67'; Desc = 'Announcement ticker, category sub-nav & cards' },
-    @{ Id = 'magazine-shelf'; Name = 'Magazine Shelf'; Ref = 'hero-web-128'; Desc = 'Edition masthead, statement & card planks' },
-    @{ Id = 'sidebar-deck'; Name = 'Sidebar Deck'; Ref = 'deep-space'; Desc = 'Vertical nav rail, orbital status & telemetry HUD' },
-    @{ Id = 'fluid-split'; Name = 'Fluid Split'; Ref = 'universal'; Desc = 'Dual-pane master-detail with segmented tabs' },
-    @{ Id = 'arcane-codex'; Name = 'Arcane Codex'; Ref = 'fantasy'; Desc = 'Illuminated crest, framed tome & codex deck' },
-    @{ Id = 'zen-masonry'; Name = 'Zen Masonry'; Ref = 'forest'; Desc = 'Organic flowing masonry stream & natural clusters' }
-)
+# The catalog is the folder: each layout-<id>.css names its pattern in the header comment.
+$layouts = foreach ($id in (Get-CatalogIds $layoutsDir 'layout-')) {
+    $header = Get-Content -LiteralPath (Join-Path $layoutsDir "layout-$id.css") -TotalCount 6
+    $pattern = ($header | Where-Object { $_ -match '^\s*Pattern:\s*(.+)$' } | Select-Object -First 1) -replace '^\s*Pattern:\s*', ''
+    @{ Id = $id; Desc = $pattern }
+}
 
 switch ($Action) {
     'list' {
-        Write-Host "`n📐 Nov-XS 10 Structural Layout Archetypes:" -ForegroundColor Cyan
+        Write-Host "`n📐 Nov-XS $($layouts.Count) Structural Layout Archetypes:" -ForegroundColor Cyan
         Write-Host "────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
         foreach ($l in $layouts) {
-            Write-Host ("  {0,-18} ({1,-14}) : {2}" -f $l.Id, $l.Ref, $l.Desc) -ForegroundColor White
+            Write-Host ("  {0,-18} : {1}" -f $l.Id, $l.Desc) -ForegroundColor White
         }
         Write-Host "────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
         Write-Host "Preview in browser:  ./vibe.ps1 layout preview" -ForegroundColor DarkGray
@@ -57,8 +51,8 @@ switch ($Action) {
 
     'apply' {
         if (-not $Layout) {
-            Write-Host "Specify a layout ID. Run './vibe.ps1 layout list' to see all 10 archetypes." -ForegroundColor Yellow
-            $Layout = Read-Host "Layout ID (e.g. bento-grid, centered-hero, split-masthead, ledger-dossier)"
+            Write-Host "Specify a layout ID: $($layouts.Id -join ', ')" -ForegroundColor Yellow
+            $Layout = Read-Host "Layout ID"
         }
         $layoutClean = $Layout.Trim().ToLowerInvariant()
         $layoutSrc = Join-Path $layoutsDir "layout-$layoutClean.css"
