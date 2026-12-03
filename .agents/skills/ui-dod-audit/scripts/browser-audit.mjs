@@ -1,8 +1,8 @@
 // Headless Chrome verification for Nov-XS layouts, themes and app shell.
-// Usage: node tests/browser-test-themes.mjs --web-root <path-to-app/wwwroot>
+// Usage: node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot [--out .ui-audit]
 // Checks per viewport (375px, 1440px): UiHealthProbe geometry for every layout and theme,
 // WCAG contrast (text, muted text, button text) for every theme, console errors, and the app shell overlays.
-// Exit code: 0 = all green, 1 = any failure.
+// Writes screenshots + results.json to --out (default ./.ui-audit). Exit code: 0 = all green, 1 = any failure.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -13,10 +13,10 @@ import { spawn } from 'node:child_process';
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const webRoot = path.resolve(arg('--web-root') ?? process.env.NOVXS_WEB_ROOT ?? '');
 if (!arg('--web-root') && !process.env.NOVXS_WEB_ROOT || !fs.existsSync(path.join(webRoot, 'theme-gallery.html'))) {
-  console.error('Usage: node tests/browser-test-themes.mjs --web-root <app>/src/<App>/wwwroot (must contain theme-gallery.html)');
+  console.error('Usage: node browser-audit.mjs --web-root <app>/src/<App>/wwwroot [--out <dir>] (web root must contain theme-gallery.html)');
   process.exit(2);
 }
-const outDir = path.join(import.meta.dirname, 'screenshots');
+const outDir = path.resolve(arg('--out') ?? '.ui-audit');
 fs.mkdirSync(outDir, { recursive: true });
 
 const VIEWPORTS = [{ width: 375, height: 812, mobile: true }, { width: 1440, height: 900, mobile: false }];
@@ -221,7 +221,7 @@ async function main() {
   }
 
   const failures = results.filter((r) => !r.passed).length;
-  fs.writeFileSync(path.join(import.meta.dirname, 'browser-test-results.json'), JSON.stringify({ failures, total: results.length, results }, null, 2));
+  fs.writeFileSync(path.join(outDir, 'results.json'), JSON.stringify({ failures, total: results.length, results }, null, 2));
   console.log(`\n${failures ? '❌' : '✅'} ${results.length - failures}/${results.length} browser checks passed.`);
   return failures;
 }

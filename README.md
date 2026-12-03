@@ -12,7 +12,7 @@ See [docs/UI_ANTI_BREAKAGE_SYSTEM.md](docs/UI_ANTI_BREAKAGE_SYSTEM.md) for full 
 1. **Zero Shared DOM/JS State (`<slice-*>` Web Components)**: `index.html` is a thin (`<= 150 line`) App Shell. Every vertical slice generates its own isolated `wwwroot/components/slice-<name>.js` using scoped `this.querySelector()`. Fixing Slice B can **never** break Slice A.
 2. **Hard Anti-Monolith Ceilings (Enforced by `audit-dod.ps1`)**: `./vibe.ps1 check` fails if `index.html > 150 lines` or any `wwwroot` `.js`/`.css` file exceeds `300 lines`.
 3. **Studio-Grade Dark Craft Out of the Box**: Pre-configured 4-tier `oklch()` surface hierarchy, `1px` specular borders, radial ambient glow, `@container` responsive cards, `.empty-state`, and zero-jank CSS Grid `0fr/1fr` accordions.
-4. **Live Bounding-Box Collision Probe (`ui-health-probe.js`)**: `window.UiHealthProbe.runAudit()` verifies zero overlapping buttons/inputs, zero horizontal overflow, and valid touch targets. `./vibe.ps1 check` runs it headlessly at 375px and 1440px for every layout and theme, plus real WCAG contrast and overlay behaviour checks ([`tests/browser-test-themes.mjs`](tests/browser-test-themes.mjs)).
+4. **Live Bounding-Box Collision Probe (`ui-health-probe.js`)**: `window.UiHealthProbe.runAudit()` verifies zero overlapping buttons/inputs, zero horizontal overflow, and valid touch targets. `./vibe.ps1 check` runs it headlessly at 375px and 1440px for every layout and theme, plus real WCAG contrast and overlay behaviour checks ([`browser-audit.mjs`](.agents/skills/ui-dod-audit/scripts/browser-audit.mjs)).
 
 ---
 

@@ -33,7 +33,7 @@ It does **not** check overlays or geometry; that is Step 2.
 `./vibe.ps1 check` runs this automatically when Node.js and Chrome/Edge exist:
 
 ```powershell
-node tests/browser-test-themes.mjs --web-root src/<App>/wwwroot   # exit 1 on any failure
+node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot   # exit 1 on any failure; artifacts in .ui-audit/
 ```
 
 It covers every layout and theme at 375px and 1440px (geometry probe + WCAG contrast for text, muted text and button text), the app shell with each overlay open, and behaviour (combobox keyboard flow, backdrop light-dismiss, toast roles, AI streaming). For manual checks in a browser or DevTools MCP:

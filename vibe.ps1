@@ -98,12 +98,12 @@ switch ($Command) {
         & "$root/.agents/skills/ui-dod-audit/scripts/audit-dod.ps1" -TargetRoot $root
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         $webRoot = Find-WebRoot $root
-        $suite = Join-Path $root 'tests/browser-test-themes.mjs'
+        $suite = Join-Path $root '.agents/skills/ui-dod-audit/scripts/browser-audit.mjs'
         if ($webRoot -and (Test-Path -LiteralPath $suite) -and (Get-Command node -ErrorAction SilentlyContinue)) {
-            node $suite --web-root $webRoot
+            node $suite --web-root $webRoot --out (Join-Path $root '.ui-audit')
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
         } else {
-            Write-Host "skipped: browser suite (needs node + Chrome/Edge + tests/browser-test-themes.mjs)" -ForegroundColor DarkYellow
+            Write-Host "skipped: browser suite (needs an app plus Node.js; Chrome/Edge or CHROME_PATH)" -ForegroundColor DarkYellow
         }
     }
     default {
