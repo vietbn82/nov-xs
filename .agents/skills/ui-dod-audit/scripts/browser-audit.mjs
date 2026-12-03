@@ -96,15 +96,34 @@ function mockSlice(req, res, name, id) {
 }
 
 // --- Minimal CDP client ---
-async function launchChrome() {
+// Cold Chrome starts on shared CI runners occasionally miss the deadline or die early; one retry with a fresh
+// profile absorbs that, and a real failure reports Chrome's own exit code and stderr instead of a bare timeout.
+async function launchChrome(attempt = 1) {
+  try {
+    return await startChrome();
+  } catch (err) {
+    if (attempt >= 2) throw err;
+    console.warn(`Chrome launch failed (${err.message}); retrying once.`);
+    return launchChrome(attempt + 1);
+  }
+}
+
+async function startChrome() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'novxs-chrome-'));
-  // CI Linux runners (Ubuntu 24.04 AppArmor) block Chrome's user-namespace sandbox.
-  const sandbox = process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [];
-  const proc = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', ...sandbox, 'about:blank']);
+  // CI Linux runners (Ubuntu 24.04 AppArmor) block Chrome's user-namespace sandbox; small /dev/shm crashes renderers.
+  const ciLinux = process.platform === 'linux' && process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : [];
+  const proc = spawn(chromePath, ['--headless=new', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', ...ciLinux, 'about:blank']);
+  let stderr = '';
+  let exited = null;
+  proc.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-2000); });
+  proc.on('exit', (code) => { exited = code; });
   const portFile = path.join(profile, 'DevToolsActivePort');
-  const deadline = Date.now() + TIMEOUT_MS;
+  const deadline = Date.now() + TIMEOUT_MS * 2;
   while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, 'utf8').includes('\n')) {
-    if (Date.now() > deadline) throw new Error('Chrome did not start (no DevToolsActivePort)');
+    if (exited !== null || Date.now() > deadline) {
+      proc.kill();
+      throw new Error(`Chrome did not start (${exited !== null ? `exit ${exited}` : 'no DevToolsActivePort'}): ${stderr.trim().split('\n').slice(-3).join(' | ')}`);
+    }
     await new Promise((r) => setTimeout(r, 50));
   }
   const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
