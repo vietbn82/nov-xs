@@ -35,7 +35,7 @@
 - **Zero-Migration Slice Store**: Default vertical slices to `ISliceStore<T>` (`SqliteSliceStore<T>`) storing JSON documents in `slice_items(slice, id, payload_json, updated_at_utc)` to eliminate EF Core migration breakage during rapid AI iteration, dropping down to relational tables or `FTS5` via `ISqliteConnectionFactory` only when relational joins or full-text search are needed.
 
 ### Principle V: TDD & Definition of Done (DoD) Gate
-- Every vertical slice requires automated unit/integration tests (`xUnit` + `FluentAssertions` + `WebApplicationFactory<Program>`) verifying happy paths and validation boundaries.
+- Every vertical slice requires automated unit/integration tests (`xUnit` + `AwesomeAssertions` + `WebApplicationFactory<Program>`) verifying happy paths and validation boundaries.
 - No feature is complete until it passes the **4-Point DoD Gate**:
   1. `dotnet test` passes with 0 errors and 0 warnings.
   2. Responsive layout holds across `375px` (Mobile) and `1440px` (Desktop) with zero horizontal scroll (`overflow-x`).

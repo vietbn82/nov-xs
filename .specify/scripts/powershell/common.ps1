@@ -135,7 +135,7 @@ function ConvertTo-KebabCase([string]$Pascal) {
 }
 
 # Names that collide with types the generated C# code already uses (Task<>, Results<>, Program, ...).
-$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'FluentAssertions', 'Ai')
+$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'AwesomeAssertions', 'Ai')
 function Assert-SliceName([string]$Pascal) {
     if ($Pascal -in $script:ReservedSliceNames) {
         throw "Slice name '$Pascal' collides with a type used by the generated C#. Pick a more specific name (e.g. '${Pascal}Board', 'Todo${Pascal}')."
