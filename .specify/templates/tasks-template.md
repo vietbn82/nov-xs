@@ -18,7 +18,7 @@ description: "Lean Vertical-Slice TDD & DoD Task List"
 
 ## Phase 2: Backend Vertical Slice (Red-Green-Refactor TDD)
 
-> **Rule**: Write failing `xUnit` + `FluentAssertions` tests BEFORE implementing service or endpoint logic.
+> **Rule**: Write failing `xUnit` + `AwesomeAssertions` tests BEFORE implementing service or endpoint logic.
 
 - [ ] T003 [US1] Write unit & integration tests (happy path, validation errors, offline/AI fallback) in `tests/[ProjectName].Tests/Features/[SliceName]Tests.cs`
 - [ ] T004 [US1] Implement service logic (with atomic persistence and `IChatClient` + deterministic fallback if AI-enabled) in `src/[ProjectName]/Features/[SliceName]/[Slice]Service.cs`

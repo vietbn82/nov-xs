@@ -72,7 +72,7 @@
 | **AI Abstraction** | `Microsoft.Extensions.AI` (`IChatClient`) | Unified provider-agnostic LLM/embedding pipeline with structured outputs & tool calling. |
 | **OpenAPI & Docs** | `Microsoft.AspNetCore.OpenApi` + `Scalar` | Replaces deprecated Swashbuckle; native OpenAPI v3.1; exposed in Development only. |
 | **Validation** | Record validation / `FluentValidation` | Clean separation of validation rules from endpoint logic. |
-| **Testing Engine** | `xUnit` + `FluentAssertions` | Expressive `result.Should().Be(...)` assertions + `WebApplicationFactory<Program>`. |
+| **Testing Engine** | `xUnit` + `AwesomeAssertions` | Expressive `result.Should().Be(...)` assertions + `WebApplicationFactory<Program>`. |
 | **Mocking / Fakes** | `NSubstitute` or In-Memory Fakes | Concise, fast test doubles without reflection/telemetry overhead. |
 | **CSS Architecture** | Native CSS `@layer` + `tokens.css` (`oklch`) | Zero npm/node dependencies required; instant browser reload. |
 | **Code Formatting** | `.editorconfig` + `dotnet format` | Enforces uniform formatting, file-scoped namespaces, and clean usings. |
@@ -111,7 +111,7 @@ Before writing implementation code, author a single-page `specs/###-feature/spec
 - Encapsulate reusable UI fragments into `wwwroot/components/` as Custom Elements.
 
 ### Stage 3: TDD Implementation
-- Write unit/integration tests for the vertical slice first using `xUnit` and `FluentAssertions`.
+- Write unit/integration tests for the vertical slice first using `xUnit` and `AwesomeAssertions`.
 - Implement the Service and Minimal API Endpoint and verify test green state.
 - Wire Frontend Custom Elements to endpoints via native `fetch()` (POST SSE streams are read with `response.body.getReader()`; `EventSource` is GET-only).
 
@@ -155,5 +155,5 @@ my-project/
 │               ├── top-layer.js        # Modal/Popover exclusivity coordinator
 │               └── ui-health-probe.js  # Live bounding-box & overflow auditor
 └── tests/
-    └── MyProject.Tests/          # xUnit + FluentAssertions test suite
+    └── MyProject.Tests/          # xUnit + AwesomeAssertions test suite
 ```

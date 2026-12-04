@@ -33,7 +33,7 @@ Then refine `specs/###-<slice>/spec.md` with:
 
 ## Stage 3: Red-Green-Refactor Vertical Slice TDD
 
-1. **Red**: Expand unit & API integration tests in `tests/<Project>.Tests/Features/<SliceName>Tests.cs` using `xUnit` and `FluentAssertions`.
+1. **Red**: Expand unit & API integration tests in `tests/<Project>.Tests/Features/<SliceName>Tests.cs` using `xUnit` and `AwesomeAssertions`.
 2. **Green**:
    - Update `<Slice>Models.cs` (immutable `record` DTOs).
    - Update `<Slice>Service.cs` (primary constructor, `ISliceStore<T>` SQLite WAL persistence, `IChatClient` + deterministic fallback if AI-powered).
