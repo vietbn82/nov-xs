@@ -31,7 +31,7 @@ updates:
       model-context-protocol:
         patterns: [ModelContextProtocol*]
       test-tooling:
-        patterns: [xunit*, Microsoft.NET.Test.Sdk]
+        patterns: [xunit*, Microsoft.NET.Test.Sdk, AwesomeAssertions]
 
   - package-ecosystem: dotnet-sdk
     directory: /.specify/templates/app
