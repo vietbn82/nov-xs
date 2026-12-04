@@ -23,12 +23,15 @@ updates:
     groups:
       microsoft-extensions-ai:
         patterns: [Microsoft.Extensions.AI*]
+      # One PR per .NET servicing release (10.0.x ships these together).
+      dotnet-framework:
+        patterns: [Microsoft.AspNetCore.*, Microsoft.Data.Sqlite, System.Numerics.Tensors]
       opentelemetry:
         patterns: [OpenTelemetry*]
       model-context-protocol:
         patterns: [ModelContextProtocol*]
       test-tooling:
-        patterns: [xunit*, Microsoft.NET.Test.Sdk, Microsoft.AspNetCore.Mvc.Testing]
+        patterns: [xunit*, Microsoft.NET.Test.Sdk]
 
   - package-ecosystem: dotnet-sdk
     directory: /.specify/templates/app

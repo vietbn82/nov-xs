@@ -119,14 +119,16 @@ async function startChrome() {
   proc.on('exit', (code) => { exited = code; });
   const portFile = path.join(profile, 'DevToolsActivePort');
   const deadline = Date.now() + TIMEOUT_MS * 2;
-  while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, 'utf8').includes('\n')) {
+  // Missing, half-written, or locked while Chrome writes it (EBUSY on Windows): all mean "not ready yet".
+  const readPort = () => { try { const s = fs.readFileSync(portFile, 'utf8'); return s.includes('\n') ? s.split('\n')[0] : null; } catch { return null; } };
+  let port;
+  while (!(port = readPort())) {
     if (exited !== null || Date.now() > deadline) {
       proc.kill();
       throw new Error(`Chrome did not start (${exited !== null ? `exit ${exited}` : 'no DevToolsActivePort'}): ${stderr.trim().split('\n').slice(-3).join(' | ')}`);
     }
     await new Promise((r) => setTimeout(r, 50));
   }
-  const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const ws = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
