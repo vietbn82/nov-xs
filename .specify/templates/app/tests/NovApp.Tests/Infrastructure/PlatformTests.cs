@@ -235,13 +235,18 @@ public sealed class PlatformTests : IDisposable
     public async Task SqliteFactory_Dispose_CheckpointsWalIntoMainFile()
     {
         var factory = new SqliteConnectionFactory(_tempDb);
-        await new SqliteSliceStore<ProbeRow>(factory, "probe").UpsertAsync("1", new ProbeRow("1"), Ct);
+        var store = new SqliteSliceStore<ProbeRow>(factory, "probe");
+        await store.UpsertAsync("1", new ProbeRow("1"), Ct);
+        // Parallel test classes call SqliteConnection.ClearAllPools(); if that closes the last connection, SQLite
+        // checkpoints and deletes the WAL itself. A pinned unpooled connection keeps the WAL in place for this test.
+        using var pin = new SqliteConnection($"Data Source={_tempDb};Pooling=False");
+        pin.Open();
+        await store.UpsertAsync("2", new ProbeRow("2"), Ct);
         new FileInfo(_tempDb + "-wal").Length.Should().BeGreaterThan(0, "writes land in the WAL first");
 
         factory.Dispose();
 
-        var wal = new FileInfo(_tempDb + "-wal");
-        (!wal.Exists || wal.Length == 0).Should().BeTrue("shutdown truncates the WAL after checkpointing");
+        new FileInfo(_tempDb + "-wal").Length.Should().Be(0, "shutdown truncates the WAL after checkpointing");
     }
 
     public sealed record ProbeRow(string Id);
