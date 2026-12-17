@@ -47,7 +47,9 @@ public sealed class PlatformTests : IDisposable
 
         var ok = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hello"), Ct);
         ok.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await ok.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!.Reply.Should().Contain("hello");
+        var body = (await ok.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!;
+        body.Reply.Should().Contain("hello");
+        body.Fallback.Should().BeTrue("no Ai:Model is configured, so the offline client answered");
 
         foreach (var bad in new[] { "   ", new string('x', 4001) })
         {
@@ -68,7 +70,7 @@ public sealed class PlatformTests : IDisposable
         (await chat.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!.Reply.Should().Contain("tool-visible item");
 
         var stream = await client.PostAsJsonAsync("/api/ai/stream", new AiPromptRequest("list sample"), Ct);
-        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("tool-visible");
+        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("tool-visible").And.Contain("event: fallback");
     }
 
     [Fact]
@@ -197,10 +199,20 @@ public sealed class PlatformTests : IDisposable
 
         var chat = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("ping"), Ct);
         chat.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await chat.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!.Reply.Should().StartWith("[Fallback Response]");
+        var reply = (await chat.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!;
+        reply.Reply.Should().StartWith("[Fallback Response]");
+        reply.Fallback.Should().BeTrue("the failover answered, and the caller must be able to tell");
 
         var stream = await client.PostAsJsonAsync("/api/ai/stream", new AiPromptRequest("ping"), Ct);
-        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("event: token").And.Contain("ping");
+        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("event: token").And.Contain("ping").And.Contain("event: fallback");
+    }
+
+    [Fact]
+    public void AiModel_WithoutKeyOrEndpoint_RefusesToStart()
+    {
+        // Otherwise every call 401s and silently fails over to the offline client forever.
+        var start = () => CreateClient(configure: b => b.UseSetting("Ai:Model", "any-model"));
+        start.Should().Throw<InvalidOperationException>().WithMessage("*Ai:ApiKey*");
     }
 
     [Fact]
@@ -229,8 +241,9 @@ public sealed class PlatformTests : IDisposable
             b.ConfigureTestServices(s => s.AddSingleton<IChatClient>(provider));
         });
 
-        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi"), Ct)).EnsureSuccessStatusCode();
+        var reply = await (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi"), Ct)).Content.ReadFromJsonAsync<AiChatResponse>(Ct);
 
+        reply!.Fallback.Should().BeFalse("a real provider answered");
         provider.ToolNames.Should().Contain("sample_list");
         provider.ToolNames.Contains("sample_create").Should().Be(offered);
     }

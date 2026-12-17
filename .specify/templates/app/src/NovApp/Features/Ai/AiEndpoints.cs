@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.AI;
+using NovApp.Infrastructure;
 
 namespace NovApp.Features.Ai;
 
@@ -10,7 +12,8 @@ public sealed record AiTurn([Required, RegularExpression("^(user|assistant)$")] 
 
 public sealed record AiPromptRequest([Required, StringLength(4000)] string Prompt, [MaxLength(20)] IReadOnlyList<AiTurn>? History = null);
 
-public sealed record AiChatResponse(string Reply);
+/// <summary>Fallback: the offline deterministic client answered (no provider configured, or it failed).</summary>
+public sealed record AiChatResponse(string Reply, bool Fallback);
 
 /// <summary>
 /// AI assistant endpoints: unary chat and SSE token stream, validated, rate limited and timed out per client.
@@ -45,11 +48,11 @@ public static class AiEndpoints
         group.MapPost("/chat", async Task<Ok<AiChatResponse>> (AiPromptRequest request, IChatClient chat, CancellationToken ct) =>
         {
             var response = await chat.GetResponseAsync(Conversation(request), new ChatOptions { Tools = [.. chatTools] }, ct);
-            return TypedResults.Ok(new AiChatResponse(response.Text));
+            return TypedResults.Ok(new AiChatResponse(response.Text, response.ModelId == DeterministicFallbackChatClient.ModelId));
         });
 
         group.MapPost("/stream", (AiPromptRequest request, IChatClient chat, CancellationToken ct) =>
-            TypedResults.ServerSentEvents(StreamTokensAsync(request, chat, [.. chatTools], ct), eventType: "token"));
+            TypedResults.ServerSentEvents(StreamTokensAsync(request, chat, [.. chatTools], ct)));
 
         return app;
     }
@@ -61,18 +64,26 @@ public static class AiEndpoints
         new(ChatRole.User, request.Prompt),
     ];
 
-    private static async IAsyncEnumerable<string> StreamTokensAsync(
+    // "token" events carry text; a final "fallback" event says the offline client answered.
+    private static async IAsyncEnumerable<SseItem<string>> StreamTokensAsync(
         AiPromptRequest request,
         IChatClient chat,
         List<AITool> tools,
         [EnumeratorCancellation] CancellationToken ct)
     {
+        var fallback = false;
         await foreach (var update in chat.GetStreamingResponseAsync(Conversation(request), new ChatOptions { Tools = tools }, ct))
         {
+            fallback |= update.ModelId == DeterministicFallbackChatClient.ModelId;
             if (!string.IsNullOrEmpty(update.Text))
             {
-                yield return update.Text;
+                yield return new SseItem<string>(update.Text, "token");
             }
+        }
+
+        if (fallback)
+        {
+            yield return new SseItem<string>("offline", "fallback");
         }
     }
 }

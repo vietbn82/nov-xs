@@ -32,8 +32,14 @@ builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
 // key in user-secrets or the Ai__ApiKey env var. No Ai:Model = offline deterministic client (tests, CI).
 // ponytail: OrderedFailoverChatClient is [Experimental] (MEAI001) in Microsoft.Extensions.AI 10.11; the package is pinned,
 // re-check this call when bumping it.
+// A model without a key would 401 on every call and fail over to the offline client forever: refuse to start instead.
+// Keyless is fine only for a custom endpoint (Ollama, LM Studio, ...), which ignores the placeholder credential.
+if (ai["Model"] is { Length: > 0 } && string.IsNullOrEmpty(ai["ApiKey"]) && string.IsNullOrEmpty(ai["Endpoint"]))
+{
+    throw new InvalidOperationException("Ai:Model is set without Ai:ApiKey: set Ai:ApiKey (user-secrets or Ai__ApiKey), or Ai:Endpoint for a keyless local server such as Ollama.");
+}
 var openAi = new Lazy<OpenAIClient>(() => new OpenAIClient(
-    new ApiKeyCredential(ai["ApiKey"] is { Length: > 0 } key ? key : "unused"),
+    new ApiKeyCredential(ai["ApiKey"] is { Length: > 0 } key ? key : "keyless"),
     new OpenAIClientOptions
     {
         Endpoint = new Uri(ai["Endpoint"] is { Length: > 0 } url ? url : "https://api.openai.com/v1"),
