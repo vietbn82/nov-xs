@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.AI;
 using NovApp.Features.Sample;
 using NovApp.Infrastructure;
 using Xunit;
@@ -97,6 +98,45 @@ public sealed class SampleTests : IDisposable
 
         (await client.SendAsync(WithIfMatch(new HttpRequestMessage(HttpMethod.Delete, url), "\"1\""), Ct)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         (await client.SendAsync(WithIfMatch(new HttpRequestMessage(HttpMethod.Delete, url), "\"2\""), Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Service_Search_SurvivesDeleteWhileQueryEmbeds()
+    {
+        using var factory = new SqliteConnectionFactory(_tempDb);
+        var gated = new GatedEmbeddings();
+        var service = new SampleService(new SqliteSliceStore<SampleItem>(factory, "sample"), gated);
+        var doomed = await service.CreateAsync(new SaveSampleRequest("Doomed item"), Ct);
+        await service.CreateAsync(new SaveSampleRequest("Kept item"), Ct);
+
+        var slow = service.SearchAsync("gate", 5, Ct); // parks on the query embedding, as a remote provider would
+        await gated.Reached.Task.WaitAsync(Ct);
+        await service.DeleteAsync(doomed.Id, ct: Ct);
+        await service.SearchAsync("kept", 5, Ct); // prunes the deleted item's cached vector meanwhile
+        gated.Release.SetResult();
+
+        (await slow).Should().HaveCount(2, "the slow search ranks the items it read, not the shared cache");
+    }
+
+    private sealed class GatedEmbeddings : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        private readonly DeterministicEmbeddingGenerator _inner = new();
+        public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            var list = values.ToList();
+            if (list is ["gate"])
+            {
+                Reached.SetResult();
+                await Release.Task.WaitAsync(cancellationToken);
+            }
+            return await _inner.GenerateAsync(list, options, cancellationToken);
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+        public void Dispose() { }
     }
 
     private static HttpRequestMessage WithIfMatch(HttpRequestMessage request, string etag)
