@@ -8,11 +8,11 @@
 
 ## The 5 Iron Laws of AI-First Unbreakable UI
 
-### Law 1: Strict Slice & Style Isolation (`<slice-*>` + CSS `@scope`)
+### Law 1: Strict Slice & Style Isolation (`<slice-*>` + tag-scoped CSS)
 - `index.html` is a **pure App Shell (`<= 150 lines`)** containing only `<app-header>`, `<main class="app-shell">`, `<app-drawer>`, `<app-cmd-palette>`, `<app-toast>`, `<app-ai-assistant>`, and `<slice-*>` custom element tags.
 - Every Vertical Slice (`Features/Tasks`) owns its own isolated Web Component (`wwwroot/components/slice-tasks.js`).
 - **Scoped Queries Only**: Inside a `<slice-*>` Web Component, `document.getElementById()` and global `document.querySelector()` are **banned**. Always query against `this` (`this.querySelector(...)`).
-- **CSS `@scope` Boundary**: Any slice-specific CSS must be wrapped in `@scope (slice-name) { ... }` so selectors can never bleed into sibling components.
+- **Tag-Scoped CSS**: Slice-specific CSS starts every selector with the slice's tag (`slice-tasks .row { ... }`) and styles only through tokens, so it cannot bleed into sibling components. `audit-dod.ps1` enforces the shared rules (tokens, z-index, file ceilings); keep selectors tag-scoped by convention.
 
 ### Law 2: Hard Anti-Monolith File Ceilings (Enforced by `audit-dod.ps1`)
 [`audit-dod.ps1`](../.agents/skills/ui-dod-audit/scripts/audit-dod.ps1) (run by `./vibe.ps1 check`) fails if:
@@ -21,7 +21,7 @@
 - This forces the AI agent to split new features into clean, isolated Web Components rather than dumping code into existing files.
 
 ### Law 3: Token First, Class Later (Studio-Grade Dark Craft)
-Themes in [`.specify/themes/`](../.specify/themes/) are pure tokens ([`neo-dark.css`](../.specify/themes/neo-dark.css) is the reference contract the audit lints every theme against). [`base.css`](../.specify/templates/web/base.css) derives `--color-on-primary` / `--color-primary-strong` with relative colour syntax, and [`styles-template.css`](../.specify/templates/web/styles-template.css) bakes in Linear/Raycast-grade dark craft by default:
+Themes in [`.specify/themes/`](../.specify/themes/) are pure tokens ([`neo-dark.css`](../.specify/themes/neo-dark.css) is the reference contract the audit lints every theme against). [`base.css`](../.specify/templates/app/src/NovApp/wwwroot/css/base.css) derives `--color-on-primary` / `--color-primary-strong` with relative colour syntax, and [`styles.css`](../.specify/templates/app/src/NovApp/wwwroot/css/styles.css) bakes in Linear/Raycast-grade dark craft by default:
 - **Semantic Intent Tokens (`oklch`)**: Deep canvas (`--color-bg-root`) $\rightarrow$ Elevated card (`--color-bg-surface`) $\rightarrow$ Interactive hover (`--color-bg-elevated`) $\rightarrow$ Translucent glass (`--color-bg-glass`).
 - **Specular Hairline Borders**: Subtle `1px` borders (`oklch(0.98 0.01 265 / 0.09)`) with inset top-edge specular highlights (`--shadow-card`).
 - **Open-Code Primitives**: All shared components (`app-header.js`, `app-ai-assistant.js`, `app-dialog.js`, `app-drawer.js`, `app-cmd-palette.js`, `app-toast.js`, `slice-sample.js`) live transparently inside the repository as clean vanilla Custom Elements under 300 lines.

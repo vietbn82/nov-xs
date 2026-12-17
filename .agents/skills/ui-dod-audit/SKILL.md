@@ -30,7 +30,7 @@ It does **not** check overlays or geometry; that is Step 2.
 
 ## Step 2: Run Live DOM Bounding-Box & Viewport Probe (`375px` & `1440px`)
 
-`./vibe.ps1 check` runs this automatically when Node.js and Chrome/Edge exist:
+`./vibe.ps1 check` always runs this and fails when Node.js or Chrome/Edge is missing (`-SkipBrowser` opts out explicitly; never use it to get a green gate):
 
 ```powershell
 node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot   # exit 1 on any failure; artifacts in .ui-audit/
