@@ -87,11 +87,13 @@ public static class SampleEndpoints
 
     private static string ETag(SampleItem item) => $"\"{item.Version}\"";
 
-    // "3" or W/"3" -> 3; absent or * -> null (no check); anything else -> -1 (never matches, so 412).
+    // "3" -> 3; absent or * -> null (no check); weak W/"3" or anything else -> -1 (never matches, so 412):
+    // If-Match uses strong comparison (RFC 9110 13.1.1), so a weak tag can never prove the version.
     private static int? ExpectedVersion(string? ifMatch) => ifMatch?.Trim() switch
     {
         null or "" or "*" => null,
-        var tag => int.TryParse(tag.Replace("W/", "").Trim('"'), out var v) ? v : -1,
+        var tag when tag.StartsWith("W/", StringComparison.Ordinal) => -1,
+        var tag => int.TryParse(tag.Trim('"'), out var v) ? v : -1,
     };
 
     private static ProblemHttpResult Stale() =>

@@ -151,6 +151,24 @@ public sealed class PlatformTests : IDisposable
     }
 
     [Fact]
+    public async Task AiRateLimit_BehindAProxy_PartitionsByForwardedClient()
+    {
+        // ASPNETCORE_FORWARDEDHEADERS_ENABLED=true turns on the framework's forwarded-headers middleware; without it
+        // every client behind a reverse proxy shares the proxy's address and one rate-limit bucket.
+        using var client = CreateClient(aiPermitsPerMinute: 1, configure: b => b.UseSetting("FORWARDEDHEADERS_ENABLED", "true"));
+        async Task<HttpStatusCode> ChatAs(string ip)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai/chat") { Content = JsonContent.Create(new AiPromptRequest("hi")) };
+            request.Headers.Add("X-Forwarded-For", ip);
+            return (await client.SendAsync(request, Ct)).StatusCode;
+        }
+
+        (await ChatAs("203.0.113.1")).Should().Be(HttpStatusCode.OK);
+        (await ChatAs("203.0.113.2")).Should().Be(HttpStatusCode.OK, "a different client behind the same proxy has its own bucket");
+        (await ChatAs("203.0.113.1")).Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
     public async Task Health_ReportsHealthy()
     {
         using var client = CreateClient();

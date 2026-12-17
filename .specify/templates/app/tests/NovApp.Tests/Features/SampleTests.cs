@@ -97,6 +97,8 @@ public sealed class SampleTests : IDisposable
         stale.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
         (await client.SendAsync(WithIfMatch(new HttpRequestMessage(HttpMethod.Delete, url), "\"1\""), Ct)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        // Strong comparison: a weak tag for the current version still cannot prove it.
+        (await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, url) { Headers = { { "If-Match", "W/\"2\"" } } }, Ct)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         (await client.SendAsync(WithIfMatch(new HttpRequestMessage(HttpMethod.Delete, url), "\"2\""), Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
