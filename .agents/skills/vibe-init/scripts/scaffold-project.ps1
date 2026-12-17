@@ -86,10 +86,11 @@ $Mission
 | Let Claude Code / Copilot use this app (MCP, Development) | ``claude mcp add --transport http $ProjectName http://localhost:<port>/mcp`` |
 | AI traces (OpenTelemetry ``gen_ai.*``) | set ``OTEL_EXPORTER_OTLP_ENDPOINT`` (e.g. Aspire dashboard on ``:4317``) |
 | Container image (no Dockerfile) | ``./vibe.ps1 publish`` then ``docker run -p 8080:8080 -v data:/home/app <image>`` |
+| Behind a reverse proxy (per-client AI rate limits) | set ``ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`` (only behind a proxy: otherwise clients can spoof ``X-Forwarded-For``) |
 
 ## Connect an AI model
 
-Offline by default: ``/api/ai/*`` answers with a deterministic agent that can already call the slices' tools (try "list" or "find <words>" in the AI drawer). To use a real model, set ``Ai:Endpoint`` and ``Ai:Model`` (and ``Ai:EmbeddingModel`` for semantic search) in ``appsettings.json`` and keep the key in user-secrets; chat errors fail over to the offline client.
+Offline by default: ``/api/ai/*`` answers with a deterministic agent that can already call the slices' tools (try "list", "find <words>" or "add <title>" in the AI drawer; writes wait for your Approve). To use a real model, set ``Ai:Endpoint`` and ``Ai:Model`` (and ``Ai:EmbeddingModel`` for semantic search) in ``appsettings.json`` and keep the key in user-secrets; chat errors fail over to the offline client.
 
 ``````powershell
 dotnet user-secrets --project src/$ProjectName set Ai:ApiKey <key>
