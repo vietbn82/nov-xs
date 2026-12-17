@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -212,6 +214,61 @@ public sealed class PlatformTests : IDisposable
 
         response.StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+    }
+
+    [Theory]
+    [InlineData("Development", null, true)]
+    [InlineData("Production", null, false)]
+    [InlineData("Production", "true", true)]
+    public async Task AiChat_WriteTools_ReachAnonymousChatOnlyInDevelopmentOrWhenEnabled(string environment, string? writeTools, bool offered)
+    {
+        var provider = new CapturingChatClient();
+        using var client = CreateClient(environment, configure: b =>
+        {
+            if (writeTools is not null) b.UseSetting("Ai:WriteTools", writeTools);
+            b.ConfigureTestServices(s => s.AddSingleton<IChatClient>(provider));
+        });
+
+        (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi"), Ct)).EnsureSuccessStatusCode();
+
+        provider.ToolNames.Should().Contain("sample_list");
+        provider.ToolNames.Contains("sample_create").Should().Be(offered);
+    }
+
+    [Fact]
+    public void ApiEndpoints_AllRequireTheApiPolicy()
+    {
+        var baseFactory = new WebApplicationFactory<Program>();
+        var factory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
+        _factories.Add(baseFactory);
+        _factories.Add(factory);
+
+        var api = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText?.StartsWith("/api/", StringComparison.Ordinal) == true)
+            .ToList();
+
+        api.Should().NotBeEmpty();
+        api.Should().OnlyContain(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => a.Policy == Program.ApiPolicy),
+            "the auth seam only works if every /api endpoint goes through it");
+    }
+
+    /// <summary>A provider that records the tools it was offered and answers as a real model would.</summary>
+    private sealed class CapturingChatClient : IChatClient
+    {
+        public List<string> ToolNames { get; } = [];
+
+        public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ToolNames.AddRange(options?.Tools?.Select(t => t.Name) ?? []);
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")) { ModelId = "test-model" });
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
     }
 
     /// <summary>A provider that never answers; only cancellation ends the call.</summary>

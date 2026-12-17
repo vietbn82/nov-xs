@@ -89,6 +89,10 @@ builder.Services.AddOptions<McpServerOptions>().Configure<IEnumerable<AITool>>((
     options.ToolCollection ??= new();
     foreach (var tool in tools.OfType<AIFunction>()) options.ToolCollection.Add(McpServerTool.Create(tool));
 });
+// Auth seam: every /api endpoint (slices + AI) requires this one policy, so switching on real auth is one line.
+// ponytail: open by default because auth is app-specific; replace the assertion with p.RequireAuthenticatedUser()
+// after builder.Services.AddAuthentication(...) (cookies, JWT bearer, Entra ID, ...), then set Ai:WriteTools=true.
+builder.Services.AddAuthorization(options => options.AddPolicy(Program.ApiPolicy, p => p.RequireAssertion(_ => true)));
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -149,11 +153,14 @@ if (mcpEnabled && mcpKey is { Length: > 0 })
 
 app.UseDefaultFiles();
 app.UseRouting(); // after UseDefaultFiles so "/" is rewritten to /index.html before endpoint matching
+app.UseAuthorization(); // explicit: with an explicit UseRouting the implicit one would run before endpoint matching
 app.UseRateLimiter();
 app.UseRequestTimeouts();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
-app.MapAiEndpoints();
+// Write tools (e.g. *_create) reach the anonymous in-app chat only in Development or with Ai:WriteTools=true;
+// MCP keeps every tool because it sits behind its own key.
+app.MapAiEndpoints(writeTools: app.Environment.IsDevelopment() || ai.GetValue("WriteTools", false));
 if (mcpEnabled)
 {
     app.MapMcp("/mcp").RequireRateLimiting(AiEndpoints.RateLimitPolicy);
@@ -165,6 +172,7 @@ app.Run();
 
 public partial class Program
 {
+    public const string ApiPolicy = "api";
     const string StrictCsp = "default-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     const string GalleryCsp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
 }

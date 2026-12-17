@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
+using NovApp.Features.Ai;
 using NovApp.Infrastructure;
 
 namespace NovApp.Features.Sample;
@@ -33,12 +34,16 @@ public static class SampleEndpoints
                 Validator.ValidateObject(request, new ValidationContext(request), validateAllProperties: true);
                 return sp.GetRequiredService<SampleService>().CreateAsync(request, ct);
             },
-            "sample_create",
-            "Creates a Sample item. title: up to 200 characters; notes: optional, up to 2000 characters."));
+            new AIFunctionFactoryOptions
+            {
+                Name = "sample_create",
+                Description = "Creates a Sample item. title: up to 200 characters; notes: optional, up to 2000 characters.",
+                AdditionalProperties = new Dictionary<string, object?> { [AiEndpoints.WritesData] = true }, // kept from anonymous chat outside Development
+            }));
 
     public static IEndpointRouteBuilder MapSampleEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/sample").WithTags("Sample").ProducesValidationProblem().ProducesProblem(StatusCodes.Status412PreconditionFailed);
+        var group = app.MapGroup("/api/sample").WithTags("Sample").RequireAuthorization(Program.ApiPolicy).ProducesValidationProblem().ProducesProblem(StatusCodes.Status412PreconditionFailed);
 
         group.MapGet("/", async (SampleService service, CancellationToken ct, int limit = 50) =>
             TypedResults.Ok(await service.GetAllAsync(Math.Clamp(limit, 1, 200), ct)));
