@@ -73,9 +73,12 @@ class AppAiAssistant extends HTMLElement {
     const bubble = this.addMessage('bot', '');
     this.setBusy(true);
     const payload = { prompt, history: this.#history.slice(-MAX_TURNS) };
+    let offline = false;
     try {
-      const streamed = await this.stream(payload, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); });
-      bubble.textContent = streamed ?? (await this.unary(payload, abort.signal));
+      const reply = (await this.stream(payload, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); }))
+        ?? (await this.unary(payload, abort.signal));
+      bubble.textContent = reply.text;
+      offline = reply.offline;
       // Only completed exchanges join the history; the server caps each turn at 4000 characters.
       this.#history.push({ role: 'user', text: prompt }, { role: 'assistant', text: bubble.textContent.slice(0, 4000) });
       this.#history = this.#history.slice(-MAX_TURNS);
@@ -86,17 +89,20 @@ class AppAiAssistant extends HTMLElement {
     } finally {
       if (this.#abort === abort) this.#abort = null;
       this.setBusy(false);
+      // Say so when the offline fallback answered: a provider outage must not look like a normal reply.
+      if (offline) this.statusEl.textContent = 'Answered offline (AI provider unavailable)';
       this.scrollToEnd();
     }
   }
 
-  // Returns the full streamed text, or null when the stream endpoint is unavailable (caller falls back).
+  // Returns { text, offline }, or null when the stream endpoint is unavailable (caller falls back).
   async stream(payload, signal, onText) {
     const res = await post('/api/ai/stream', payload, signal);
     if (!res.ok || !res.body) return null;
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
     let text = '';
+    let offline = false;
     for (;;) {
       const { done, value } = await reader.read();
       buffer = (buffer + (value ?? '')).replace(/\r\n?/g, '\n');
@@ -104,10 +110,12 @@ class AppAiAssistant extends HTMLElement {
       buffer = done ? '' : events.pop();
       for (const event of events) {
         // SSE: an event's data is its `data:` lines joined by newlines (one optional space after the colon).
-        const data = event.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(l.startsWith('data: ') ? 6 : 5));
+        const lines = event.split('\n');
+        if (lines.some((l) => l.trim() === 'event: fallback')) { offline = true; continue; }
+        const data = lines.filter((l) => l.startsWith('data:')).map((l) => l.slice(l.startsWith('data: ') ? 6 : 5));
         if (data.length) { text += data.join('\n'); onText(text); }
       }
-      if (done) return text;
+      if (done) return { text, offline };
     }
   }
 
@@ -115,7 +123,7 @@ class AppAiAssistant extends HTMLElement {
     const res = await post('/api/ai/chat', payload, signal);
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.detail ?? body.title ?? `HTTP ${res.status}`); // ProblemDetails
-    return body.reply ?? '';
+    return { text: body.reply ?? '', offline: body.fallback === true };
   }
 
   addMessage(role, text) {

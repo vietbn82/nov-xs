@@ -33,19 +33,31 @@ public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGener
     public async Task<IReadOnlyList<SampleHit>> SearchAsync(string query, int top, CancellationToken ct = default)
     {
         var items = await store.GetAllAsync(500, ct);
-        var stale = items.Where(i => !_vectors.TryGetValue(i.Id, out var cached) || cached.Version != i.Version).ToList();
+        // This call's own vectors: concurrent searches prune the shared cache, so it is never read after an await.
+        var vectors = new Dictionary<string, float[]>(items.Count);
+        var stale = new List<SampleItem>();
+        foreach (var item in items)
+        {
+            if (_vectors.TryGetValue(item.Id, out var cached) && cached.Version == item.Version) vectors[item.Id] = cached.Vector;
+            else stale.Add(item);
+        }
+
         if (stale.Count > 0)
         {
             var generated = await embeddings.GenerateAsync(stale.Select(i => $"{i.Title}\n{i.Notes}"), cancellationToken: ct);
-            for (var i = 0; i < stale.Count; i++) _vectors[stale[i].Id] = (stale[i].Version, generated[i].Vector.ToArray());
+            for (var i = 0; i < stale.Count; i++)
+            {
+                var vector = generated[i].Vector.ToArray();
+                vectors[stale[i].Id] = vector;
+                _vectors[stale[i].Id] = (stale[i].Version, vector);
+            }
         }
 
-        var live = items.Select(i => i.Id).ToHashSet();
-        foreach (var id in _vectors.Keys.Where(id => !live.Contains(id))) _vectors.TryRemove(id, out _);
+        foreach (var id in _vectors.Keys.Where(id => !vectors.ContainsKey(id))) _vectors.TryRemove(id, out _);
 
         var q = await embeddings.GenerateVectorAsync(query, cancellationToken: ct);
         return [.. items
-            .Select(i => new SampleHit(i, TensorPrimitives.CosineSimilarity(q.Span, _vectors[i.Id].Vector)))
+            .Select(i => new SampleHit(i, TensorPrimitives.CosineSimilarity(q.Span, vectors[i.Id])))
             .OrderByDescending(h => h.Score)
             .Take(top)];
     }

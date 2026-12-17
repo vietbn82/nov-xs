@@ -24,7 +24,7 @@ Follow this workflow whenever adding AI capabilities to a Vertical Slice. Refere
 ## 2. Enforce the 3 Non-Negotiable AI Guardrails
 
 1. **Zero CLI Spawning**: Never call `Process.Start` to invoke external CLI tools for AI inference; always inject `IChatClient` or `IEmbeddingGenerator`.
-2. **Mandatory Offline/Test Fallback**: Provider outages are handled once in `Program.cs` (`OrderedFailoverChatClient` falls back to `DeterministicFallbackChatClient` from [`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](../../../.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs)); don't add per-slice `try`/`catch` around `IChatClient`. A slice only adds its own heuristic when the fallback's placeholder output isn't usable for that feature.
+2. **Mandatory Offline/Test Fallback**: Provider outages are handled once in `Program.cs` (`OrderedFailoverChatClient` falls back to `DeterministicFallbackChatClient` from [`.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs`](../../../.specify/templates/app/src/NovApp/Infrastructure/ResilientAiPipeline.cs)); don't add per-slice `try`/`catch` around `IChatClient`. Detect a fallback answer with `response.ModelId == DeterministicFallbackChatClient.ModelId` and never store its placeholder output as real data; a slice only adds its own heuristic when that output isn't usable for the feature.
 3. **Cancellation & Timeout Hygiene**: Forward `CancellationToken ct` from every Minimal API endpoint to `IChatClient`.
 
 ## 3. Connect a Real Model (optional)
@@ -33,7 +33,7 @@ The scaffold already wires failover: with `Ai:Model` empty every slice runs on `
 
 ## 4. Expose the Feature as Tools (agent + MCP)
 
-Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, and never add destructive tools without `ApprovalRequiredAIFunction`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
+Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, mark every tool that changes data with `AdditionalProperties = { [AiEndpoints.WritesData] = true }` (it then stays out of the anonymous chat outside Development), and never add destructive tools without `ApprovalRequiredAIFunction`. Slice endpoint groups call `.RequireAuthorization(Program.ApiPolicy)`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
 
 ## 5. Write Deterministic xUnit Tests
 

@@ -18,7 +18,7 @@ See [docs/UI_ANTI_BREAKAGE_SYSTEM.md](docs/UI_ANTI_BREAKAGE_SYSTEM.md) for full 
 
 ## 🚀 How to Use (Zero Friction)
 
-> **Prerequisites**: [.NET 10 SDK](https://dotnet.microsoft.com/download) and [PowerShell 7+](https://aka.ms/powershell) (`pwsh`). No Docker or database server required. Optional: Node.js 22+ and Chrome/Edge enable `theme preview` and the headless browser checks in `vibe check` (skipped with a notice when missing).
+> **Prerequisites**: [.NET 10 SDK](https://dotnet.microsoft.com/download) and [PowerShell 7+](https://aka.ms/powershell) (`pwsh`). No Docker or database server required. Node.js 22+ and Chrome/Edge run the headless browser checks in `vibe check` (it fails without them; `-SkipBrowser` skips them explicitly) and `theme preview`.
 
 ### Option A: Pure AI Chat (0 Commands to Remember)
 Just open your AI assistant in this folder and type what you want in plain English:
@@ -69,3 +69,7 @@ Nov-xs/
     ├── STANDARDIZED_BLUEPRINT.md          # .NET 10 Minimal APIs & SQLite WAL Hybrid Store
     └── AI_ENGINEERING_BLUEPRINT.md        # Microsoft.Extensions.AI, Structured Output, SSE & Vector SIMD
 ```
+
+## License
+
+[MIT](LICENSE). Apps scaffolded with `vibe new` carry the toolkit notice in `.specify/LICENSE`; your app's own license is your choice.

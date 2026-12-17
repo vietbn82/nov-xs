@@ -48,7 +48,9 @@ Never couple domain services to a specific SDK or spawn external CLI processes f
 | Azure OpenAI | `https://<resource>.openai.azure.com/openai/v1/` | your deployment name |
 | Ollama (local) | `http://localhost:11434/v1` | `llama3.2` |
 
-Keep the key out of `appsettings.json`: `dotnet user-secrets set Ai:ApiKey <key>` (Development) or the `Ai__ApiKey` environment variable.
+Keep the key out of `appsettings.json`: `dotnet user-secrets set Ai:ApiKey <key>` (Development) or the `Ai__ApiKey` environment variable. `Ai:Model` without a key refuses to start unless `Ai:Endpoint` points at a keyless local server (Ollama).
+
+Fallback answers are marked, never silent: every response and stream update from the deterministic client carries `ModelId == DeterministicFallbackChatClient.ModelId`. `/api/ai/chat` returns `fallback: true`, `/api/ai/stream` ends with a `fallback` SSE event, and the assistant shows "Answered offline".
 
 Add middleware on the returned `ChatClientBuilder` as a slice needs it: `.UseFunctionInvocation()` (tool calling), `.UseDistributedCache()` (replay identical prompts), `.UseOpenTelemetry()` (token/latency spans).
 
@@ -63,42 +65,27 @@ namespace MyApp.Features.Analysis;
 
 public sealed record AnalysisRequest(string Content, string Goal);
 public sealed record ActionItem(string Title, string Priority, int EstimatedMinutes);
-public sealed record AnalysisResult(
-    string Summary,
-    int ClarityScore,
-    IReadOnlyList<ActionItem> NextActions,
-    bool UsedFallback = false);
+public sealed record AnalysisResult(string Summary, int ClarityScore, IReadOnlyList<ActionItem> NextActions);
+public sealed record Analysis(AnalysisResult Result, bool UsedFallback);
 
-public sealed class AnalysisService(IChatClient chatClient, ILogger<AnalysisService> logger)
+// No try/catch: provider outages are handled once in Program.cs (OrderedFailoverChatClient).
+public sealed class AnalysisService(IChatClient chatClient)
 {
-    public async Task<AnalysisResult> AnalyzeAsync(AnalysisRequest request, CancellationToken ct = default)
+    public async Task<Analysis> AnalyzeAsync(AnalysisRequest request, CancellationToken ct = default)
     {
-        try
-        {
-            var prompt = $"""
-                Analyze the following input toward the goal: "{request.Goal}".
-                Input: {request.Content}
-                """;
+        var prompt = $"""
+            Analyze the following input toward the goal: "{request.Goal}".
+            Input: {request.Content}
+            """;
 
-            var response = await chatClient.GetResponseAsync<AnalysisResult>(prompt, cancellationToken: ct);
-            if (response.Result is { } typedResult)
-            {
-                return typedResult;
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Primary IChatClient failed; executing deterministic fallback.");
-        }
-
-        return new AnalysisResult(
-            Summary: $"Offline summary for '{request.Goal}' ({request.Content.Length} chars).",
-            ClarityScore: 80,
-            NextActions: [new ActionItem("Review core requirements", "High", 15)],
-            UsedFallback: true);
+        var response = await chatClient.GetResponseAsync<AnalysisResult>(prompt, cancellationToken: ct);
+        // The offline client fills the schema with placeholders (0, "", "[Fallback] ..."): flag them, never store them as real.
+        return new Analysis(response.Result, response.ModelId == DeterministicFallbackChatClient.ModelId);
     }
 }
 ```
+
+When placeholder output is not usable for a feature, branch on `UsedFallback` (show "AI unavailable", queue a retry, or apply a slice-specific heuristic) instead of catching exceptions around `IChatClient`.
 
 ---
 
@@ -137,6 +124,8 @@ static async IAsyncEnumerable<string> StreamTokensAsync(
 }
 ```
 
+The scaffolded `/api/ai/stream` yields `SseItem<string>` instead, so it can end with a `fallback` event when `update.ModelId` shows the offline client answered ([`AiEndpoints.cs`](../.specify/templates/app/src/NovApp/Features/Ai/AiEndpoints.cs)).
+
 ---
 
 ## 5. Core Pattern 4: Tool Calling & Model Context Protocol (MCP) — scaffolded
@@ -154,7 +143,7 @@ Two consumers use the same functions:
 
 | Consumer | How |
 | :--- | :--- |
-| In-app assistant (`/api/ai/chat`, `/api/ai/stream`) | `ChatOptions { Tools = [.. IEnumerable<AITool>] }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls |
+| In-app assistant (`/api/ai/chat`, `/api/ai/stream`) | `ChatOptions { Tools = ... }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls. Tools marked `AdditionalProperties[AiEndpoints.WritesData]` reach this anonymous chat only in Development or with `Ai:WriteTools=true` |
 | External agents over **MCP** (`/mcp`, Streamable HTTP, `ModelContextProtocol.AspNetCore` 2.4) | every `AIFunction` becomes an `McpServerTool`; `claude mcp add --transport http myapp http://localhost:<port>/mcp` |
 
 Rules:

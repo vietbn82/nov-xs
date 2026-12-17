@@ -56,6 +56,7 @@ const server = http.createServer((req, res) => {
       if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
       for (const t of ['Hello ', 'from ', 'the ', 'mock.']) res.write(`event: token\ndata: ${t}\n\n`);
+      res.write('event: fallback\ndata: offline\n\n'); // must flip the status line, never reach the bubble
       res.end();
     });
     return;
@@ -317,7 +318,7 @@ async function main() {
     await behaviour('ai-stream-reply', async () => {
       await evaluate(`window.TopLayer.openModal('app-ai-drawer')`);
       await evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = 'hi'; a.querySelector('form').requestSubmit(); })()`);
-      await until(`[...document.querySelectorAll('#app-ai-drawer .ai-bubble--bot')].some((b) => b.textContent === 'Hello from the mock.') && document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`);
+      await until(`[...document.querySelectorAll('#app-ai-drawer .ai-bubble--bot')].some((b) => b.textContent === 'Hello from the mock.') && document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false' && document.querySelector('#app-ai-drawer [data-role="status"]').textContent.includes('offline')`);
     });
     await behaviour('ai-multi-turn-history', async () => {
       // Second turn: the request must carry the first exchange as history (the server is stateless).

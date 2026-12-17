@@ -15,7 +15,11 @@ namespace NovApp.Infrastructure;
 /// </summary>
 public sealed class DeterministicFallbackChatClient : IChatClient
 {
-    private readonly ChatClientMetadata _metadata = new("DeterministicFallback", new Uri("http://localhost"), "offline-v1");
+    /// <summary>ModelId on every response and update from this client: callers check it to tell a fallback answer
+    /// (placeholder text or default-valued structured output) from a real model's.</summary>
+    public const string ModelId = "offline-v1";
+
+    private readonly ChatClientMetadata _metadata = new("DeterministicFallback", new Uri("http://localhost"), ModelId);
 
     public Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages,
@@ -33,7 +37,7 @@ public sealed class DeterministicFallbackChatClient : IChatClient
 
         if (PlanToolCall(lastUserText, options) is { } call)
         {
-            return Task.FromResult(new ChatResponse([new ChatMessage(ChatRole.Assistant, [call])]) { ModelId = "offline-v1" });
+            return Task.FromResult(new ChatResponse([new ChatMessage(ChatRole.Assistant, [call])]) { ModelId = ModelId });
         }
 
         var content = options?.ResponseFormat is ChatResponseFormatJson jsonFormat
@@ -43,7 +47,7 @@ public sealed class DeterministicFallbackChatClient : IChatClient
         return Task.FromResult(Reply(content));
     }
 
-    private static ChatResponse Reply(string text) => new([new ChatMessage(ChatRole.Assistant, text)]) { ModelId = "offline-v1" };
+    private static ChatResponse Reply(string text) => new([new ChatMessage(ChatRole.Assistant, text)]) { ModelId = ModelId };
 
     // "list books" -> *_list; "find banana bread" -> *_search(query: "banana bread"). The tool whose slice name
     // appears in the prompt wins, else the first one.
@@ -70,14 +74,14 @@ public sealed class DeterministicFallbackChatClient : IChatClient
         var response = await GetResponseAsync(messages, options, cancellationToken);
         if (response.Messages[0].Contents.OfType<FunctionCallContent>().Any())
         {
-            yield return new ChatResponseUpdate(ChatRole.Assistant, response.Messages[0].Contents); // tool calls stream as one update
+            yield return new ChatResponseUpdate(ChatRole.Assistant, response.Messages[0].Contents) { ModelId = ModelId }; // tool calls stream as one update
             yield break;
         }
 
         foreach (var word in (response.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return new ChatResponseUpdate(ChatRole.Assistant, $"{word} ");
+            yield return new ChatResponseUpdate(ChatRole.Assistant, $"{word} ") { ModelId = ModelId };
         }
     }
 

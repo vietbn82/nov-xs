@@ -6,7 +6,7 @@
 #   ./vibe.ps1 theme [preview|list|apply]   -> Preview and apply 22+ studio-grade UI themes
 #   ./vibe.ps1 slice <SliceName>            -> Add a new vertical slice + isolated UI component
 #   ./vibe.ps1 run                          -> Run the .NET 10 app
-#   ./vibe.ps1 check                        -> Run tests + Unbreakable UI audit + headless browser suite
+#   ./vibe.ps1 check [-SkipBrowser]         -> Run tests + Unbreakable UI audit + headless browser suite (fails without Node)
 #   ./vibe.ps1 upgrade [TemplatePath]       -> Refresh toolkit files from a newer Nov-XS template
 #   ./vibe.ps1 publish                      -> Build a container image (SDK, no Dockerfile); tarball when Docker is off
 param(
@@ -24,7 +24,9 @@ param(
     [string]$Layout = '',
     [string]$Mission = '',
 
-    [switch]$Here
+    [switch]$Here,
+
+    [switch]$SkipBrowser
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -120,11 +122,15 @@ switch ($Command) {
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         $webRoot = Find-WebRoot $root
         $suite = Join-Path $root '.agents/skills/ui-dod-audit/scripts/browser-audit.mjs'
-        if ($webRoot -and (Test-Path -LiteralPath $suite) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+        if (-not $webRoot -or $SkipBrowser) {
+            Write-Host "skipped: browser suite ($(if ($SkipBrowser) { '-SkipBrowser' } else { 'no app here' }))" -ForegroundColor DarkYellow
+        } elseif (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+            # Fail closed: a gate that quietly skips half its checks still reads as green.
+            Write-Host "❌ browser suite needs Node.js 22+ and Chrome/Edge (or CHROME_PATH). Install them, or pass -SkipBrowser to skip it explicitly." -ForegroundColor Red
+            exit 1
+        } else {
             node $suite --web-root $webRoot --out (Join-Path $root '.ui-audit')
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        } else {
-            Write-Host "skipped: browser suite (needs an app plus Node.js; Chrome/Edge or CHROME_PATH)" -ForegroundColor DarkYellow
         }
     }
     'upgrade' {
