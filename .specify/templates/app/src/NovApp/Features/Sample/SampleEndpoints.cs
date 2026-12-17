@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 using Microsoft.Extensions.AI;
+using ModelContextProtocol.Server;
 using NovApp.Features.Ai;
 using NovApp.Infrastructure;
 
@@ -38,8 +40,15 @@ public static class SampleEndpoints
             {
                 Name = "sample_create",
                 Description = "Creates a Sample item. title: up to 200 characters; notes: optional, up to 2000 characters.",
-                AdditionalProperties = new Dictionary<string, object?> { [AiEndpoints.WritesData] = true }, // kept from anonymous chat outside Development
-            }));
+                AdditionalProperties = new Dictionary<string, object?> { [AiEndpoints.WritesData] = true }, // chat asks the user first
+            }))
+        // MCP extras for external agents: the latest items as a resource, and a ready-made prompt (a slash command in Claude Code).
+        .AddSingleton(sp => McpServerResource.Create(
+            async (CancellationToken ct) => JsonSerializer.Serialize(await sp.GetRequiredService<SampleService>().GetAllAsync(50, ct), JsonSerializerOptions.Web),
+            new McpServerResourceCreateOptions { UriTemplate = "sample://items", Name = "sample_items", MimeType = "application/json", Description = "The 50 most recently updated Sample items." }))
+        .AddSingleton(_ => McpServerPrompt.Create(
+            () => "Call sample_list, summarise the Sample items in a few bullets, then suggest the next 3 actions.",
+            new McpServerPromptCreateOptions { Name = "sample_review", Description = "Review the Sample items and suggest next actions." }));
 
     public static IEndpointRouteBuilder MapSampleEndpoints(this IEndpointRouteBuilder app)
     {

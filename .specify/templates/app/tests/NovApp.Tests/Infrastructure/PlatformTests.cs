@@ -90,11 +90,18 @@ public sealed class PlatformTests : IDisposable
         using var http = CreateClient();
         await using var mcp = await McpClient.CreateAsync(McpTransport(http), cancellationToken: Ct);
 
-        (await mcp.ListToolsAsync(cancellationToken: Ct)).Select(t => t.Name).Should().Contain(["sample_list", "sample_create"]);
+        var tools = await mcp.ListToolsAsync(cancellationToken: Ct);
+        tools.Select(t => t.Name).Should().Contain(["sample_list", "sample_create"]);
+        tools.Single(t => t.Name == "sample_list").ProtocolTool.Annotations?.ReadOnlyHint.Should().BeTrue();
+        tools.Single(t => t.Name == "sample_create").ProtocolTool.Annotations?.ReadOnlyHint.Should().BeFalse();
+        (await mcp.ListPromptsAsync(cancellationToken: Ct)).Select(p => p.Name).Should().Contain("sample_review");
+        (await mcp.ListResourcesAsync(cancellationToken: Ct)).Select(r => r.Uri).Should().Contain("sample://items");
 
         var result = await mcp.CallToolAsync("sample_create", new Dictionary<string, object?> { ["title"] = "created over MCP" }, cancellationToken: Ct);
         result.IsError.Should().NotBe(true);
         (await http.GetStringAsync("/api/sample", Ct)).Should().Contain("created over MCP");
+        var resource = await mcp.ReadResourceAsync("sample://items", cancellationToken: Ct);
+        resource.Contents.OfType<ModelContextProtocol.Protocol.TextResourceContents>().Single().Text.Should().Contain("created over MCP");
     }
 
     [Fact]
@@ -247,23 +254,53 @@ public sealed class PlatformTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Development", null, true)]
-    [InlineData("Production", null, false)]
-    [InlineData("Production", "true", true)]
-    public async Task AiChat_WriteTools_ReachAnonymousChatOnlyInDevelopmentOrWhenEnabled(string environment, string? writeTools, bool offered)
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task AiChat_WriteTools_AlwaysNeedApproval(string environment)
     {
         var provider = new CapturingChatClient();
-        using var client = CreateClient(environment, configure: b =>
-        {
-            if (writeTools is not null) b.UseSetting("Ai:WriteTools", writeTools);
-            b.ConfigureTestServices(s => s.AddSingleton<IChatClient>(provider));
-        });
+        using var client = CreateClient(environment, configure: b => b.ConfigureTestServices(s => s.AddSingleton<IChatClient>(provider)));
 
         var reply = await (await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("hi"), Ct)).Content.ReadFromJsonAsync<AiChatResponse>(Ct);
 
         reply!.Fallback.Should().BeFalse("a real provider answered");
-        provider.ToolNames.Should().Contain("sample_list");
-        provider.ToolNames.Contains("sample_create").Should().Be(offered);
+#pragma warning disable MEAI001 // ApprovalRequiredAIFunction is [Experimental] in Microsoft.Extensions.AI 10.11
+        provider.Tools.Single(t => t.Name == "sample_list").Should().NotBeAssignableTo<ApprovalRequiredAIFunction>();
+        provider.Tools.Single(t => t.Name == "sample_create").Should().BeAssignableTo<ApprovalRequiredAIFunction>("writes wait for the user in every environment");
+#pragma warning restore MEAI001
+    }
+
+    [Fact]
+    public async Task AiChat_WriteToolCall_RunsOnlyAfterTheUserApproves()
+    {
+        using var client = CreateClient();
+        async Task<AiChatResponse> Chat(AiPromptRequest request)
+        {
+            var response = await client.PostAsJsonAsync("/api/ai/chat", request, Ct);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<AiChatResponse>(Ct))!;
+        }
+
+        // The offline agent plans sample_create; the loop stops and hands the call to the user instead of running it.
+        var asked = await Chat(new AiPromptRequest("add Oat milk"));
+        asked.Approval.Should().NotBeNull();
+        asked.Approval!.Tool.Should().Be("sample_create");
+        asked.Approval.Arguments!["title"]!.ToString().Should().Be("Oat milk");
+        (await client.GetStringAsync("/api/sample", Ct)).Should().NotContain("Oat milk", "nothing runs before approval");
+
+        var denied = await Chat(new AiPromptRequest("add Oat milk", Decision: new AiDecision(asked.Approval.Token, Approved: false)));
+        denied.Approval.Should().BeNull();
+        (await client.GetStringAsync("/api/sample", Ct)).Should().NotContain("Oat milk");
+
+        var approved = await Chat(new AiPromptRequest("add Oat milk", Decision: new AiDecision(asked.Approval.Token, Approved: true)));
+        approved.Reply.Should().Contain("Oat milk");
+        (await client.GetStringAsync("/api/sample", Ct)).Should().Contain("Oat milk");
+
+        var forged = await client.PostAsJsonAsync("/api/ai/chat", new AiPromptRequest("add x", Decision: new AiDecision(asked.Approval.Token + "x", true)), Ct);
+        forged.StatusCode.Should().Be(HttpStatusCode.BadRequest, "the token is server-signed, so edited arguments can't be smuggled in");
+
+        var stream = await client.PostAsJsonAsync("/api/ai/stream", new AiPromptRequest("add Soy milk"), Ct);
+        (await stream.Content.ReadAsStringAsync(Ct)).Should().Contain("event: approval").And.Contain("sample_create");
     }
 
     [Fact]
@@ -286,11 +323,11 @@ public sealed class PlatformTests : IDisposable
     /// <summary>A provider that records the tools it was offered and answers as a real model would.</summary>
     private sealed class CapturingChatClient : IChatClient
     {
-        public List<string> ToolNames { get; } = [];
+        public List<AITool> Tools { get; } = [];
 
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
-            ToolNames.AddRange(options?.Tools?.Select(t => t.Name) ?? []);
+            Tools.AddRange(options?.Tools ?? []);
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")) { ModelId = "test-model" });
         }
 

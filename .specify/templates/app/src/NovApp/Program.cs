@@ -93,11 +93,17 @@ builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true);
 builder.Services.AddOptions<McpServerOptions>().Configure<IEnumerable<AITool>>((options, tools) =>
 {
     options.ToolCollection ??= new();
-    foreach (var tool in tools.OfType<AIFunction>()) options.ToolCollection.Add(McpServerTool.Create(tool));
+    // ReadOnly hint for tools that don't change data, so MCP clients can auto-approve reads and confirm writes.
+    foreach (var tool in tools.OfType<AIFunction>())
+    {
+        options.ToolCollection.Add(McpServerTool.Create(tool, new McpServerToolCreateOptions { ReadOnly = !tool.AdditionalProperties.ContainsKey(AiEndpoints.WritesData) }));
+    }
 });
+// Signs pending tool approvals (AiEndpoints); keys are per app instance, so a restart only voids open approvals.
+builder.Services.AddDataProtection();
 // Auth seam: every /api endpoint (slices + AI) requires this one policy, so switching on real auth is one line.
 // ponytail: open by default because auth is app-specific; replace the assertion with p.RequireAuthenticatedUser()
-// after builder.Services.AddAuthentication(...) (cookies, JWT bearer, Entra ID, ...), then set Ai:WriteTools=true.
+// after builder.Services.AddAuthentication(...) (cookies, JWT bearer, Entra ID, ...).
 builder.Services.AddAuthorization(options => options.AddPolicy(Program.ApiPolicy, p => p.RequireAssertion(_ => true)));
 builder.Services.AddRateLimiter(options =>
 {
@@ -164,9 +170,8 @@ app.UseRateLimiter();
 app.UseRequestTimeouts();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
-// Write tools (e.g. *_create) reach the anonymous in-app chat only in Development or with Ai:WriteTools=true;
-// MCP keeps every tool because it sits behind its own key.
-app.MapAiEndpoints(writeTools: app.Environment.IsDevelopment() || ai.GetValue("WriteTools", false));
+// In-app chat: data-changing tools (e.g. *_create) run only after the user approves them in the assistant.
+app.MapAiEndpoints();
 if (mcpEnabled)
 {
     app.MapMcp("/mcp").RequireRateLimiting(AiEndpoints.RateLimitPolicy);
