@@ -1,5 +1,6 @@
 // Headless Chrome verification for Nov-XS layouts, themes and app shell.
 // Usage: node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot [--out .ui-audit]
+//        [--app-dll src/<App>/bin/Debug/net10.0/<App>.dll]  (also runs the CRUD + AI flows against the real app)
 // Checks per viewport (375px, 1440px): UiHealthProbe geometry for every layout and theme,
 // WCAG contrast (text, muted text, button text) for every theme, console + CSP errors (served under the app's
 // production CSP from Program.cs), the app shell overlays, and accessible names of every interactive control.
@@ -10,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { startApp } from './real-backend.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const webRoot = path.resolve(arg('--web-root') ?? process.env.NOVXS_WEB_ROOT ?? '');
@@ -18,6 +20,7 @@ if (!arg('--web-root') && !process.env.NOVXS_WEB_ROOT || !fs.existsSync(path.joi
   process.exit(2);
 }
 const outDir = path.resolve(arg('--out') ?? '.ui-audit');
+const appDll = arg('--app-dll') && path.resolve(arg('--app-dll'));
 fs.mkdirSync(outDir, { recursive: true });
 
 // Serve the app under its production Content-Security-Policy (read from ../Program.cs), so a CSP violation fails the suite.
@@ -52,7 +55,9 @@ const server = http.createServer((req, res) => {
     let raw = '';
     req.on('data', (chunk) => (raw += chunk));
     req.on('end', () => {
-      aiRequests.push(JSON.parse(raw || '{}'));
+      const body = JSON.parse(raw || '{}');
+      aiRequests.push({ path: urlPath, ...body });
+      if (body.prompt === 'rate-limit-probe') return json(res, 429, { title: 'Too Many Requests', status: 429 });
       if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
       for (const t of ['Hello ', 'from ', 'the ', 'mock.']) res.write(`event: token\ndata: ${t}\n\n`);
@@ -262,7 +267,7 @@ async function main() {
       }
     }
     // Behaviour checks on the app shell (last viewport): keyboard combobox, real backdrop click, toast role, slice CRUD, AI stream.
-    const until = (expr) => evaluate(`new Promise((ok, fail) => { const t = Date.now(); (function poll() { if (${expr}) ok(true); else if (Date.now() - t > 3000) fail(new Error('timeout: ' + ${JSON.stringify(expr)})); else setTimeout(poll, 25); })(); })`);
+    const until = (expr, ms = 3000) => evaluate(`new Promise((ok, fail) => { const t = Date.now(); (function poll() { if (${expr}) ok(true); else if (Date.now() - t > ${ms}) fail(new Error('timeout: ' + ${JSON.stringify(expr)})); else setTimeout(poll, 25); })(); })`);
     const behaviour = async (id, fn) => {
       try { await fn(); record({ type: 'behaviour', id, viewport: 1440, passed: true, issues: [] }); }
       catch (err) { record({ type: 'behaviour', id, viewport: 1440, passed: false, issues: [err.message] }); }
@@ -290,18 +295,20 @@ async function main() {
       await evaluate(`window.AppToast.show({ title: 'Boom', variant: 'danger' })`);
       await until(`document.querySelector('.app-toast--danger[role="alert"]')`);
     });
-    await behaviour('slice-crud-inline-edit', async () => {
+    // Create -> inline edit (If-Match) -> notes survive the PUT -> delete; run against the mock and the real app.
+    const crudFlow = async (ms) => {
       const s = `document.querySelector('.slice-host')`;
       await evaluate(`(async () => { const s = ${s}; await fetch(s.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'audit item', notes: 'keep me' }) }); await s.loadItems(); })()`);
       await evaluate(`${s}.querySelector('button[data-action="edit"]').click()`);
-      await until(`document.activeElement?.matches('[data-role="edit-input"]')`);
+      await until(`document.activeElement?.matches('[data-role="edit-input"]')`, ms);
       await evaluate(`(() => { const i = document.activeElement; i.value = 'audit item edited'; i.form.requestSubmit(); })()`);
-      await until(`${s}.querySelector('[data-role="title"]')?.textContent === 'audit item edited' && document.activeElement?.dataset.action === 'edit'`);
+      await until(`${s}.querySelector('[data-role="title"]')?.textContent === 'audit item edited' && document.activeElement?.dataset.action === 'edit'`, ms);
       const saved = await evaluate(`fetch(${s}.apiBase).then((r) => r.json())`);
       if (saved[0]?.notes !== 'keep me') throw new Error(`PUT dropped notes: ${JSON.stringify(saved[0])}`);
       await evaluate(`${s}.querySelector('button[data-action="delete"]').click()`);
-      await until(`${s}.querySelector('.empty-state')`);
-    });
+      await until(`${s}.querySelector('.empty-state')`, ms);
+    };
+    await behaviour('slice-crud-inline-edit', () => crudFlow());
     await behaviour('slice-stale-edit-412', async () => {
       // Someone else saves while we edit: our PUT carries the old ETag, gets 412, and the UI reloads the winner.
       const s = `document.querySelector('.slice-host')`;
@@ -329,6 +336,50 @@ async function main() {
       const ok = last?.prompt === 'and then?' && last.history?.length === 2 && last.history[0].role === 'user' && last.history[0].text === 'hi' && last.history[1].role === 'assistant';
       if (!ok) throw new Error(`unexpected second-turn payload: ${JSON.stringify(last)}`);
     });
+    const ask = (prompt) => evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = ${JSON.stringify(prompt)}; a.querySelector('form').requestSubmit(); })()`);
+    const lastBot = `[...document.querySelectorAll('#app-ai-drawer .ai-bubble--bot')].at(-1)`;
+    const idle = `document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`;
+    await behaviour('ai-rate-limit-no-retry', async () => {
+      // A 429 on /stream must surface, not silently spend a second request on /chat.
+      await ask('rate-limit-probe');
+      await until(`${lastBot}?.classList.contains('ai-bubble--error') && ${lastBot}.textContent.includes('Too Many') && ${idle}`);
+      const sent = await evaluate(`fetch('/__mock/ai-requests').then((r) => r.json())`);
+      if (sent.some((r) => r.path === '/api/ai/chat' && r.prompt === 'rate-limit-probe')) throw new Error('429 on /stream was retried on /chat');
+    });
+
+    // Real backend: the same flows against the actual app, under its real CSP, API validation and offline AI agent.
+    if (appDll) {
+      const app = await startApp(appDll, path.dirname(path.dirname(path.dirname(path.dirname(appDll)))));
+      try {
+        const REAL_MS = 15000; // first requests JIT + open SQLite
+        const s = `document.querySelector('.slice-host')`;
+        await behaviour('real-app-loads', async () => {
+          await navigate(`${app.url}/`);
+          await until(`${s} && !document.querySelector('.skeleton') && ${s}.querySelector('.empty-state, [data-role="title"]')`, REAL_MS);
+        });
+        await behaviour('real-slice-crud', () => crudFlow(REAL_MS));
+        const slug = await evaluate(`${s}.apiBase.split('/').pop()`);
+        await behaviour('real-ai-tool-loop', async () => {
+          await evaluate(`fetch(${s}.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Real chat item' }) })`);
+          await evaluate(`window.TopLayer.openModal('app-ai-drawer')`);
+          await ask(`list ${slug}`);
+          await until(`${lastBot}?.textContent.includes('Real chat item') && ${idle} && document.querySelector('#app-ai-drawer [data-role="status"]').textContent.includes('offline')`, REAL_MS);
+        });
+        await behaviour('real-ai-approval', async () => {
+          // The write tool waits for the user: Approve sends the server-signed token back and the item is created.
+          await ask(`add Approved by audit to ${slug}`);
+          await until(`document.querySelector('#app-ai-drawer .ai-approval button') && ${idle}`, REAL_MS);
+          const before = await evaluate(`fetch(${s}.apiBase).then((r) => r.text())`);
+          if (before.includes('Approved by audit')) throw new Error('write tool ran before approval');
+          await evaluate(`document.querySelector('#app-ai-drawer .ai-approval button').click()`);
+          await until(`!document.querySelector('#app-ai-drawer .ai-approval') && ${lastBot}?.textContent.includes('Approved by audit') && ${idle}`, REAL_MS);
+          const after = await evaluate(`fetch(${s}.apiBase).then((r) => r.text())`);
+          if (!after.includes('Approved by audit')) throw new Error('approved call did not create the item');
+        });
+      } finally {
+        app.stop();
+      }
+    }
     if (errors.length) record({ type: 'console', id: 'errors', viewport: 0, passed: false, issues: errors });
   } finally {
     ws.close();

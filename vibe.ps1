@@ -129,7 +129,9 @@ switch ($Command) {
             Write-Host "❌ browser suite needs Node.js 22+ and Chrome/Edge (or CHROME_PATH). Install them, or pass -SkipBrowser to skip it explicitly." -ForegroundColor Red
             exit 1
         } else {
-            node $suite --web-root $webRoot --out (Join-Path $root '.ui-audit')
+            # The test step just built the app: the suite also runs its CRUD + AI flows against the real backend.
+            $appArgs = if ($proj) { @('--app-dll', (Join-Path $proj.DirectoryName "bin/Debug/net10.0/$appName.dll")) } else { @() }
+            node $suite --web-root $webRoot --out (Join-Path $root '.ui-audit') @appArgs
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
         }
     }
