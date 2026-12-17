@@ -143,14 +143,16 @@ Two consumers use the same functions:
 
 | Consumer | How |
 | :--- | :--- |
-| In-app assistant (`/api/ai/chat`, `/api/ai/stream`) | `ChatOptions { Tools = ... }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls. Tools marked `AdditionalProperties[AiEndpoints.WritesData]` reach this anonymous chat only in Development or with `Ai:WriteTools=true` |
-| External agents over **MCP** (`/mcp`, Streamable HTTP, `ModelContextProtocol.AspNetCore` 2.4) | every `AIFunction` becomes an `McpServerTool`; `claude mcp add --transport http myapp http://localhost:<port>/mcp` |
+| In-app assistant (`/api/ai/chat`, `/api/ai/stream`) | `ChatOptions { Tools = ... }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls. Tools marked `AdditionalProperties[AiEndpoints.WritesData]` are wrapped in `ApprovalRequiredAIFunction`: the loop stops and the user approves or denies (below) |
+| External agents over **MCP** (`/mcp`, Streamable HTTP, `ModelContextProtocol.AspNetCore` 2.4) | every `AIFunction` becomes an `McpServerTool` (`ReadOnly` hint unless it writes), plus each slice's `<slice>://items` resource and `<slice>_review` prompt; `claude mcp add --transport http myapp http://localhost:<port>/mcp` |
+
+**Human in the loop (stateless).** When the loop stops on a write tool, `/api/ai/chat` returns `approval: { token, tool, arguments }` (`/api/ai/stream` sends an `approval` SSE event). The token is a time-limited `IDataProtector` payload of the exact call, so the browser can show the arguments but not change them. The client re-sends the same prompt with `decision: { token, approved }`; the server rebuilds `ToolApprovalRequestContent` + `ToolApprovalResponseContent` and `UseFunctionInvocation` runs or rejects the call. A forged or expired token is a 400.
 
 Rules:
 - Validate tool arguments like HTTP input (`Validator.ValidateObject`): a model is an untrusted caller.
-- No destructive tools by default; wrap them in `ApprovalRequiredAIFunction` if an agent must delete.
+- Mark data-changing tools `WritesData` so they need approval in chat; add delete tools only with that marker.
 - `/mcp` is on in Development only; elsewhere it needs `Mcp:Enabled=true` **and** `Mcp:ApiKey` (bearer token, constant-time compare).
-- Offline, `DeterministicFallbackChatClient` is a tiny planner ("list …" → `*_list`, "find <q>" → `*_search`), so the tool loop runs for real in tests and CI.
+- Offline, `DeterministicFallbackChatClient` is a tiny planner ("list …" → `*_list`, "find <q>" → `*_search`, "add <title>" → `*_create`, held for approval), so the tool loop runs for real in tests and CI.
 
 ---
 

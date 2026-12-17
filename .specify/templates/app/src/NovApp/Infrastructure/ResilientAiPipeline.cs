@@ -49,20 +49,22 @@ public sealed class DeterministicFallbackChatClient : IChatClient
 
     private static ChatResponse Reply(string text) => new([new ChatMessage(ChatRole.Assistant, text)]) { ModelId = ModelId };
 
-    // "list books" -> *_list; "find banana bread" -> *_search(query: "banana bread"). The tool whose slice name
+    // "list books" -> *_list; "find banana bread" -> *_search(query: "banana bread"); "add oat milk" ->
+    // *_create(title: "oat milk"), which the function-invocation loop holds for approval. The tool whose slice name
     // appears in the prompt wins, else the first one.
     private static FunctionCallContent? PlanToolCall(string prompt, ChatOptions? options)
     {
         if (options?.Tools is not { Count: > 0 } tools) return null;
-        var match = Regex.Match(prompt, @"^(?:(?<list>list|show)|(?:find|search)\s+(?<query>.+))", RegexOptions.IgnoreCase);
+        var match = Regex.Match(prompt, @"^(?:(?<list>list|show)|(?:find|search)\s+(?<query>.+)|(?:add|create)\s+(?<title>.+))", RegexOptions.IgnoreCase);
         if (!match.Success) return null;
-        var suffix = match.Groups["list"].Success ? "_list" : "_search";
+        var suffix = match.Groups["list"].Success ? "_list" : match.Groups["title"].Success ? "_create" : "_search";
         var tool = tools.OfType<AIFunction>()
             .Where(t => t.Name.EndsWith(suffix, StringComparison.Ordinal))
             .OrderByDescending(t => prompt.Contains(t.Name[..^suffix.Length], StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
         var arguments = new Dictionary<string, object?>();
         if (suffix == "_search") arguments["query"] = match.Groups["query"].Value.Trim();
+        if (suffix == "_create") arguments["title"] = match.Groups["title"].Value.Trim();
         return tool is null ? null : new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, arguments);
     }
 

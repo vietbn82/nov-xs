@@ -33,7 +33,7 @@ The scaffold already wires failover: with `Ai:Model` empty every slice runs on `
 
 ## 4. Expose the Feature as Tools (agent + MCP)
 
-Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, mark every tool that changes data with `AdditionalProperties = { [AiEndpoints.WritesData] = true }` (it then stays out of the anonymous chat outside Development), and never add destructive tools without `ApprovalRequiredAIFunction`. Slice endpoint groups call `.RequireAuthorization(Program.ApiPolicy)`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
+Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, mark every tool that changes data with `AdditionalProperties = { [AiEndpoints.WritesData] = true }` (the in-app chat then holds the call for the user's Approve/Deny, and MCP clients see it as not read-only). For external agents, also register an `McpServerResource` (`<slice>://items`) and an `McpServerPrompt` (`<slice>_review`) as the golden slice does. Slice endpoint groups call `.RequireAuthorization(Program.ApiPolicy)`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
 
 ## 5. Write Deterministic xUnit Tests
 

@@ -3,7 +3,7 @@
 // stateless); the server-side agent can call the slices' tools (try "list" or "find <words>"). The log is aria-busy while streaming, so screen readers announce
 // each finished reply once instead of every token.
 
-const GREETING = '👋 Hi! Ask about your data ("list", "find <words>") or for a summary or draft.';
+const GREETING = '👋 Hi! Ask about your data ("list", "find <words>", "add <title>") or for a summary or draft.';
 const MAX_TURNS = 20;
 const CHIPS = [
   ['📋 List items', 'list'],
@@ -13,6 +13,12 @@ const CHIPS = [
 
 const post = (url, payload, signal) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal });
+
+// ProblemDetails (validation: the first field error) -> Error with a readable message.
+const problem = async (res) => {
+  const body = await res.json().catch(() => ({}));
+  return new Error(Object.values(body.errors ?? {})[0]?.[0] ?? body.detail ?? body.title ?? `HTTP ${res.status}`);
+};
 
 class AppAiAssistant extends HTMLElement {
   #abort = null;
@@ -66,19 +72,20 @@ class AppAiAssistant extends HTMLElement {
     this.#abort?.abort();
   }
 
-  async submit(prompt) {
+  // decision = { token, approved }: continues a tool call the server held for approval (same prompt, unary only).
+  async submit(prompt, decision = null) {
     const abort = (this.#abort = new AbortController());
-    this.addMessage('user', prompt);
-    this.inputEl.value = '';
+    if (!decision) { this.addMessage('user', prompt); this.inputEl.value = ''; }
     const bubble = this.addMessage('bot', '');
     this.setBusy(true);
-    const payload = { prompt, history: this.#history.slice(-MAX_TURNS) };
+    const payload = { prompt, history: this.#history.slice(-MAX_TURNS), ...(decision && { decision }) };
     let offline = false;
     try {
-      const reply = (await this.stream(payload, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); }))
+      const reply = (decision ? null : await this.stream(payload, abort.signal, (text) => { bubble.textContent = text; this.scrollToEnd(); }))
         ?? (await this.unary(payload, abort.signal));
       bubble.textContent = reply.text;
       offline = reply.offline;
+      if (reply.approval) return this.askApproval(bubble, prompt, reply.approval); // history waits for the outcome
       // Only completed exchanges join the history; the server caps each turn at 4000 characters.
       this.#history.push({ role: 'user', text: prompt }, { role: 'assistant', text: bubble.textContent.slice(0, 4000) });
       this.#history = this.#history.slice(-MAX_TURNS);
@@ -95,14 +102,33 @@ class AppAiAssistant extends HTMLElement {
     }
   }
 
-  // Returns { text, offline }, or null when the stream endpoint is unavailable (caller falls back).
+  // A data-changing tool call waits for the user. The token goes back unchanged: the server signed the call.
+  askApproval(bubble, prompt, { token, tool, arguments: args }) {
+    bubble.textContent = `Allow ${tool} ${JSON.stringify(args ?? {})}?`;
+    const bar = document.createElement('div');
+    bar.className = 'l-cluster ai-approval';
+    for (const [label, approved] of [['Approve', true], ['Deny', false]]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = approved ? 'btn btn--ai' : 'btn btn--ghost';
+      btn.textContent = label;
+      btn.addEventListener('click', () => { if (this.#abort) return; bar.remove(); this.submit(prompt, { token, approved }); });
+      bar.append(btn);
+    }
+    bubble.append(bar);
+  }
+
+  // Returns { text, offline, approval }, or null only when there is no stream route (404/405): then /chat answers.
+  // Any other error (429, 504, 400) is thrown, so a rate-limited request is never spent twice.
   async stream(payload, signal, onText) {
     const res = await post('/api/ai/stream', payload, signal);
-    if (!res.ok || !res.body) return null;
+    if (res.status === 404 || res.status === 405 || (res.ok && !res.body)) return null;
+    if (!res.ok) throw await problem(res);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
     let text = '';
     let offline = false;
+    let approval = null;
     for (;;) {
       const { done, value } = await reader.read();
       buffer = (buffer + (value ?? '')).replace(/\r\n?/g, '\n');
@@ -111,19 +137,21 @@ class AppAiAssistant extends HTMLElement {
       for (const event of events) {
         // SSE: an event's data is its `data:` lines joined by newlines (one optional space after the colon).
         const lines = event.split('\n');
-        if (lines.some((l) => l.trim() === 'event: fallback')) { offline = true; continue; }
+        const type = lines.find((l) => l.startsWith('event:'))?.slice(6).trim();
         const data = lines.filter((l) => l.startsWith('data:')).map((l) => l.slice(l.startsWith('data: ') ? 6 : 5));
-        if (data.length) { text += data.join('\n'); onText(text); }
+        if (type === 'fallback') offline = true;
+        else if (type === 'approval') approval = JSON.parse(data.join('\n'));
+        else if (data.length) { text += data.join('\n'); onText(text); }
       }
-      if (done) return { text, offline };
+      if (done) return { text, offline, approval };
     }
   }
 
   async unary(payload, signal) {
     const res = await post('/api/ai/chat', payload, signal);
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.detail ?? body.title ?? `HTTP ${res.status}`); // ProblemDetails
-    return { text: body.reply ?? '', offline: body.fallback === true };
+    if (!res.ok) throw await problem(res);
+    const body = await res.json();
+    return { text: body.reply ?? '', offline: body.fallback === true, approval: body.approval ?? null };
   }
 
   addMessage(role, text) {
