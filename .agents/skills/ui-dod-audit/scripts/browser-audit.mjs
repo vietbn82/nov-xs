@@ -351,11 +351,11 @@ async function main() {
     if (appDll) {
       const app = await startApp(appDll, path.dirname(path.dirname(path.dirname(path.dirname(appDll)))));
       try {
-        const REAL_MS = 15000; // first requests JIT + open SQLite
+        const REAL_MS = 12000; // first requests JIT + open SQLite; under the 15s CDP call timeout so `until` reports the expression
         const s = `document.querySelector('.slice-host')`;
         await behaviour('real-app-loads', async () => {
           await navigate(`${app.url}/`);
-          await until(`${s} && !document.querySelector('.skeleton') && ${s}.querySelector('.empty-state, [data-role="title"]')`, REAL_MS);
+          await until(`${s} && !document.querySelector('.skeleton') && ${s}.querySelector('.empty-state, [data-role="title"]') && !${s}.querySelector('[data-action="retry"]')`, REAL_MS); // loaded, not the error state
         });
         await behaviour('real-slice-crud', () => crudFlow(REAL_MS));
         const slug = await evaluate(`${s}.apiBase.split('/').pop()`);
