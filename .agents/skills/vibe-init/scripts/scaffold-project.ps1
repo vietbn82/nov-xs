@@ -45,6 +45,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.specify') -PathType Cont
             Copy-Item -LiteralPath $srcItem -Destination $repoRoot -Recurse -Force
         }
     }
+    # MIT asks for the notice to travel with the copied toolkit; it stays under .specify so the app's own license is the owner's call.
+    $license = Join-Path $templateRoot 'LICENSE'
+    if (Test-Path -LiteralPath $license) { Copy-Item -LiteralPath $license -Destination (Join-Path $repoRoot '.specify/LICENSE') -Force }
     # Build output of the golden app (if someone ran it in the template) is not part of the toolkit.
     Get-ChildItem -LiteralPath (Get-GoldenRoot $repoRoot) -Recurse -Directory |
         Where-Object Name -in 'bin', 'obj', 'Data', 'TestResults' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue

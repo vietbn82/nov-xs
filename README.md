@@ -69,3 +69,7 @@ Nov-xs/
     ├── STANDARDIZED_BLUEPRINT.md          # .NET 10 Minimal APIs & SQLite WAL Hybrid Store
     └── AI_ENGINEERING_BLUEPRINT.md        # Microsoft.Extensions.AI, Structured Output, SSE & Vector SIMD
 ```
+
+## License
+
+[MIT](LICENSE). Apps scaffolded with `vibe new` carry the toolkit notice in `.specify/LICENSE`; your app's own license is your choice.
