@@ -1,13 +1,17 @@
 // Isolated Vertical Slice Web Component Template
 // Enforces 4-state completeness (Loading, Empty, Populated, Error) and scoped this.querySelector() isolation.
 // CRUD against /api/sample: create (form), inline edit (Edit -> Enter saves, Escape/blur cancels), delete.
+// Reloads when another component changes data (the AI assistant dispatches 'app:data-changed' after an approved write).
 
 class SliceSample extends HTMLElement {
   items = new Map();
   editingId = null;
   loadCtrl = null;
 
+  onDataChanged = () => this.loadItems();
+
   connectedCallback() {
+    document.addEventListener('app:data-changed', this.onDataChanged);
     if (!this.hasAttribute('rendered')) {
       this.setAttribute('rendered', 'true');
       this.classList.add('slice-host'); // custom elements are display:inline by default
@@ -19,6 +23,7 @@ class SliceSample extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.removeEventListener('app:data-changed', this.onDataChanged);
     this.loadCtrl?.abort();
   }
 
@@ -34,7 +39,7 @@ class SliceSample extends HTMLElement {
           <input data-role="input" class="input-field" type="text" placeholder="Add new sample item..." required maxlength="200" aria-label="New Sample title" />
           <button type="submit" data-role="submit" class="btn">Add</button>
         </form>
-        <ul data-role="list" class="item-list" aria-live="polite">
+        <ul data-role="list" class="item-list">
           <li class="skeleton" aria-hidden="true"></li>
         </ul>
       </section>
@@ -82,9 +87,10 @@ class SliceSample extends HTMLElement {
     listEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.editingId) {
         e.preventDefault();
-        this.cancelEdit();
+        this.cancelEdit(true);
       }
     });
+    // Focus is moving to whatever the user clicked: restore the row in place (no re-render, so that click still lands).
     listEl.addEventListener('focusout', (e) => {
       if (e.target.matches('[data-role="edit-input"]') && !e.target.disabled) this.cancelEdit();
     });
@@ -109,8 +115,9 @@ class SliceSample extends HTMLElement {
   }
 
   async onWriteError(err, fallback) {
-    if (err.status === 412) {
-      window.AppToast?.show({ title: 'Changed elsewhere; showing the latest version.', variant: 'info' });
+    if (err.status === 412 || err.status === 404) {
+      const title = err.status === 404 ? 'Deleted elsewhere; showing the latest items.' : 'Changed elsewhere; showing the latest version.';
+      window.AppToast?.show({ title, variant: 'info' });
       await this.loadItems();
       return;
     }
@@ -119,9 +126,10 @@ class SliceSample extends HTMLElement {
 
   startEdit(id) {
     const item = this.items.get(id);
-    const titleEl = this.querySelector(`[data-role="title"][data-id="${CSS.escape(id)}"]`);
-    if (!item || !titleEl) return;
+    if (!item) return;
     if (this.editingId) this.cancelEdit();
+    const titleEl = this.querySelector(`[data-role="title"][data-id="${CSS.escape(id)}"]`);
+    if (!titleEl) return;
     this.editingId = id;
     const form = document.createElement('form');
     form.dataset.role = 'edit-form';
@@ -142,13 +150,13 @@ class SliceSample extends HTMLElement {
     try {
       // PUT replaces the item, so send the cached notes back unchanged.
       await this.send('PUT', `${this.apiBase}/${encodeURIComponent(id)}`, { title, notes: this.items.get(id)?.notes ?? null }, this.etagOf(id));
-      this.editingId = null;
+      if (this.editingId === id) this.editingId = null; // the user may already be editing another row
       window.AppToast?.show({ title: 'Item updated', variant: 'success' });
       await this.loadItems();
-      this.focusAction('edit', id);
+      if (this.focusLost()) this.focusAction('edit', id);
     } catch (err) {
-      if (err.status === 412) {
-        this.editingId = null;
+      if (err.status === 412 || err.status === 404) {
+        if (this.editingId === id) this.editingId = null;
       } else {
         input.disabled = false;
         input.focus();
@@ -157,24 +165,41 @@ class SliceSample extends HTMLElement {
     }
   }
 
-  cancelEdit() {
+  // Puts the title back in place of the edit form; only this row changes, so other rows' buttons stay clickable.
+  cancelEdit(focus = false) {
     const id = this.editingId;
     if (!id) return;
     this.editingId = null;
-    this.renderItems();
-    this.focusAction('edit', id);
+    const form = this.querySelector('[data-role="edit-form"]');
+    const item = this.items.get(id);
+    if (form && item) {
+      const titleEl = document.createElement('span');
+      Object.assign(titleEl.dataset, { role: 'title', id });
+      titleEl.textContent = item.title;
+      form.replaceWith(titleEl);
+    }
+    if (focus) this.focusAction('edit', id);
   }
 
   async deleteItem(btn) {
+    const id = btn.dataset.id;
+    const index = [...this.items.keys()].indexOf(id);
     btn.disabled = true;
     try {
-      await this.send('DELETE', `${this.apiBase}/${encodeURIComponent(btn.dataset.id)}`, null, this.etagOf(btn.dataset.id));
+      await this.send('DELETE', `${this.apiBase}/${encodeURIComponent(id)}`, null, this.etagOf(id));
       window.AppToast?.show({ title: 'Item removed', variant: 'info' });
       await this.loadItems();
+      // The focused button is gone: keyboard users continue at the next row (or the add field), not at <body>.
+      const next = [...this.items.keys()][Math.min(index, this.items.size - 1)];
+      if (this.focusLost()) next ? this.focusAction('delete', next) : this.querySelector('[data-role="input"]').focus();
     } catch (err) {
       btn.disabled = false;
       await this.onWriteError(err, 'Unable to delete item.');
     }
+  }
+
+  focusLost() {
+    return !document.activeElement || document.activeElement === document.body;
   }
 
   focusAction(action, id) {
@@ -191,10 +216,21 @@ class SliceSample extends HTMLElement {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const items = await res.json();
       this.items = new Map(items.map((item) => [item.id, item]));
-      this.editingId = null;
+      // Keep an open edit (and what was typed) across a background reload, unless the item is gone.
+      const draft = this.editingId && this.items.has(this.editingId) && this.querySelector('[data-role="edit-input"]:not(:disabled)');
+      const keep = draft && { id: this.editingId, value: draft.value, start: draft.selectionStart, end: draft.selectionEnd };
+      this.editingId = null; // before replacing the list: removing a focused edit field fires focusout
       this.renderItems();
+      if (keep) {
+        this.startEdit(keep.id);
+        const input = this.querySelector('[data-role="edit-input"]');
+        input.value = keep.value;
+        input.setSelectionRange(keep.start, keep.end);
+      }
     } catch {
       if (ctrl.signal.aborted) return;
+      this.editingId = null;
+      this.querySelector('[data-role="count"]').textContent = '–';
       listEl.innerHTML =
         '<li class="empty-state">Offline or unable to load items. ' +
         '<button type="button" class="btn btn--ghost" data-action="retry">Retry</button></li>';

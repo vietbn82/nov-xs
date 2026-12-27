@@ -11,7 +11,7 @@
 #   ./vibe.ps1 publish                      -> Build a container image (SDK, no Dockerfile); tarball when Docker is off
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'upgrade', 'publish', 'help')]
+    [ValidateSet('new', 'slice', 'run', 'check', 'theme', 'layout', 'upgrade', 'publish', 'selftest', 'help')]
     [string]$Command = 'help',
 
     [Parameter(Position = 1)]
@@ -26,7 +26,10 @@ param(
 
     [switch]$Here,
 
-    [switch]$SkipBrowser
+    [switch]$SkipBrowser,
+
+    # upgrade: exit 1 when your copies differ from the template or template files are missing (CI, selftest).
+    [switch]$Strict
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -36,13 +39,23 @@ $root = $PSScriptRoot
 switch ($Command) {
     'new' {
         if (-not $Name) { $Name = Read-Host "App Name (e.g. PulseNotes)" }
-        $folderName = ($Name -split '[\\/]')[-1].Trim()
-        $cleanName = ConvertTo-PascalIdentifier $Name 'VibeApp'
+        # A name or a path: "PulseNotes" goes next to the toolkit, "C:\Apps\PulseNotes" or "./out/PulseNotes" goes there.
+        $path = $Name.Trim().TrimEnd('\', '/')
+        $folderName = [System.IO.Path]::GetFileName($path) # literal: Split-Path -Leaf would resolve '.' and '..' to real folders
+        if (-not $folderName -or $folderName -in '.', '..' -or $folderName -match ':$') { throw "'$Name' does not name a folder for the app. Example: ./vibe.ps1 new PulseNotes" }
+        $cleanName = ConvertTo-PascalIdentifier $folderName 'VibeApp'
         $firstSlice = ConvertTo-PascalIdentifier $(if ($SliceOrDesc) { $SliceOrDesc } else { 'Items' }) 'Items'
         if (-not $Layout) { $Layout = 'bento-grid' }
         if (-not $Mission) { $Mission = "$cleanName application" }
-        $target = if ($Here) { $root } elseif ((Split-Path $root -Leaf) -ieq $folderName -or (Split-Path $root -Leaf) -ieq $cleanName) { $root } else { Join-Path (Split-Path $root -Parent) $folderName }
+        $target = if ($Here) { $root }
+            elseif ($path -match '[\\/]') { [System.IO.Path]::GetFullPath($path, (Get-Location).Path) }
+            elseif ((Split-Path $root -Leaf) -ieq $folderName -or (Split-Path $root -Leaf) -ieq $cleanName) { $root }
+            else { Join-Path (Split-Path $root -Parent) $folderName }
         $initGit = ($target -ne $root)
+        # Never scaffold over something else (a typo can point at a parent folder or another project).
+        if ($initGit -and (Test-Path -LiteralPath $target) -and @(Get-ChildItem -LiteralPath $target -Force | Where-Object Name -ne '.git').Count) {
+            throw "Folder '$target' already exists and is not empty. Pick a new name or an empty folder."
+        }
 
         if ($Theme -in @('pick', 'preview')) {
             & "$root/.agents/skills/ui-theme/scripts/theme-manager.ps1" preview
@@ -110,11 +123,15 @@ switch ($Command) {
     'check' {
         $proj = Get-ChildItem -Path "$root/src" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($proj) {
+            # Stop this app's own running copy (`vibe run` locks its build output on Windows), never a namesake:
+            # only processes started from this project's bin folder.
             $appName = [System.IO.Path]::GetFileNameWithoutExtension($proj.Name)
-            Get-Process -Name $appName -ErrorAction SilentlyContinue | Stop-Process -Force
+            $bin = Join-Path $proj.DirectoryName 'bin'
+            Get-Process -Name $appName -ErrorAction SilentlyContinue |
+                Where-Object { $_.Path -and $_.Path.StartsWith($bin, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force
             if ($IsWindows) {
                 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-                    Where-Object { $_.CommandLine -like "*$appName.dll*" -and $_.ProcessId -ne $PID } |
+                    Where-Object { $_.CommandLine -and $_.CommandLine.Contains((Join-Path $bin ''), [StringComparison]::OrdinalIgnoreCase) -and $_.CommandLine -like "*$appName.dll*" -and $_.ProcessId -ne $PID } |
                     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             }
         }
@@ -148,7 +165,42 @@ switch ($Command) {
             Write-Host "Your copies differ from the template (not touched; merge by hand if you want the changes):" -ForegroundColor Yellow
             $result.Diverged | ForEach-Object { Write-Host "  ! $_" -ForegroundColor Yellow }
         }
+        if ($result.Missing.Count) {
+            Write-Host "New in the template, not in your app (copy them if you want them, then wire them up):" -ForegroundColor Yellow
+            $result.Missing | ForEach-Object { Write-Host "  + $_" -ForegroundColor Yellow }
+        }
         Write-Host "Next: review with git diff (local edits to toolkit/framework files are replaced), then ./vibe.ps1 check" -ForegroundColor Cyan
+        if ($Strict -and ($result.Diverged.Count -or $result.Missing.Count)) { exit 1 }
+    }
+    'selftest' {
+        # Toolkit self-test, the CI steps on this machine: golden app tests, then a fresh app (+ a second slice) in a
+        # temp folder, its full gate (tests, UI audit, browser suite, e2e tests) and an upgrade that must report nothing.
+        # ./vibe.ps1 selftest [<folder to keep the app in>] [-SkipBrowser]
+        $golden = Get-GoldenRoot $root
+        if (-not (Test-Path -LiteralPath $golden -PathType Container)) { throw 'selftest runs inside the Nov-XS toolkit (no golden app here).' }
+        $clock = [System.Diagnostics.Stopwatch]::StartNew()
+        $step = {
+            param([string]$Title, [scriptblock]$Body)
+            Write-Host "`n▶ $Title" -ForegroundColor Cyan
+            $global:LASTEXITCODE = 0
+            & $Body
+            if ($LASTEXITCODE) { throw "selftest failed at '$Title' (exit $LASTEXITCODE)" }
+        }
+        $keep = [bool]$Name
+        $appDir = if ($keep) { [System.IO.Path]::GetFullPath($Name, (Get-Location).Path) } else { Join-Path ([System.IO.Path]::GetTempPath()) "novxs-selftest-$([guid]::NewGuid().ToString('N').Substring(0, 8))/SelfTestApp" }
+        try {
+            # From the golden folder: its global.json selects Microsoft.Testing.Platform, which `--solution` needs.
+            & $step 'Golden app: dotnet test' { Push-Location $golden; try { dotnet test --solution NovApp.slnx } finally { Pop-Location } }
+            & $step "Scaffold $appDir and add a second slice" { & "$root/vibe.ps1" new $appDir -Mission 'Nov-XS self-test'; & (Join-Path $appDir 'vibe.ps1') slice Notes }
+            & $step 'Gate: tests + UI audit + browser suite + e2e tests' { & (Join-Path $appDir 'vibe.ps1') check -SkipBrowser:$SkipBrowser }
+            & $step 'Upgrade on a fresh app reports nothing' { & (Join-Path $appDir 'vibe.ps1') upgrade $root -Strict }
+            Write-Host "`n✅ selftest passed in $([int]$clock.Elapsed.TotalSeconds)s$(if ($keep) { " (app kept at $appDir)" })" -ForegroundColor Green
+        } finally {
+            if (-not $keep) {
+                try { Remove-Item -LiteralPath (Split-Path $appDir -Parent) -Recurse -Force -ErrorAction Stop }
+                catch { Write-Host "note: could not delete $(Split-Path $appDir -Parent): $($_.Exception.Message)" -ForegroundColor DarkYellow }
+            }
+        }
     }
     default {
         Write-Host "`n⚡ Nov-XS Vibe Commands:" -ForegroundColor Cyan
@@ -165,6 +217,7 @@ switch ($Command) {
         Write-Host "  ./vibe.ps1 run                # Start the web app"
         Write-Host "  ./vibe.ps1 check              # Run tests & UI anti-breakage check"
         Write-Host "  ./vibe.ps1 upgrade            # Pull newer Nov-XS toolkit files into this app"
-        Write-Host "  ./vibe.ps1 publish            # Build a container image (no Dockerfile needed)`n"
+        Write-Host "  ./vibe.ps1 publish            # Build a container image (no Dockerfile needed)"
+        Write-Host "  ./vibe.ps1 selftest           # Toolkit only: the CI steps on this machine (golden + fresh app + gate)`n"
     }
 }

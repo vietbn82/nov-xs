@@ -1,6 +1,7 @@
 // Headless Chrome verification for Nov-XS layouts, themes and app shell.
 // Usage: node .agents/skills/ui-dod-audit/scripts/browser-audit.mjs --web-root src/<App>/wwwroot [--out .ui-audit]
-//        [--app-dll src/<App>/bin/Debug/net10.0/<App>.dll]  (also runs the CRUD + AI flows against the real app)
+//        [--app-dll src/<App>/bin/Debug/net10.0/<App>.dll]  (also runs the CRUD + AI flows and the app's own
+//        tests/e2e/*.e2e.mjs browser tests against the real app; see e2e-runner.mjs)
 // Checks per viewport (375px, 1440px): UiHealthProbe geometry for every layout and theme,
 // WCAG contrast (text, muted text, button text) for every theme, console + CSP errors (served under the app's
 // production CSP from Program.cs), the app shell overlays, and accessible names of every interactive control.
@@ -12,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { startApp } from './real-backend.mjs';
+import { runAppTests } from './e2e-runner.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const webRoot = path.resolve(arg('--web-root') ?? process.env.NOVXS_WEB_ROOT ?? '');
@@ -301,6 +303,20 @@ async function main() {
       await evaluate(`window.AppToast.show({ title: 'Boom', variant: 'danger' })`);
       await until(`document.querySelector('.app-toast--danger[role="alert"]')`);
     });
+    await behaviour('toast-usable-over-modal', async () => {
+      // A modal dialog makes the rest of the page inert: a toast drawn over it must still take clicks and be announced.
+      await evaluate(`window.TopLayer.openModal('app-inspector-drawer')`);
+      await evaluate(`window.AppToast.show({ title: 'Over a modal', variant: 'danger' })`);
+      const toast = `[...document.querySelectorAll('.app-toast')].find((t) => t.textContent.includes('Over a modal'))`;
+      await until(toast);
+      const { nodes } = await send('Accessibility.getFullAXTree');
+      if (!nodes.some((n) => !n.ignored && n.role?.value === 'alert')) throw new Error('the alert is hidden from screen readers (inert)');
+      const box = await evaluate(`(() => { const r = ${toast}.querySelector('button').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...box, button: 'left', clickCount: 1 });
+      await until(`!(${toast})`);
+      await evaluate(`window.TopLayer.closeModal('app-inspector-drawer')`);
+      await until(`document.querySelector('app-toast > .app-toast-stack')`); // back home once the modal closes
+    });
     // Create -> inline edit (If-Match) -> notes survive the PUT -> delete; run against the mock and the real app.
     const crudFlow = async (ms) => {
       const s = `document.querySelector('.slice-host')`;
@@ -356,6 +372,16 @@ async function main() {
       const tries = sent.filter((r) => JSON.stringify(r).includes('rate-limit-probe')).length;
       if (tries !== 1) throw new Error(`a 429 was retried (${tries} requests)`);
     });
+    await behaviour('ai-chat-follows-latest', async () => {
+      // The log scrolls itself: after many turns the newest reply and the prompt box are still on screen.
+      for (let i = 0; i < 10; i++) {
+        const before = await evaluate(`document.querySelectorAll('#app-ai-drawer .ai-bubble').length`);
+        await ask(`turn ${i}`);
+        await until(`document.querySelectorAll('#app-ai-drawer .ai-bubble').length >= ${before + 2} && ${lastBot}.textContent && ${idle}`);
+      }
+      const r = await evaluate(`(() => { const d = document.querySelector('#app-ai-drawer'); return { reply: ${lastBot}.getBoundingClientRect().bottom, form: d.querySelector('.ai-chat__form').getBoundingClientRect().bottom, height: innerHeight }; })()`);
+      if (r.reply > r.height || r.form > r.height) throw new Error(`below the fold: reply ends at ${Math.round(r.reply)}px, prompt box at ${Math.round(r.form)}px, viewport ${r.height}px`);
+    });
 
     // Real backend: the same flows against the actual app, under its real CSP, API validation and offline AI agent.
     if (appDll) {
@@ -386,16 +412,22 @@ async function main() {
           const after = await evaluate(`fetch(${s}.apiBase).then((r) => r.text())`);
           if (!after.includes('Approved by audit')) throw new Error('approved call did not create the item');
         });
+        // The app's own browser tests (tests/e2e/*.e2e.mjs): one file per slice from `vibe slice`, plus any you add.
+        const appRoot = path.resolve(webRoot, '..', '..', '..');
+        const ran = await runAppTests({ appRoot, url: app.url, send, evaluate, navigate, record, timeoutMs: REAL_MS });
+        if (!ran && fs.existsSync(path.join(appRoot, 'tests', 'e2e'))) record({ type: 'e2e', id: 'tests/e2e', viewport: 1440, passed: false, issues: ['no tests found in tests/e2e/*.e2e.mjs'] });
       } finally {
-        app.stop();
+        await app.stop(path.join(outDir, 'app.log'));
       }
     }
     if (errors.length) record({ type: 'console', id: 'errors', viewport: 0, passed: false, issues: errors });
   } finally {
     ws.close();
+    const exited = proc.exitCode !== null ? Promise.resolve() : new Promise((r) => proc.once('exit', r));
     proc.kill();
     server.close();
-    try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome may still hold the profile lock */ }
+    await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]); // Chrome holds the profile until it exits
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a child process may still hold a file */ }
   }
 
   const failures = results.filter((r) => !r.passed).length;

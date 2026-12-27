@@ -18,13 +18,17 @@ $templateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..
 
 $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 $FirstSlice = ConvertTo-PascalIdentifier $FirstSlice 'Workspace'
-Assert-SliceName $FirstSlice
+Assert-SliceName $ProjectName $templateRoot 'App'
+Assert-SliceName $FirstSlice $templateRoot
 
 # Fail fast on typos instead of silently falling back to defaults.
 $validThemes = Get-CatalogIds (Join-Path $templateRoot '.specify/themes')
 $validLayouts = Get-CatalogIds (Join-Path $templateRoot '.specify/layouts') 'layout-'
 if ($Theme -notin $validThemes) { throw "Unknown theme '$Theme'. Valid: $($validThemes -join ', ')" }
 if ($Layout -notin $validLayouts) { throw "Unknown layout '$Layout'. Valid: $($validLayouts -join ', ')" }
+# -notin ignores case, file names and CSS class names don't (Linux paths, .app-shell--<layout>): use the catalog's spelling.
+$Theme = $validThemes | Where-Object { $_ -ieq $Theme } | Select-Object -First 1
+$Layout = $validLayouts | Where-Object { $_ -ieq $Layout } | Select-Object -First 1
 if (-not $TargetRoot) {
     if ((Split-Path $templateRoot -Leaf) -ieq $ProjectName) {
         $TargetRoot = $templateRoot

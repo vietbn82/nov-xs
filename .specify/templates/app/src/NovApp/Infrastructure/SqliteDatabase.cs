@@ -92,10 +92,12 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
         return connection;
     }
 
-    // Runs at host shutdown (DI disposes the singleton): folds the WAL into the main file so a stopped app's
-    // .db alone is a complete backup/copy. Best effort: a failed checkpoint only leaves the -wal file behind.
+    // Runs at host shutdown (DI disposes the singleton): closes this database's idle pooled connections (they would
+    // keep the file open after shutdown), then folds the WAL into the main file so a stopped app's .db alone is a
+    // complete backup/copy. Best effort: a failed checkpoint only leaves the -wal file behind.
     public void Dispose()
     {
+        using (var pooled = new SqliteConnection(_connectionString)) SqliteConnection.ClearPool(pooled);
         if (_initialized)
         {
             try

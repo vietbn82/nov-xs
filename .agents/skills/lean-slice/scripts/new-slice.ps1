@@ -18,7 +18,7 @@ $repoRoot = if ($TargetRoot) {
 . (Join-Path $repoRoot '.specify/scripts/powershell/common.ps1')
 
 $SliceName = ConvertTo-PascalIdentifier $SliceName 'Slice'
-Assert-SliceName $SliceName
+Assert-SliceName $SliceName $repoRoot
 if ($ProjectName) {
     $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 }
@@ -99,7 +99,7 @@ if (-not [string]::IsNullOrWhiteSpace($ProjectName)) {
         $indexPath = Join-Path $projectDir 'wwwroot/index.html'
         if (Test-Path -LiteralPath $indexPath -PathType Leaf) {
             $indexRaw = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
-            if ($indexRaw -notmatch "slice-$routeSlug\.js") {
+            if ($indexRaw -notmatch "/components/slice-$routeSlug\.js[""']") { # whole name: slice-orders.js is not slice-pizza-slice-orders.js
                 $indexRaw = $indexRaw.Replace('</head>', "  <script type=`"module`" src=`"/components/slice-$routeSlug.js`"></script>`n</head>")
             }
             if ($indexRaw -notmatch "<slice-$routeSlug>") {

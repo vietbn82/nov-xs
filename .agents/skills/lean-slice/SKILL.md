@@ -34,15 +34,18 @@ Then refine `specs/###-<slice>/spec.md` with:
 ## Stage 3: Red-Green-Refactor Vertical Slice TDD
 
 1. **Red**: Expand unit & API integration tests in `tests/<Project>.Tests/Features/<SliceName>Tests.cs` using `xUnit` and `AwesomeAssertions`.
+   - API tests use the harness: `await using var app = new TestApp(environment, settings, services);` runs the real app in memory on its own temp SQLite file. `services:` swaps in fakes (an `IChatClient`, a broken store), `app.Logs` holds every log record.
+   - Browser tests go in `tests/e2e/<slice>.e2e.mjs` (one per slice from `vibe slice`). `vibe check` runs them in headless Chrome against the real app with real clicks and keys: `t.open`, `t.click`, `t.type`, `t.press`, `t.until`, `t.api`. Each test makes its own data; the database is shared within a run.
 2. **Green**:
    - Update `<Slice>Models.cs` (immutable `record` DTOs).
-   - Update `<Slice>Service.cs` (primary constructor, `ISliceStore<T>` SQLite WAL persistence, `IChatClient` + deterministic fallback if AI-powered).
+   - Update `<Slice>Service.cs` (primary constructor, `ISliceStore<T>` SQLite WAL persistence, `IChatClient` + deterministic fallback if AI-powered). Log writes with `[LoggerMessage]` methods by id, never titles, notes or other user content.
+   - Tool arguments (AI and MCP) skip HTTP validation: call `RecordValidation.Validate(request)` before using them.
    - Update `<Slice>Endpoints.cs` (`MapGroup("/api/<slice>")` returning `TypedResults`) and confirm `app.Map<Slice>Endpoints()` is wired in `Program.cs`.
 3. **Wire Frontend**: Connect `wwwroot/components/slice-<slice>.js` to `/api/<slice>` with `try/catch` error handling and `window.AppToast` feedback.
 
 ## Stage 4: Definition of Done (DoD) Gate
 
-Run the full gate ([`ui-dod-audit`](../ui-dod-audit/SKILL.md)): dotnet tests, static token/isolation audit and the headless browser suite.
+Run the full gate ([`ui-dod-audit`](../ui-dod-audit/SKILL.md)): dotnet tests, static token/isolation audit, the headless browser suite and the app's `tests/e2e` browser tests.
 ```powershell
 pwsh -NoProfile -File ./vibe.ps1 check
 ```

@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NovApp.Features.Sample;
 using NovApp.Infrastructure;
 using NovApp.Tests.Infrastructure;
@@ -12,16 +14,20 @@ using Xunit;
 
 namespace NovApp.Tests.Features;
 
+/// <summary>The Sample slice: service rules on SQLite, then the HTTP API and the agent through the TestApp harness.</summary>
 public sealed class SampleTests : IDisposable
 {
     private readonly string _tempDb = Path.Combine(Path.GetTempPath(), $"test-sample-{Guid.NewGuid():N}.db");
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    private SampleService NewService(SqliteConnectionFactory factory, IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) =>
+        new(new SqliteSliceStore<SampleItem>(factory, "sample"), embeddings ?? new DeterministicEmbeddingGenerator(), NullLogger<SampleService>.Instance);
+
     [Fact]
     public async Task Service_CreateUpdateDelete_PersistsInSqliteWal()
     {
         using var factory = new SqliteConnectionFactory(_tempDb);
-        var service = new SampleService(new SqliteSliceStore<SampleItem>(factory, "sample"), new DeterministicEmbeddingGenerator());
+        var service = NewService(factory);
 
         var created = await service.CreateAsync(new SaveSampleRequest("SQLite WAL Item", "Verified via TDD"), Ct);
         created.Id.Should().HaveLength(32);
@@ -36,9 +42,8 @@ public sealed class SampleTests : IDisposable
     [Fact]
     public async Task Api_RoundTrip_CreateReadUpdateListDelete()
     {
-        await using var baseFactory = new WebApplicationFactory<Program>();
-        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
-        using var client = appFactory.CreateClient();
+        await using var app = new TestApp();
+        using var client = app.CreateClient();
 
         var create = await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest("First", "note"), Ct);
         create.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -59,9 +64,8 @@ public sealed class SampleTests : IDisposable
     [Fact]
     public async Task Api_Search_RanksTheClosestItemFirst_AndTheAgentCanSearch()
     {
-        await using var baseFactory = new WebApplicationFactory<Program>();
-        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
-        using var client = appFactory.CreateClient();
+        await using var app = new TestApp();
+        using var client = app.CreateClient();
         foreach (var title in new[] { "Rust borrow checker notes", "Banana bread recipe", "Quarterly tax filing" })
         {
             (await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest(title), Ct)).EnsureSuccessStatusCode();
@@ -81,9 +85,8 @@ public sealed class SampleTests : IDisposable
     [Fact]
     public async Task Api_IfMatch_StaleVersionIs412_CurrentVersionSaves()
     {
-        await using var baseFactory = new WebApplicationFactory<Program>();
-        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
-        using var client = appFactory.CreateClient();
+        await using var app = new TestApp();
+        using var client = app.CreateClient();
         var created = (await (await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest("v1"), Ct)).Content.ReadFromJsonAsync<SampleItem>(Ct))!;
         var url = $"/api/sample/{created.Id}";
 
@@ -108,7 +111,7 @@ public sealed class SampleTests : IDisposable
     {
         using var factory = new SqliteConnectionFactory(_tempDb);
         var gated = new GatedEmbeddings();
-        var service = new SampleService(new SqliteSliceStore<SampleItem>(factory, "sample"), gated);
+        var service = NewService(factory, gated);
         var doomed = await service.CreateAsync(new SaveSampleRequest("Doomed item"), Ct);
         await service.CreateAsync(new SaveSampleRequest("Kept item"), Ct);
 
@@ -153,9 +156,8 @@ public sealed class SampleTests : IDisposable
     [InlineData("This title is far too long for the slice and must be rejected by DataAnnotations validation before it ever reaches the service layer, because the limit is two hundred characters in total, which this sentence clearly exceeds.")]
     public async Task Api_InvalidTitle_ReturnsValidationProblem(string title)
     {
-        await using var baseFactory = new WebApplicationFactory<Program>();
-        await using var appFactory = baseFactory.WithWebHostBuilder(b => b.UseSetting("DatabasePath", _tempDb));
-        using var client = appFactory.CreateClient();
+        await using var app = new TestApp();
+        using var client = app.CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest(title), Ct);
 
@@ -163,13 +165,57 @@ public sealed class SampleTests : IDisposable
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
     }
 
+    [Fact]
+    public async Task Api_Search_SurvivesTextWithoutLettersOrDigits()
+    {
+        // Such text embeds (offline) to a zero vector; its cosine is NaN, which JSON cannot carry.
+        await using var app = new TestApp();
+        using var client = app.CreateClient();
+        (await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest("!!!"), Ct)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest("Banana bread"), Ct)).EnsureSuccessStatusCode();
+
+        foreach (var q in new[] { "bread", "???" })
+        {
+            var hits = await client.GetFromJsonAsync<List<SampleHit>>($"/api/sample/search?q={Uri.EscapeDataString(q)}", Ct);
+            hits.Should().HaveCount(2).And.OnlyContain(h => float.IsFinite(h.Score));
+        }
+    }
+
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("This title is far too long for the slice and must be rejected by the create tool exactly as the HTTP endpoint rejects it, because the limit is two hundred characters in total, which this sentence clearly exceeds.")]
+    public async Task CreateTool_ValidatesLikeTheApi(string title)
+    {
+        // The same AITool serves the in-app agent and MCP clients; both skip the HTTP validation pipeline.
+        await using var app = new TestApp();
+        var create = app.Services.GetServices<AITool>().OfType<AIFunction>().Single(t => t.Name == "sample_create");
+
+        var call = () => create.InvokeAsync(new AIFunctionArguments { ["title"] = title }, Ct).AsTask();
+
+        await call.Should().ThrowAsync<ValidationException>();
+        (await app.Services.GetRequiredService<SampleService>().GetAllAsync(10, Ct)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Api_Writes_AreLogged_ByIdNeverByContent()
+    {
+        await using var app = new TestApp();
+        using var client = app.CreateClient();
+        var created = (await (await client.PostAsJsonAsync("/api/sample", new SaveSampleRequest("Secret title", "private note"), Ct)).Content.ReadFromJsonAsync<SampleItem>(Ct))!;
+        await client.PutAsJsonAsync($"/api/sample/{created.Id}", new SaveSampleRequest("Secret title 2"), Ct);
+        await client.DeleteAsync($"/api/sample/{created.Id}", Ct);
+
+        var events = app.Logs.Where(r => r.Category == typeof(SampleService).FullName).ToList();
+        events.Select(r => r.Id.Name).Should().Equal("LogCreated", "LogUpdated", "LogDeleted");
+        events.Should().OnlyContain(r => r.GetStructuredStateValue("ItemId") == created.Id && r.Level == LogLevel.Information);
+        app.Logs.Should().NotContain(r => r.Message.Contains("Secret") || r.Message.Contains("private"), "titles and notes are user content");
+    }
+
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
         foreach (var suffix in new[] { "", "-wal", "-shm" })
         {
-            // Best effort: WebApplicationFactory disposes a minimal-hosting app on its entry thread, so the
-            // app's shutdown WAL checkpoint can still hold the file for a moment. Temp files only.
+            // Best effort: the service tests' factories close their pools on Dispose. Temp files only.
             try { File.Delete(_tempDb + suffix); } catch (IOException) { }
         }
     }
