@@ -305,8 +305,8 @@ async function main() {
     });
     await behaviour('toast-usable-over-modal', async () => {
       // A modal dialog makes the rest of the page inert: a toast drawn over it must still take clicks and be announced.
-      await evaluate(`window.TopLayer.openModal('app-inspector-drawer')`);
-      await evaluate(`window.AppToast.show({ title: 'Over a modal', variant: 'danger' })`);
+      // Close + reopen in one turn: the first close event arrives after the reopen and must not strand the stack.
+      await evaluate(`window.TopLayer.openModal('app-inspector-drawer'); window.TopLayer.closeModal('app-inspector-drawer'); window.TopLayer.openModal('app-inspector-drawer'); window.AppToast.show({ title: 'Over a modal', variant: 'danger' })`);
       const toast = `[...document.querySelectorAll('.app-toast')].find((t) => t.textContent.includes('Over a modal'))`;
       await until(toast);
       const { nodes } = await send('Accessibility.getFullAXTree');
