@@ -29,7 +29,7 @@
   - **File-scoped namespaces:** Clean, uncluttered files (`namespace MyApp.Features.Workspace;`).
   - **Primary Constructors:** Streamlined dependency injection (`public sealed class WorkspaceService(IOptions<AppConfig> config, ILogger<WorkspaceService> logger)`).
   - **Typed Results (`TypedResults`):** Compile-time verified endpoint return types (e.g., `Results<Ok<ItemDto>, NotFound, ValidationProblem>`), providing native OpenAPI v3.1 metadata generation.
-  - **Real-Time SSE Streaming:** Native `TypedResults.ServerSentEvents(...)` for zero-friction AI token and progress streaming.
+  - **Real-Time SSE Streaming:** the in-app agent streams AG-UI events (`AGUI.Server` over `TypedResults.ServerSentEvents`); plain `TypedResults.ServerSentEvents(...)` covers other progress streams.
   - **High-Performance Primitives:** Leverage `ReadOnlySpan<char>`, `SearchValues<char>`, `ValueTask<T>`, and `System.Threading.Lock` (.NET 9+) for low-allocation hot paths.
   - **Serialization:** `System.Text.Json` web defaults. Add a `JsonSerializerContext` (`[JsonSerializable]`) only if you move to Native AOT.
   - **Modern API Documentation:** Use Microsoft's native `Microsoft.AspNetCore.OpenApi` paired with **Scalar** (`Scalar.AspNetCore`) for fast, interactive OpenAPI v3.1 exploration.
