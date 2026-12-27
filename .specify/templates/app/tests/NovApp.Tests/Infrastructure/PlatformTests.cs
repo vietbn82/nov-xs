@@ -367,8 +367,14 @@ public sealed class PlatformTests : IDisposable
         await store.UpsertAsync("1", new ProbeRow("1"), Ct);
         // Parallel test classes call SqliteConnection.ClearAllPools(); if that closes the last connection, SQLite
         // checkpoints and deletes the WAL itself. A pinned unpooled connection keeps the WAL in place for this test.
+        // It must run a statement: SQLite opens the database file lazily, so a merely Open()ed connection holds nothing.
         using var pin = new SqliteConnection($"Data Source={_tempDb};Pooling=False");
         pin.Open();
+        using (var touch = pin.CreateCommand())
+        {
+            touch.CommandText = "SELECT count(*) FROM sqlite_master";
+            touch.ExecuteScalar();
+        }
         await store.UpsertAsync("2", new ProbeRow("2"), Ct);
         new FileInfo(_tempDb + "-wal").Length.Should().BeGreaterThan(0, "writes land in the WAL first");
 
