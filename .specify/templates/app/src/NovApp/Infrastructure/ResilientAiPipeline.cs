@@ -74,17 +74,26 @@ public sealed class DeterministicFallbackChatClient : IChatClient
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var response = await GetResponseAsync(messages, options, cancellationToken);
+        // One MessageId for every update of a reply, like real providers send: AG-UI (and any UI that groups by
+        // message) would otherwise show each word as its own message.
+        var messageId = Guid.NewGuid().ToString("N");
+        ChatResponseUpdate Update(IList<AIContent> contents) => new(ChatRole.Assistant, contents) { ModelId = ModelId, MessageId = messageId };
+
         if (response.Messages[0].Contents.OfType<FunctionCallContent>().Any())
         {
-            yield return new ChatResponseUpdate(ChatRole.Assistant, response.Messages[0].Contents) { ModelId = ModelId }; // tool calls stream as one update
-            yield break;
+            yield return Update(response.Messages[0].Contents); // tool calls stream as one update
+        }
+        else
+        {
+            foreach (var word in (response.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return Update([new TextContent($"{word} ")]);
+            }
         }
 
-        foreach (var word in (response.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            yield return new ChatResponseUpdate(ChatRole.Assistant, $"{word} ") { ModelId = ModelId };
-        }
+        // Zero tokens, honestly: the point is the model name, which AG-UI reports as RUN_FINISHED usage[].model.
+        yield return Update([new UsageContent(new() { InputTokenCount = 0, OutputTokenCount = 0, TotalTokenCount = 0 })]);
     }
 
     public object? GetService(Type serviceType, object? serviceKey = null) =>

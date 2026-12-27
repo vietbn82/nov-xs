@@ -1,6 +1,6 @@
 # Nov-XS: AI-Native Vibe Coding Scaffold (XS / Small Projects)
 
-> **Zero Project Bias · Unbreakable Slice-Isolated UI · Vertical Slice .NET 10 · State-of-the-Art AI (`Microsoft.Extensions.AI`)**
+> **Zero Project Bias · Unbreakable Slice-Isolated UI · Vertical Slice .NET 10 · State-of-the-Art AI (`Microsoft.Extensions.AI` 11 · AG-UI agent · MCP tools)**
 
 `Nov-XS` is a clean, clone-and-go engineering ruleset, executable scaffolding engine, and spec-driven toolkit for building small-to-medium fullstack applications with AI coding agents (Antigravity, Gemini CLI, Claude Code, Cursor, Copilot).
 
@@ -67,7 +67,7 @@ Nov-xs/
     ├── UI_ANTI_BREAKAGE_SYSTEM.md         # 5 Iron Laws of Unbreakable & High-Craft UI
     ├── LEAN_SPECKIT.md                    # Design Tokens, Web Components & Top-Layer rules
     ├── STANDARDIZED_BLUEPRINT.md          # .NET 10 Minimal APIs & SQLite WAL Hybrid Store
-    └── AI_ENGINEERING_BLUEPRINT.md        # Microsoft.Extensions.AI, Structured Output, SSE & Vector SIMD
+    └── AI_ENGINEERING_BLUEPRINT.md        # Microsoft.Extensions.AI, AG-UI agent, MCP, Structured Output & Vector SIMD
 ```
 
 ## License

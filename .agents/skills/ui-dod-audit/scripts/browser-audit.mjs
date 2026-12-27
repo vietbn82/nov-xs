@@ -50,18 +50,24 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split('?')[0]);
   if (urlPath === '/__mock/ai-requests') return json(res, 200, aiRequests);
-  if (urlPath === '/api/ai/stream' || urlPath === '/api/ai/chat') {
-    // Record each request body so behaviour checks can assert what the assistant sent (e.g. history).
+  if (urlPath.startsWith('/api/ai/')) {
+    // AG-UI mock of POST /api/ai/agui. Records each RunAgentInput so behaviour checks can assert what the assistant
+    // sent (e.g. the thread); any other /api/ai route is gone, so a client still calling it gets a 404.
     let raw = '';
     req.on('data', (chunk) => (raw += chunk));
     req.on('end', () => {
       const body = JSON.parse(raw || '{}');
       aiRequests.push({ path: urlPath, ...body });
-      if (body.prompt === 'rate-limit-probe') return json(res, 429, { title: 'Too Many Requests', status: 429 });
-      if (urlPath === '/api/ai/chat') return json(res, 200, { reply: 'Mock reply.' });
+      if (urlPath !== '/api/ai/agui') return json(res, 404, { title: 'Not Found', status: 404 });
+      if (body.messages?.at(-1)?.content === 'rate-limit-probe') return json(res, 429, { title: 'Too Many Requests', status: 429 });
+      const send = (event) => res.write(`data: ${JSON.stringify(event)}\n\n`);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
-      for (const t of ['Hello ', 'from ', 'the ', 'mock.']) res.write(`event: token\ndata: ${t}\n\n`);
-      res.write('event: fallback\ndata: offline\n\n'); // must flip the status line, never reach the bubble
+      send({ type: 'RUN_STARTED', threadId: body.threadId, runId: body.runId });
+      send({ type: 'TEXT_MESSAGE_START', messageId: 'm1', role: 'assistant' });
+      for (const delta of ['Hello ', 'from ', 'the ', 'mock.']) send({ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta });
+      send({ type: 'TEXT_MESSAGE_END', messageId: 'm1' });
+      // usage[].model = the offline model must flip the status line, never reach the bubble
+      send({ type: 'RUN_FINISHED', threadId: body.threadId, runId: body.runId, outcome: { type: 'success' }, usage: [{ model: 'offline-v1' }] });
       res.end();
     });
     return;
@@ -332,19 +338,23 @@ async function main() {
       await evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = 'and then?'; a.querySelector('form').requestSubmit(); })()`);
       await until(`document.querySelectorAll('#app-ai-drawer .ai-bubble--bot').length >= 3 && document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`);
       const sent = await evaluate(`fetch('/__mock/ai-requests').then((r) => r.json())`);
-      const last = sent.at(-1);
-      const ok = last?.prompt === 'and then?' && last.history?.length === 2 && last.history[0].role === 'user' && last.history[0].text === 'hi' && last.history[1].role === 'assistant';
-      if (!ok) throw new Error(`unexpected second-turn payload: ${JSON.stringify(last)}`);
+      const [first, last] = sent.slice(-2);
+      const m = last?.messages ?? [];
+      const ok = last?.path === '/api/ai/agui' && last.threadId === first.threadId && last.runId !== first.runId && m.length === 3
+        && m[0].role === 'user' && m[0].content === 'hi' && m[1].role === 'assistant' && m[1].content === 'Hello from the mock.'
+        && m[2].role === 'user' && m[2].content === 'and then?';
+      if (!ok) throw new Error(`unexpected second-turn AG-UI input: ${JSON.stringify(last)}`);
     });
     const ask = (prompt) => evaluate(`(() => { const a = document.querySelector('#app-ai-drawer app-ai-assistant'); a.querySelector('input').value = ${JSON.stringify(prompt)}; a.querySelector('form').requestSubmit(); })()`);
     const lastBot = `[...document.querySelectorAll('#app-ai-drawer .ai-bubble--bot')].at(-1)`;
     const idle = `document.querySelector('#app-ai-drawer [role="log"]').getAttribute('aria-busy') === 'false'`;
     await behaviour('ai-rate-limit-no-retry', async () => {
-      // A 429 on /stream must surface, not silently spend a second request on /chat.
+      // A 429 must surface, not silently spend a second request.
       await ask('rate-limit-probe');
       await until(`${lastBot}?.classList.contains('ai-bubble--error') && ${lastBot}.textContent.includes('Too Many') && ${idle}`);
       const sent = await evaluate(`fetch('/__mock/ai-requests').then((r) => r.json())`);
-      if (sent.some((r) => r.path === '/api/ai/chat' && r.prompt === 'rate-limit-probe')) throw new Error('429 on /stream was retried on /chat');
+      const tries = sent.filter((r) => JSON.stringify(r).includes('rate-limit-probe')).length;
+      if (tries !== 1) throw new Error(`a 429 was retried (${tries} requests)`);
     });
 
     // Real backend: the same flows against the actual app, under its real CSP, API validation and offline AI agent.
@@ -366,7 +376,7 @@ async function main() {
           await until(`${lastBot}?.textContent.includes('Real chat item') && ${idle} && document.querySelector('#app-ai-drawer [data-role="status"]').textContent.includes('offline')`, REAL_MS);
         });
         await behaviour('real-ai-approval', async () => {
-          // The write tool waits for the user: Approve sends the server-signed token back and the item is created.
+          // The write tool waits for the user (AG-UI interrupt): Approve resumes the run and the item is created.
           await ask(`add Approved by audit to ${slug}`);
           await until(`document.querySelector('#app-ai-drawer .ai-approval button') && ${idle}`, REAL_MS);
           const before = await evaluate(`fetch(${s}.apiBase).then((r) => r.text())`);

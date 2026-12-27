@@ -2,8 +2,8 @@
 name: ai-slice
 description: >-
   Implements or upgrades an AI-powered vertical slice using Microsoft.Extensions.AI
-  (IChatClient, Structured Outputs via GetResponseAsync<T>, .NET 10 ServerSentEvents
-  streaming, AIFunction tool calling, or SIMD CosineSimilarity local vector search)
+  (IChatClient, Structured Outputs via GetResponseAsync<T>, the AG-UI agent endpoint,
+  AIFunction tool calling exposed over MCP, or SIMD CosineSimilarity local vector search)
   with 100% deterministic offline fallback. Use when building LLM, chat, extraction,
   or semantic search features.
 ---
@@ -17,7 +17,8 @@ Follow this workflow whenever adding AI capabilities to a Vertical Slice. Refere
 | Use Case | Required Pattern |
 | :--- | :--- |
 | **Classification, Scoring, Extraction** | `await chatClient.GetResponseAsync<TResponse>(prompt, ct)` with immutable `record` DTOs |
-| **Interactive Chat / Long-Form Generation** | `TypedResults.ServerSentEvents(StreamAsync(...), eventType: "token")` |
+| **Interactive Chat / Agent** | The scaffolded AG-UI endpoint `POST /api/ai/agui` (`AGUI.Server`): add the slice's tools, don't add a new chat endpoint |
+| **Non-agent progress / long-form stream** | `TypedResults.ServerSentEvents(...)` |
 | **Querying Local App State from LLM** | `ChatOptions { Tools = [AIFunctionFactory.Create(...)] }` + `.UseFunctionInvocation()` |
 | **Semantic Search (< 50K records)** | `IEmbeddingGenerator<string, Embedding<float>>` + `TensorPrimitives.CosineSimilarity` |
 
@@ -33,7 +34,7 @@ The scaffold already wires failover: with `Ai:Model` empty every slice runs on `
 
 ## 4. Expose the Feature as Tools (agent + MCP)
 
-Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, mark every tool that changes data with `AdditionalProperties = { [AiEndpoints.WritesData] = true }` (the in-app chat then holds the call for the user's Approve/Deny, and MCP clients see it as not read-only). For external agents, also register an `McpServerResource` (`<slice>://items`) and an `McpServerPrompt` (`<slice>_review`) as the golden slice does. Slice endpoint groups call `.RequireAuthorization(Program.ApiPolicy)`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
+Register new operations as `AITool`s in the slice's `Add<Slice>Slice()` (see `SampleEndpoints.cs` in the golden app). That one registration serves the in-app assistant (function invocation) and external agents over MCP (`/mcp`). Name tools `<slice>_<verb>`, validate arguments with `Validator.ValidateObject`, mark every tool that changes data with `AdditionalProperties = { [AiEndpoints.WritesData] = true }` (the in-app agent then ends the run with an AG-UI interrupt for the user's Approve/Deny, and MCP clients see it as not read-only). MCP tools advertise an `outputSchema` and return structured content, so return `record`s, not preformatted strings. For external agents, also register an `McpServerResource` (`<slice>://items`) and an `McpServerPrompt` (`<slice>_review`) as the golden slice does. Slice endpoint groups call `.RequireAuthorization(Program.ApiPolicy)`. Semantic search (`<slice>_search`) and `gen_ai.*` OpenTelemetry are already wired.
 
 ## 5. Write Deterministic xUnit Tests
 

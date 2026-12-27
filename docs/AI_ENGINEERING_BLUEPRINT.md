@@ -1,6 +1,6 @@
-# State-of-the-Art AI Engineering Blueprint (.NET 10 + Native Web)
+# State-of-the-Art AI Engineering Blueprint (.NET 10 LTS + Native Web)
 
-> **Philosophy:** *Provider-Agnostic Abstractions – Deterministic Structured Outputs – Real-Time SSE Streaming – SIMD Local Vector Search – 100% Offline/Test Resilience.*  
+> **Philosophy:** *Provider-Agnostic Abstractions – Open Protocols (AG-UI to the user, MCP to other agents) – Deterministic Structured Outputs – SIMD Local Vector Search – 100% Offline/Test Resilience.*  
 > Standardized blueprint for building production-grade AI capabilities inside small-to-medium .NET 10 applications without vendor lock-in or brittle prompt parsing.
 
 ---
@@ -9,12 +9,12 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Frontend: <app-ai-assistant> (SSE reader, client-kept history)      │
+│  Users: <app-ai-assistant> or any AG-UI client (CopilotKit, .NET)    │
 │  External agents: Claude Code / Copilot / any MCP client ── /mcp     │
 └──────────────────────────────────┬───────────────────────────────────┘
-                                   │ POST /api/ai/* (JSON or text/event-stream) · MCP tools/call
+                                   │ POST /api/ai/agui (AG-UI events over SSE) · MCP tools/call
 ┌──────────────────────────────────▼───────────────────────────────────┐
-│  Minimal API Endpoint: TypedResults.Ok<T> | ServerSentEvents<T>      │
+│  AGUI.Server adapter ➔ ServerSentEvents<BaseEvent> | MCP server      │
 └──────────────────────────────────┬───────────────────────────────────┘
                                    │
 ┌──────────────────────────────────▼───────────────────────────────────┐
@@ -44,13 +44,15 @@ Never couple domain services to a specific SDK or spawn external CLI processes f
 
 | Provider | `Ai:Endpoint` | `Ai:Model` (example) |
 | :--- | :--- | :--- |
-| OpenAI | *(empty = `https://api.openai.com/v1`)* | `gpt-4.1-mini` |
-| Azure OpenAI | `https://<resource>.openai.azure.com/openai/v1/` | your deployment name |
-| Ollama (local) | `http://localhost:11434/v1` | `llama3.2` |
+| OpenAI | *(empty = `https://api.openai.com/v1`)* | `gpt-5-mini` |
+| Microsoft Foundry / Azure OpenAI | `https://<resource>.openai.azure.com/openai/v1/` | your deployment name |
+| Ollama (local) | `http://localhost:11434/v1` | `gpt-oss:20b` |
+
+`Microsoft.Extensions.AI` 11.x targets .NET 10, so the app stays on the .NET 10 LTS runtime while taking the current AI libraries. Tool approvals are stable in 11.x; `OrderedFailoverChatClient` is still experimental (`MEAI001`, suppressed at its one call site in `Program.cs`).
 
 Keep the key out of `appsettings.json`: `dotnet user-secrets set Ai:ApiKey <key>` (Development) or the `Ai__ApiKey` environment variable. `Ai:Model` without a key refuses to start unless `Ai:Endpoint` points at a keyless local server (Ollama).
 
-Fallback answers are marked, never silent: every response and stream update from the deterministic client carries `ModelId == DeterministicFallbackChatClient.ModelId`. `/api/ai/chat` returns `fallback: true`, `/api/ai/stream` ends with a `fallback` SSE event, and the assistant shows "Answered offline".
+Fallback answers are marked, never silent: every response and stream update from the deterministic client carries `ModelId == DeterministicFallbackChatClient.ModelId`. It also reports zero-token usage, so the AG-UI endpoint ends the run with `RUN_FINISHED.usage[].model == "offline-v1"`, and the assistant shows "Answered offline".
 
 Add middleware on the returned `ChatClientBuilder` as a slice needs it: `.UseFunctionInvocation()` (tool calling), `.UseDistributedCache()` (replay identical prompts), `.UseOpenTelemetry()` (token/latency spans).
 
@@ -89,42 +91,30 @@ When placeholder output is not usable for a feature, branch on `UsedFallback` (s
 
 ---
 
-## 4. Core Pattern 3: Real-Time Generative Streaming (.NET 10 Native SSE)
+## 4. Core Pattern 3: The Agent Speaks AG-UI (open agent-to-UI protocol) — scaffolded
 
-For long-form generation or interactive chat, stream tokens immediately using .NET 10's built-in `TypedResults.ServerSentEvents`:
+The in-app agent is one endpoint, `POST /api/ai/agui`, that speaks [AG-UI](https://docs.ag-ui.com): the client posts a `RunAgentInput` (`threadId`, `runId`, `messages`, optional `tools` and `resume`) and reads Server-Sent Events. Any AG-UI client works: the scaffold's `<app-ai-assistant>` (about 60 lines of SSE parsing), CopilotKit, or `AGUIChatClient` from `AGUI.Client`, which is an `IChatClient`, from .NET. The [`AGUI.Server`](https://www.nuget.org/packages/AGUI.Server) adapter maps Microsoft.Extensions.AI to AG-UI in both directions ([`AiEndpoints.cs`](../.specify/templates/app/src/NovApp/Features/Ai/AiEndpoints.cs)):
 
 ```csharp
-using System.Net.ServerSentEvents;
-using System.Runtime.CompilerServices;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Extensions.AI;
-
-app.MapPost("/api/ai/stream", (
-    StreamPromptRequest request,
-    IChatClient chatClient,
-    CancellationToken ct) =>
+group.MapPost("/agui", Results<ServerSentEventsResult<BaseEvent>, ValidationProblem> (RunAgentInput input, IChatClient chat, CancellationToken ct) =>
 {
-    return TypedResults.ServerSentEvents(
-        StreamTokensAsync(request.Prompt, chatClient, ct),
-        eventType: "token");
+    var run = input.ToChatRequestContext(AdapterJson);           // AG-UI messages + resume -> ChatMessage list
+    if (Invalid(input, run.Messages) is { } error) return TypedResults.ValidationProblem(...);
+    run.Messages.Insert(0, new(ChatRole.System, Instructions));  // client system messages are dropped first
+    run.ChatOptions.Tools = [.. run.ChatOptions.Tools ?? [], .. tools];
+    var events = chat.GetStreamingResponseAsync(run.Messages, run.ChatOptions, ct).AsAGUIEventStreamAsync(run, ct);
+    return TypedResults.ServerSentEvents(events);
 });
-
-static async IAsyncEnumerable<string> StreamTokensAsync(
-    string prompt,
-    IChatClient chatClient,
-    [EnumeratorCancellation] CancellationToken ct)
-{
-    await foreach (var update in chatClient.GetStreamingResponseAsync(prompt, cancellationToken: ct))
-    {
-        if (!string.IsNullOrEmpty(update.Text))
-        {
-            yield return update.Text;
-        }
-    }
-}
 ```
 
-The scaffolded `/api/ai/stream` yields `SseItem<string>` instead, so it can end with a `fallback` event when `update.ModelId` shows the offline client answered ([`AiEndpoints.cs`](../.specify/templates/app/src/NovApp/Features/Ai/AiEndpoints.cs)).
+| Event | Meaning |
+| :--- | :--- |
+| `RUN_STARTED` → `RUN_FINISHED` | one run; `RUN_FINISHED.outcome` is `success` or `interrupt`, and `usage[]` names the model per token count |
+| `TEXT_MESSAGE_START` / `_CONTENT` / `_END` | the reply, streamed as `delta`s under one `messageId` |
+| `TOOL_CALL_START` / `_ARGS` / `_END` / `_RESULT` | tool calls the server ran (or holds for approval) |
+| `RUN_ERROR` | the run failed after streaming started (HTTP errors such as 400, 429 and 504 come before any event) |
+
+Validation: 1 to `AiEndpoints.MaxMessages` (50) messages of at most 4000 characters each, and a new run must end with the user's prompt. Client `system` messages are dropped, so the server's instructions stay the only system prompt. For non-agent progress streams, plain `TypedResults.ServerSentEvents(...)` is still the right tool.
 
 ---
 
@@ -143,10 +133,10 @@ Two consumers use the same functions:
 
 | Consumer | How |
 | :--- | :--- |
-| In-app assistant (`/api/ai/chat`, `/api/ai/stream`) | `ChatOptions { Tools = ... }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls. Tools marked `AdditionalProperties[AiEndpoints.WritesData]` are wrapped in `ApprovalRequiredAIFunction`: the loop stops and the user approves or denies (below) |
-| External agents over **MCP** (`/mcp`, Streamable HTTP, `ModelContextProtocol.AspNetCore` 2.4) | every `AIFunction` becomes an `McpServerTool` (`ReadOnly` hint unless it writes), plus each slice's `<slice>://items` resource and `<slice>_review` prompt; `claude mcp add --transport http myapp http://localhost:<port>/mcp` |
+| In-app agent (`/api/ai/agui`, AG-UI) | `ChatOptions { Tools = ... }`; `UseFunctionInvocation()` (max 5 iterations) runs the calls. Tools marked `AdditionalProperties[AiEndpoints.WritesData]` are wrapped in `ApprovalRequiredAIFunction`: the run ends with an interrupt and the user approves or denies (below) |
+| External agents over **MCP** (`/mcp`, stateless Streamable HTTP, spec 2026-07-28, `ModelContextProtocol.AspNetCore` 2.5) | every `AIFunction` becomes an `McpServerTool` with an `outputSchema` and structured results (`UseStructuredContent`) and a `ReadOnly` hint unless it writes, plus each slice's `<slice>://items` resource and `<slice>_review` prompt; `claude mcp add --transport http myapp http://localhost:<port>/mcp` |
 
-**Human in the loop (stateless).** When the loop stops on a write tool, `/api/ai/chat` returns `approval: { token, tool, arguments }` (`/api/ai/stream` sends an `approval` SSE event). The token is a time-limited `IDataProtector` payload of the exact call, so the browser can show the arguments but not change them. The client re-sends the same prompt with `decision: { token, approved }`; the server rebuilds `ToolApprovalRequestContent` + `ToolApprovalResponseContent` and `UseFunctionInvocation` runs or rejects the call. A forged or expired token is a 400.
+**Human in the loop (AG-UI interrupts).** When the loop stops on a write tool, the run streams the proposed call (`TOOL_CALL_START/ARGS/END`) and finishes with `RUN_FINISHED { outcome: { type: "interrupt", interrupts: [{ id, reason: "tool_call", toolCallId }] } }`. The client answers with a new run on the same thread: the same messages plus `resume: [{ interruptId, status: "resolved", payload: { approved, toolCall: { callId, name, arguments } } }]`. The adapter turns that into `ToolApprovalRequestContent` + `ToolApprovalResponseContent`, and `UseFunctionInvocation` runs or rejects the call. One answer must cover every open interrupt. Trust model: the client owns the thread, so an edited call is one the user could make anyway through the same `/api` policy. Approval stops the model from acting alone; it is not a boundary against the user.
 
 Rules:
 - Validate tool arguments like HTTP input (`Validator.ValidateObject`): a model is an untrusted caller.

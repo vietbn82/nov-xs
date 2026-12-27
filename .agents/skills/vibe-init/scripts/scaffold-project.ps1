@@ -90,7 +90,7 @@ $Mission
 
 ## Connect an AI model
 
-Offline by default: ``/api/ai/*`` answers with a deterministic agent that can already call the slices' tools (try "list", "find <words>" or "add <title>" in the AI drawer; writes wait for your Approve). To use a real model, set ``Ai:Endpoint`` and ``Ai:Model`` (and ``Ai:EmbeddingModel`` for semantic search) in ``appsettings.json`` and keep the key in user-secrets; chat errors fail over to the offline client.
+Offline by default: the AG-UI agent at ``POST /api/ai/agui`` answers with a deterministic agent that can already call the slices' tools (try "list", "find <words>" or "add <title>" in the AI drawer; writes wait for your Approve). To use a real model, set ``Ai:Endpoint`` and ``Ai:Model`` (and ``Ai:EmbeddingModel`` for semantic search) in ``appsettings.json`` and keep the key in user-secrets; chat errors fail over to the offline client.
 
 ``````powershell
 dotnet user-secrets --project src/$ProjectName set Ai:ApiKey <key>

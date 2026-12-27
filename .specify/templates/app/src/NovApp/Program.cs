@@ -3,6 +3,8 @@ using System.ClientModel.Primitives;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
+using AGUI.Abstractions;
+using AGUI.Server;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
 using OpenAI;
@@ -26,12 +28,15 @@ var aiTimeout = TimeSpan.FromSeconds(ai.GetValue("TimeoutSeconds", 60));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
+// AG-UI (Features/Ai): binds RunAgentInput and writes BaseEvent SSE. First in the chain, so the reflection resolver
+// never answers for AG-UI's polymorphic types; it claims nothing else.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, AGUIJsonUtilities.DefaultTypeInfoResolver));
 builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
 builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
 // Any OpenAI-compatible provider (OpenAI, Azure OpenAI /openai/v1/, Ollama /v1, ...) via Ai:Endpoint + Ai:Model,
 // key in user-secrets or the Ai__ApiKey env var. No Ai:Model = offline deterministic client (tests, CI).
-// ponytail: OrderedFailoverChatClient is [Experimental] (MEAI001) in Microsoft.Extensions.AI 10.11; the package is pinned,
-// re-check this call when bumping it.
+// ponytail: OrderedFailoverChatClient is still [Experimental] (MEAI001) in Microsoft.Extensions.AI 11.1 (tool approvals
+// went stable); the package is pinned, re-check this call when bumping it.
 // A model without a key would 401 on every call and fail over to the offline client forever: refuse to start instead.
 // Keyless is fine only for a custom endpoint (Ollama, LM Studio, ...), which ignores the placeholder credential.
 if (ai["Model"] is { Length: > 0 } && string.IsNullOrEmpty(ai["ApiKey"]) && string.IsNullOrEmpty(ai["Endpoint"]))
@@ -66,13 +71,13 @@ builder.Services.AddEmbeddingGenerator(_ => ai["EmbeddingModel"] is { Length: > 
     .UseOpenTelemetry();
 
 // GenAI observability: exported only when OTEL_EXPORTER_OTLP_ENDPOINT is set (Aspire dashboard, Jaeger, Grafana, ...),
-// so the default app pays nothing. Traces: HTTP + gen_ai spans; metrics: token usage + durations; logs.
+// so the default app pays nothing. Traces: HTTP + agui.run + gen_ai spans; metrics: token usage + durations; logs.
 if (!string.IsNullOrEmpty(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 {
     const string AiTelemetry = "Experimental.Microsoft.Extensions.AI";
     builder.Services.AddOpenTelemetry()
         .ConfigureResource(r => r.AddService(builder.Environment.ApplicationName))
-        .WithTracing(t => t.AddAspNetCoreInstrumentation().AddSource(AiTelemetry))
+        .WithTracing(t => t.AddAspNetCoreInstrumentation().AddSource(AiTelemetry, AGUIServerInstrumentation.ActivitySourceName))
         .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddMeter(AiTelemetry))
         .WithLogging()
         .UseOtlpExporter();
@@ -94,13 +99,16 @@ builder.Services.AddOptions<McpServerOptions>().Configure<IEnumerable<AITool>>((
 {
     options.ToolCollection ??= new();
     // ReadOnly hint for tools that don't change data, so MCP clients can auto-approve reads and confirm writes.
+    // Structured content: each tool advertises an outputSchema and returns typed JSON next to the text result.
     foreach (var tool in tools.OfType<AIFunction>())
     {
-        options.ToolCollection.Add(McpServerTool.Create(tool, new McpServerToolCreateOptions { ReadOnly = !tool.AdditionalProperties.ContainsKey(AiEndpoints.WritesData) }));
+        options.ToolCollection.Add(McpServerTool.Create(tool, new McpServerToolCreateOptions
+        {
+            ReadOnly = !tool.AdditionalProperties.ContainsKey(AiEndpoints.WritesData),
+            UseStructuredContent = true,
+        }));
     }
 });
-// Signs pending tool approvals (AiEndpoints); keys are per app instance, so a restart only voids open approvals.
-builder.Services.AddDataProtection();
 // Auth seam: every /api endpoint (slices + AI) requires this one policy, so switching on real auth is one line.
 // ponytail: open by default because auth is app-specific; replace the assertion with p.RequireAuthenticatedUser()
 // after builder.Services.AddAuthentication(...) (cookies, JWT bearer, Entra ID, ...).
@@ -170,7 +178,7 @@ app.UseRateLimiter();
 app.UseRequestTimeouts();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
-// In-app chat: data-changing tools (e.g. *_create) run only after the user approves them in the assistant.
+// In-app agent (AG-UI): data-changing tools (e.g. *_create) run only after the user approves them in the assistant.
 app.MapAiEndpoints();
 if (mcpEnabled)
 {

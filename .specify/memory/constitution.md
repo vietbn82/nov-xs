@@ -27,7 +27,7 @@
 
 ### Principle III: State-of-the-Art AI Engineering (`Microsoft.Extensions.AI`)
 - All AI integrations MUST route through unified abstractions (`IChatClient`, `IEmbeddingGenerator`) with DI pipeline middleware (logging, telemetry, caching, rate limiting).
-- Use strongly-typed **Structured Outputs** (`GetResponseAsync<T>`) for deterministic data extraction and `TypedResults.ServerSentEvents` (`text/event-stream`) for real-time generative UI streaming.
+- Use strongly-typed **Structured Outputs** (`GetResponseAsync<T>`) for deterministic data extraction and the AG-UI agent endpoint (`text/event-stream`) for real-time generative UI streaming.
 - **Graceful Degradation**: Every AI feature must define a deterministic fallback (local model via Ollama/ONNX or rule-based heuristic) so the application remains 100% testable and resilient offline or during provider outages.
 
 ### Principle IV: Zero-Ops SQLite WAL Hybrid Persistence

@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
 using NovApp.Features.Sample;
 using NovApp.Infrastructure;
+using NovApp.Tests.Infrastructure;
 using Xunit;
 
 namespace NovApp.Tests.Features;
@@ -73,8 +74,8 @@ public sealed class SampleTests : IDisposable
         (await client.GetAsync("/api/sample/search?q=", Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         // Offline agent: "find ... in <slice>" plans that slice's search tool call; the reply carries the hits.
-        var chat = await client.PostAsJsonAsync("/api/ai/chat", new { prompt = "find banana bread in sample" }, Ct);
-        (await chat.Content.ReadAsStringAsync(Ct)).Should().Contain("Banana bread recipe");
+        var run = await AgUiTestClient.RunAsync(client, "find banana bread in sample", ct: Ct);
+        run.Text.Should().Contain("Banana bread recipe");
     }
 
     [Fact]

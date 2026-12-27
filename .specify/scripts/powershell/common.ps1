@@ -230,13 +230,16 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     if ($webRoot) {
         # Framework web files live at the same wwwroot-relative paths in the golden app and in every app.
         $web = Join-Path (Get-GoldenRoot $TemplateRoot) 'src/NovApp/wwwroot'
-        foreach ($rel in @(Get-ChildItem -LiteralPath (Join-Path $web 'components') -Filter 'app-*.js' | ForEach-Object { "components/$($_.Name)" }) +
+        # app-ai-assistant.js speaks the wire protocol of the app-owned Features/Ai endpoint, so it is reported like that
+        # endpoint instead of overwritten: an upgrade must never leave a new client talking to an old server.
+        $coupled = 'components/app-ai-assistant.js'
+        foreach ($rel in @(Get-ChildItem -LiteralPath (Join-Path $web 'components') -Filter 'app-*.js' | ForEach-Object { "components/$($_.Name)" } | Where-Object { $_ -ne $coupled }) +
             @(Get-ChildItem -LiteralPath (Join-Path $web 'js') -Filter '*.js' | ForEach-Object { "js/$($_.Name)" }) + 'css/base.css', 'theme-gallery.html') {
             & $add (Join-Path $web $rel) (Join-Path $webRoot $rel)
         }
         Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/themes') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "themes/$($_.Name)") }
         Get-ChildItem -LiteralPath (Join-Path $TemplateRoot '.specify/layouts') -Filter '*.css' | ForEach-Object { & $add $_.FullName (Join-Path $webRoot "layouts/$($_.Name)") }
-        $reportOnly += [pscustomobject]@{ Src = (Join-Path $web 'css/styles.css'); Dst = (Join-Path $webRoot 'css/styles.css') }
+        foreach ($rel in 'css/styles.css', $coupled) { $reportOnly += [pscustomobject]@{ Src = (Join-Path $web $rel); Dst = (Join-Path $webRoot $rel) } }
 
         # App-owned C# infrastructure, Program.cs (security wiring) and the .csproj files (package versions) are never
         # overwritten; they are reported when the golden version (renamed to this app) differs. Tests are app-owned and
