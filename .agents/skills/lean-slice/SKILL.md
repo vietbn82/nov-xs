@@ -20,6 +20,13 @@ pwsh -NoProfile -File .agents/skills/lean-slice/scripts/new-slice.ps1 `
   -Description "<Concise feature description>"
 ```
 
+**Typed fields up front** (preferred when the user names the data): `./vibe.ps1 slice Books -Fields "Author!, Year:int(1450-2100), Read:bool, Genre:enum(fiction|science)"`. Grammar `Name[!][:type]` (`!` = required): `text[(max)]`, `longtext[(max)]`, `int[(min-max)]`, `decimal[(min-max)]`, `bool`, `date`, `email`, `url`, `enum(a|b|c)`. Every item also has `Title` (required) and `Notes`. The C# record is the single source of truth: the generator writes the `<Slice>Item` / `Save<Slice>Request` properties with validation attributes and the `const FIELDS = [...]` list in the component, and everything else follows by itself:
+- API validation (400 problem details), the AI/MCP `*_create` tool schema (one `request` object), the add/edit form, the list's summary line;
+- the tests: `<Slice>TestData.Valid(title)` builds a valid request from the record by reflection, and `Api_TypedFields_RoundTrip_AndAreValidated` checks every field round-trips and every invalid value is a 400.
+- To add a field later: a property on both records, a line in `Apply`, an entry in `FIELDS` (the remarks on `<Slice>Item` list them).
+
+**Remove a slice**: `./vibe.ps1 slice <Name> -Remove` deletes its files and unwires `Program.cs` / `index.html`. If it is the slice the platform tests (`tests/<App>.Tests/Infrastructure`) are written against, they move to the first remaining slice. It refuses the last slice, and uncommitted changes unless `-Force`. The spec folder stays.
+
 Then refine `specs/###-<slice>/spec.md` with:
 - Prioritized P1 MVP user scenarios (`Given` / `When` / `Then`).
 - Exact Minimal API route, Request/Response `record` DTOs, and AI/offline fallback contract.
@@ -29,7 +36,7 @@ Then refine `specs/###-<slice>/spec.md` with:
 ## Stage 2: Design Tokens & Isolated `<slice-*>` Web Component
 
 1. Check `wwwroot/css/tokens.css`. Add any new semantic tokens inside `@layer tokens` using `oklch()` colors and `clamp()` typography.
-2. Customize the slice's isolated Native Web Component in `wwwroot/components/slice-<slice>.js` using scoped `this.querySelector()` (never `document.getElementById()`), rendering all 4 states (Loading, Empty, Populated, Error).
+2. Customize the slice's isolated Native Web Component in `wwwroot/components/slice-<slice>.js` using scoped `this.querySelector()` (never `document.getElementById()`), rendering all 4 states (Loading, Empty, Populated, Error). Shared helpers live in `wwwroot/js/slice-kit.js` (`send` with ETags and problem details, `escapeHtml`, `fieldInputs` / `readFields` / `fillFields` / `fieldSummary` driven by `FIELDS`); use them instead of copying code between slices.
 
 ## Stage 3: Red-Green-Refactor Vertical Slice TDD
 
@@ -45,7 +52,9 @@ Then refine `specs/###-<slice>/spec.md` with:
 
 ## Stage 4: Definition of Done (DoD) Gate
 
-Run the full gate ([`ui-dod-audit`](../ui-dod-audit/SKILL.md)): dotnet tests, static token/isolation audit, the headless browser suite and the app's `tests/e2e` browser tests.
+While working, `./vibe.ps1 dev` runs the app with hot reload and re-runs the static UI audit on every save; `./vibe.ps1 check -Quick` is that audit on demand (seconds). In Claude Code the app's `.claude/settings.json` hook runs it after every edit to a web file and hands violations straight back.
+
+Before you call it done, run the full gate ([`ui-dod-audit`](../ui-dod-audit/SKILL.md)): dotnet tests, static token/isolation audit, the headless browser suite and the app's `tests/e2e` browser tests.
 ```powershell
 pwsh -NoProfile -File ./vibe.ps1 check
 ```

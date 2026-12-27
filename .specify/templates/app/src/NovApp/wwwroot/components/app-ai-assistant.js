@@ -110,7 +110,12 @@ class AppAiAssistant extends HTMLElement {
 
   // Data-changing tool calls wait for the user; one answer covers every call the run held (AG-UI: no partial resume).
   askApproval(bubble, prompt, interrupts) {
-    bubble.textContent = interrupts.map(({ toolCall }) => `Allow ${toolCall.name} ${JSON.stringify(toolCall.arguments)}?`).join(' ');
+    // "Allow books_create (title: "Oat milk", year: 2001)?": a lone object argument (the request record) is unwrapped.
+    const describe = (args = {}) => {
+      const values = Object.keys(args).length === 1 && Object.values(args)[0] && typeof Object.values(args)[0] === 'object' ? Object.values(args)[0] : args;
+      return Object.entries(values).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
+    };
+    bubble.textContent = interrupts.map(({ toolCall }) => `Allow ${toolCall.name} (${describe(toolCall.arguments)})?`).join(' ');
     const bar = document.createElement('div');
     bar.className = 'l-cluster ai-approval';
     for (const [label, approved] of [['Approve', true], ['Deny', false]]) {

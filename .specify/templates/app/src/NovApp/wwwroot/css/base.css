@@ -58,3 +58,18 @@
     }
   }
 }
+
+/* Typed slice fields (js/slice-kit.js). Components layer, so these beat the plain .input-field rule by specificity. */
+@layer components {
+  .input-group > .field-grid { flex: 1 1 100%; }
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-2) var(--space-3); }
+  .field { display: grid; gap: var(--space-1); align-content: start; min-width: 0; color: var(--color-text-muted); font-size: var(--font-xs); }
+  .field .input-field { width: 100%; min-width: 0; padding-block: var(--space-1); }
+  .field--check { grid-template-columns: auto 1fr; align-items: center; align-self: end; min-height: var(--touch-target-min); }
+  .field--check input { order: -1; min-height: 0; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--color-primary); }
+  .item-main, .edit-form { display: grid; gap: var(--space-1); flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .edit-form { gap: var(--space-2); }
+  .edit-form > .btn { justify-self: start; }
+  .field:has([required]) > span::after { content: ' *'; color: var(--color-primary); }
+  .item-meta { color: var(--color-text-muted); font-size: var(--font-xs); font-variant-numeric: tabular-nums; }
+}

@@ -24,7 +24,7 @@ public sealed partial class SampleService(
     public async Task<SampleItem> CreateAsync(SaveSampleRequest request, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
-        var item = new SampleItem(Guid.CreateVersion7().ToString("N"), request.Title.Trim(), request.Notes?.Trim() ?? string.Empty, now, now);
+        var item = new SampleItem(Guid.CreateVersion7().ToString("N"), string.Empty, string.Empty, now, now).Apply(request, now);
         var saved = await store.UpsertAsync(item.Id, item, ct);
         LogCreated(logger, saved.Id);
         return saved;
@@ -82,13 +82,7 @@ public sealed partial class SampleService(
                 return (existing, true);
             }
 
-            var updated = existing with
-            {
-                Title = request.Title.Trim(),
-                Notes = request.Notes?.Trim() ?? string.Empty,
-                UpdatedAtUtc = DateTimeOffset.UtcNow,
-                Version = existing.Version + 1,
-            };
+            var updated = existing.Apply(request, DateTimeOffset.UtcNow) with { Version = existing.Version + 1 };
             var saved = await store.UpsertAsync(id, updated, ct);
             LogUpdated(logger, id, saved.Version);
             return (saved, false);

@@ -214,6 +214,133 @@ function Copy-Renamed([string]$From, [string]$To, [string[]]$Files, [string]$Pro
     }
 }
 
+# --- Typed slice fields (vibe slice <Name> -Fields "...", vibe new <App> <Slice> -Fields "...") ---
+# Spec: comma-separated Name[!][:type]; ! = required. Types (default text):
+#   text[(max)] (200) · longtext[(max)] (2000) · int[(min-max)] · decimal[(min-max)] · bool · date · email · url · enum(a|b|c)
+#   e.g. "Author!, Year:int(1450-2100), Price:decimal(0-500), Read:bool, Due:date, Genre:enum(fiction|science)"
+function ConvertFrom-FieldSpec([string]$Spec, [string]$Slice = 'Sample') {
+    $reserved = @('Id', 'Title', 'Notes', 'CreatedAtUtc', 'UpdatedAtUtc', 'Version', 'Apply', 'EqualityContract', "${Slice}Item")
+    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    $fields = [System.Collections.Generic.List[object]]::new()
+    foreach ($part in @($Spec -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+        if ($part -notmatch '^(?<name>[A-Za-z][A-Za-z0-9 _-]*?)\s*(?<req>!)?\s*(?::\s*(?<type>[A-Za-z]+)\s*(?:\(\s*(?<arg>[^)]*?)\s*\))?)?$') {
+            throw "Field '$part': use Name[!][:type], e.g. Author!, Year:int(1900-2100), Genre:enum(fiction|science)."
+        }
+        $name = ConvertTo-PascalIdentifier $Matches.name ''
+        $type = if ($Matches.type) { $Matches.type.ToLowerInvariant() } else { 'text' }
+        $arg = $Matches.arg
+        $required = [bool]$Matches.req
+        if ($name -cin $reserved) { throw "Field '$name' is built in or reserved (every slice has Title, Notes, Id, Version, CreatedAtUtc, UpdatedAtUtc)." }
+        if ($fields | Where-Object { $_.Name -eq $name }) { throw "Field '$name' appears twice." }
+        # "DueDate" -> "Due date"; acronyms stay ("Book ISBN").
+        $words = @($name -creplace '(?<=[a-z0-9])(?=[A-Z])', ' ' -split ' ')
+        $label = (@($words[0]) + @($words | Select-Object -Skip 1 | ForEach-Object { if ($_ -cmatch '^[A-Z][a-z0-9]*$') { $_.ToLowerInvariant() } else { $_ } })) -join ' '
+        $field = [ordered]@{ Name = $name; Camel = ConvertTo-JsonName $name; Label = $label; Type = $type; Required = $required; Min = $null; Max = $null; Options = @() }
+        switch ($type) {
+            { $_ -in 'text', 'longtext' } {
+                if (-not $arg) { $field.Max = if ($type -eq 'text') { 200 } else { 2000 } }
+                elseif ($arg -match '^\d{1,6}$' -and [int]$arg -ge 1) { $field.Max = [int]$arg }
+                else { throw "Field '$name': $type takes a maximum length, e.g. $type(80)." }
+            }
+            { $_ -in 'int', 'decimal' } {
+                if ($arg) {
+                    $num = if ($type -eq 'int') { '-?\d{1,9}' } else { '-?\d{1,12}(?:\.\d{1,6})?' }
+                    if ($arg -notmatch "^(?<min>$num)\s*(?:\.\.|-)\s*(?<max>$num)$") { throw "Field '$name': give the range as min-max, e.g. $type(1-5)." }
+                    $field.Min = [decimal]::Parse($Matches.min, $inv)
+                    $field.Max = [decimal]::Parse($Matches.max, $inv)
+                    if ($field.Min -gt $field.Max) { throw "Field '$name': the range minimum is above its maximum." }
+                }
+            }
+            { $_ -in 'bool', 'date', 'email', 'url' } { if ($arg) { throw "Field '$name': $type takes no (...)." } }
+            'enum' {
+                $options = @($arg -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+                if (-not $options) { throw "Field '$name': list the options, e.g. enum(low|medium|high)." }
+                foreach ($o in $options) { if ($o -notmatch '^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$') { throw "Field '$name': option '$o' may use letters, digits, spaces, '.', '_' and '-'." } }
+                if (@($options | Select-Object -Unique).Count -ne $options.Count) { throw "Field '$name': an option appears twice." }
+                $field.Options = $options
+            }
+            default { throw "Field '$name': unknown type '$type'. Types: text, longtext, int, decimal, bool, date, email, url, enum(a|b)." }
+        }
+        $fields.Add([pscustomobject]$field)
+    }
+    if ($fields.Count -eq 0) { throw 'No fields given. Example: -Fields "Author!, Year:int, Read:bool"' }
+    return $fields.ToArray()
+}
+
+# System.Text.Json's camelCase (JsonNamingPolicy.CamelCase): "Year" -> "year", "ISBN" -> "isbn", "BookISBN" -> "bookISBN".
+function ConvertTo-JsonName([string]$Name) {
+    $chars = $Name.ToCharArray()
+    for ($i = 0; $i -lt $chars.Length; $i++) {
+        if ($i -eq 1 -and -not [char]::IsUpper($chars[$i])) { break }
+        if ($i -gt 0 -and $i + 1 -lt $chars.Length -and -not [char]::IsUpper($chars[$i + 1])) { break }
+        $chars[$i] = [char]::ToLowerInvariant($chars[$i])
+    }
+    -join $chars
+}
+
+# The C# and JS a field becomes (see Add-SliceFields).
+function Get-FieldCode($Field) {
+    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    $attrs = [System.Collections.Generic.List[string]]::new()
+    if ($Field.Required) { $attrs.Add('Required') }
+    switch ($Field.Type) {
+        { $_ -in 'text', 'longtext' } { $attrs.Add("StringLength($($Field.Max))") }
+        'email' { $attrs.Add('EmailAddress'); $attrs.Add('StringLength(200)') }
+        'url' { $attrs.Add('Url'); $attrs.Add('StringLength(2000)') }
+        'int' { if ($null -ne $Field.Min) { $attrs.Add("Range($($Field.Min.ToString($inv)), $($Field.Max.ToString($inv)))") } }
+        'decimal' { if ($null -ne $Field.Min) { $attrs.Add("Range($($Field.Min.ToString($inv))d, $($Field.Max.ToString($inv))d)") } }
+        'enum' { $attrs.Add("AllowedValues($((@($Field.Options | ForEach-Object { '"' + $_ + '"' }) + @(if (-not $Field.Required) { 'null' })) -join ', '))") }
+    }
+    $type = switch ($Field.Type) { 'int' { 'int?' } 'decimal' { 'decimal?' } 'bool' { 'bool?' } 'date' { 'DateOnly?' } default { 'string?' } }
+    $js = @("name: '$($Field.Camel)'", "label: '$($Field.Label)'", "type: '$($Field.Type)'")
+    if ($Field.Required) { $js += 'required: true' }
+    if ($null -ne $Field.Min) { $js += "min: $($Field.Min.ToString($inv))" }
+    if ($null -ne $Field.Max) { $js += "max: $(([decimal]$Field.Max).ToString($inv))" }
+    if ($Field.Options.Count) { $js += "options: [$((@($Field.Options | ForEach-Object { "'$_'" })) -join ', ')]" }
+    [pscustomobject]@{
+        RequestParam = "$(if ($attrs.Count) { '[' + ($attrs -join ', ') + '] ' })$type $($Field.Name) = null"
+        ItemParam    = "$type $($Field.Name) = null"
+        ApplyLine    = "        $($Field.Name) = request.$($Field.Name)$(if ($type -eq 'string?') { '?.Trim()' }),"
+        JsLine       = "  { $($js -join ', ') },"
+    }
+}
+
+# Writes typed fields into a freshly copied slice: the record, its request and Apply in <Slice>Models.cs, and FIELDS in
+# slice-<slug>.js. Everything else (API, validation, AI/MCP tool schema, UI, the field tests) follows from those.
+function Add-SliceFields([string]$ModelsPath, [string]$ComponentPath, [object[]]$Fields) {
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    # Property names chosen so none collides with an array member ($array.Item would call IList.Item, not enumerate).
+    $code = @($Fields | ForEach-Object { Get-FieldCode $_ })
+    $models = [System.IO.File]::ReadAllText($ModelsPath)
+    $nl = if ($models.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $item = 'int Version = 1)'; $apply = '        UpdatedAtUtc = now,'; $request = '[StringLength(2000)] string? Notes = null);'
+    foreach ($anchor in $item, $apply, $request) {
+        if ($models.Split($anchor).Count -ne 2) { throw "Can't add fields: '$anchor' is not in $ModelsPath exactly once. Add them by hand (see the remarks on the record)." }
+    }
+    $models = $models.Replace($item, "int Version = 1,$nl    " + ($code.ItemParam -join ",$nl    ") + ')')
+    $models = $models.Replace($apply, ($code.ApplyLine -join $nl) + $nl + $apply)
+    $models = $models.Replace($request, "[StringLength(2000)] string? Notes = null,$nl    " + ($code.RequestParam -join ",$nl    ") + ');')
+    [System.IO.File]::WriteAllText($ModelsPath, $models, $utf8)
+
+    $js = [System.IO.File]::ReadAllText($ComponentPath)
+    $jsNl = if ($js.Contains("`r`n")) { "`r`n" } else { "`n" }
+    if ($js.Split('const FIELDS = [];').Count -ne 2) { throw "Can't add fields: 'const FIELDS = [];' is not in $ComponentPath exactly once." }
+    [System.IO.File]::WriteAllText($ComponentPath, $js.Replace('const FIELDS = [];', "const FIELDS = [$jsNl" + ($code.JsLine -join $jsNl) + "$jsNl];"), $utf8)
+}
+
+# One line per field for the slice spec, e.g. "- **Year**: int, 1450 to 2100, required".
+function Format-FieldSpecLines([object[]]$Fields) {
+    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    foreach ($f in $Fields) {
+        $details = @($f.Type)
+        if ($f.Type -in 'text', 'longtext') { $details += "up to $($f.Max) characters" }
+        if ($null -ne $f.Min) { $details += "$($f.Min.ToString($inv)) to $($f.Max.ToString($inv))" }
+        if ($f.Options.Count) { $details += "one of $($f.Options -join ' / ')" }
+        if ($f.Required) { $details += 'required' }
+        "- **$($f.Name)**: $($details -join ', ')"
+    }
+}
+
 # --- Template provenance & upgrade (vibe.ps1 upgrade) ---
 
 function Write-TemplateStamp([string]$AppRoot, [string]$TemplateRoot) {
@@ -238,6 +365,17 @@ function Copy-IfChanged([string]$Source, [string]$Destination) {
 # Features/Ai/, the .csproj files, css/styles.css and app-ai-assistant.js when they differ, and template files of
 # those groups the app doesn't have yet. tokens.css and layout.css are the app's chosen theme and layout: the updated
 # catalogs land in themes/ and layouts/, and `vibe theme apply` / `vibe layout apply` re-apply one.
+# The app's Claude Code settings (the PostToolUse hook that runs the UI audit after each web edit). Owned by the app once
+# created, since people add permissions there: written only when missing. Returns $true when written.
+function Add-ClaudeSettings([string]$AppRoot, [string]$TemplateRoot) {
+    $src = Join-Path $TemplateRoot '.specify/templates/claude/settings.json'
+    $dst = Join-Path $AppRoot '.claude/settings.json'
+    if (-not (Test-Path -LiteralPath $src) -or (Test-Path -LiteralPath $dst)) { return $false }
+    New-Item -ItemType Directory -Path (Split-Path $dst) -Force | Out-Null
+    Copy-Item -LiteralPath $src -Destination $dst
+    $true
+}
+
 function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     if (-not (Test-Path -LiteralPath (Join-Path $TemplateRoot '.specify/templates') -PathType Container)) { throw "Not a Nov-XS template: $TemplateRoot" }
     if ((Resolve-Path -LiteralPath $AppRoot).Path -eq (Resolve-Path -LiteralPath $TemplateRoot).Path) { throw 'Run upgrade inside an app, not in the template itself.' }
@@ -283,6 +421,7 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     }
 
     $updated = @($pairs | Where-Object { Copy-IfChanged $_.Src $_.Dst } | ForEach-Object { [System.IO.Path]::GetRelativePath($AppRoot, $_.Dst) })
+    if (Add-ClaudeSettings $AppRoot $TemplateRoot) { $updated += '.claude/settings.json' }
     # Lines that `vibe slice` and the scaffold write on purpose (slice wiring, the app's own UserSecretsId) are not drift.
     $wiring = '(?m)^[ \t]*(using \w+\.Features\.\w+;|builder\.Services\.Add\w+Slice\(\);|app\.Map\w+Endpoints\(\);|<UserSecretsId>[^<]*</UserSecretsId>)[ \t]*\n'
     $text = { param($path, $app) $t = [System.IO.File]::ReadAllText($path).Replace("`r`n", "`n") -replace $wiring, '' -replace '\n{3,}', "`n`n"; if ($app) { $t.Replace('NovApp', $app) } else { $t } }
