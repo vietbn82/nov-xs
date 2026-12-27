@@ -24,7 +24,9 @@ This script (static, no browser) enforces, for `src/*/wwwroot` excluding `bin`/`
 2. **Slice Isolation**: Zero `document.getElementById` / `document.querySelector` inside `components/slice-*.js` (use scoped `this.querySelector`).
 3. **Token & Animation Purity**: no hex colours in CSS declarations, quoted `style`/`fill`/`stroke` attributes or JS colour assignments; no px `font`/`font-size` outside `clamp()`/`var()`; no numeric `z-index` (use `var(--z-*)`); no `max-height` transitions. Comments are ignored.
 4. **Theme Contract**: `tokens.css` and every `themes/*.css` define all custom properties of `.specify/themes/neo-dark.css`, with `--color-*` in `oklch()`.
-5. **Secret Hygiene & Tests**: no Google/OpenAI/Anthropic/GitHub-style keys in source, config, `.env` or scripts; `dotnet test` exits `0`; warnings are errors via `TreatWarningsAsErrors` (skip with `-SkipTests`).
+5. **Secret Hygiene & Tests**: no Google/OpenAI/Anthropic/GitHub-style keys in source, config, `.env` or scripts; `dotnet test` exits `0`; warnings are errors via `TreatWarningsAsErrors` (skip with `-SkipTests`; `./vibe.ps1 check -Quick` is that, in seconds).
+
+`-Hook` is the Claude Code PostToolUse mode the app's `.claude/settings.json` uses: it reads the hook JSON on stdin, audits only after an edit to a `wwwroot` `.css`/`.html`/`.js` file, and exits 2 with the violations on stderr, which Claude Code hands back to the agent.
 
 It does **not** check overlays or geometry; that is Step 2.
 

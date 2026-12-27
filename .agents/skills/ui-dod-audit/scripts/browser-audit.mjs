@@ -102,9 +102,9 @@ function mockSlice(req, res, name, id) {
   let raw = '';
   req.on('data', (chunk) => (raw += chunk));
   req.on('end', () => {
-    const { title, notes } = JSON.parse(raw || '{}');
-    if (req.method === 'POST') { const item = { id: `m${nextId++}`, title, notes: notes ?? '', version: 1 }; store.set(item.id, item); return json(res, 201, item); }
-    if (req.method === 'PUT' && store.has(id)) { const old = store.get(id); const item = { ...old, title, notes: notes ?? '', version: old.version + 1 }; store.set(id, item); return json(res, 200, item); }
+    const body = JSON.parse(raw || '{}'); // typed fields (vibe slice -Fields) are kept as sent
+    if (req.method === 'POST') { const item = { ...body, id: `m${nextId++}`, notes: body.notes ?? '', version: 1 }; store.set(item.id, item); return json(res, 201, item); }
+    if (req.method === 'PUT' && store.has(id)) { const old = store.get(id); const item = { ...old, ...body, id, notes: body.notes ?? '', version: old.version + 1 }; store.set(id, item); return json(res, 200, item); }
     json(res, 404, {});
   });
 }
@@ -318,9 +318,11 @@ async function main() {
       await until(`document.querySelector('app-toast > .app-toast-stack')`); // back home once the modal closes
     });
     // Create -> inline edit (If-Match) -> notes survive the PUT -> delete; run against the mock and the real app.
+    // Valid values for the slice's typed fields (js/slice-kit.js), so slices with required fields pass too.
+    const withFields = (s, body) => `({ ...(await import('/js/slice-kit.js')).exampleValues(${s}.fields ?? []), ...${JSON.stringify(body)} })`;
     const crudFlow = async (ms) => {
       const s = `document.querySelector('.slice-host')`;
-      await evaluate(`(async () => { const s = ${s}; await fetch(s.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'audit item', notes: 'keep me' }) }); await s.loadItems(); })()`);
+      await evaluate(`(async () => { const s = ${s}; await fetch(s.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(${withFields(s, { title: 'audit item', notes: 'keep me' })}) }); await s.loadItems(); })()`);
       await evaluate(`${s}.querySelector('button[data-action="edit"]').click()`);
       await until(`document.activeElement?.matches('[data-role="edit-input"]')`, ms);
       await evaluate(`(() => { const i = document.activeElement; i.value = 'audit item edited'; i.form.requestSubmit(); })()`);
@@ -335,7 +337,7 @@ async function main() {
       // Someone else saves while we edit: our PUT carries the old ETag, gets 412, and the UI reloads the winner.
       const s = `document.querySelector('.slice-host')`;
       const api = (method, url, body) => `fetch(${url}, { method: '${method}', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(${JSON.stringify(body)}) }).then((r) => r.json())`;
-      const id = await evaluate(`(async () => { const s = ${s}; const item = await ${api('POST', 's.apiBase', { title: 'race item' })}; await s.loadItems(); return item.id; })()`);
+      const id = await evaluate(`(async () => { const s = ${s}; const item = await fetch(s.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(${withFields(s, { title: 'race item' })}) }).then((r) => r.json()); await s.loadItems(); return item.id; })()`);
       await evaluate(`${s}.querySelector('button[data-action="edit"]').click()`);
       await until(`document.activeElement?.matches('[data-role="edit-input"]')`);
       await evaluate(`${api('PUT', `${s}.apiBase + '/${id}'`, { title: 'saved elsewhere' })}`);
@@ -396,7 +398,7 @@ async function main() {
         await behaviour('real-slice-crud', () => crudFlow(REAL_MS));
         const slug = await evaluate(`${s}.apiBase.split('/').pop()`);
         await behaviour('real-ai-tool-loop', async () => {
-          await evaluate(`fetch(${s}.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Real chat item' }) })`);
+          await evaluate(`(async () => (await fetch(${s}.apiBase, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(${withFields(s, { title: 'Real chat item' })}) })).status)()`);
           await evaluate(`window.TopLayer.openModal('app-ai-drawer')`);
           await ask(`list ${slug}`);
           await until(`${lastBot}?.textContent.includes('Real chat item') && ${idle} && document.querySelector('#app-ai-drawer [data-role="status"]').textContent.includes('offline')`, REAL_MS);

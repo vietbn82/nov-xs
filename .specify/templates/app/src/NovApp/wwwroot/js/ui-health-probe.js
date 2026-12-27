@@ -38,8 +38,10 @@ export const UiHealthProbe = {
       }
       return { left, top, right, bottom, width: right - left, height: bottom - top };
     };
+    // A checkbox or radio inside a <label> is clicked through the whole label: that is its target (WCAG 2.5.8).
+    const target = (el) => (el.matches('input[type="checkbox"], input[type="radio"]') && el.closest('label')) || el;
     const rects = controls
-      .map((el) => ({ el, rect: el.getBoundingClientRect(), visible: visibleRect(el) }))
+      .map((el) => ({ el, rect: target(el).getBoundingClientRect(), visible: visibleRect(target(el)) }))
       .filter(({ visible }) => visible.width > 0 && visible.height > 0);
 
     for (let i = 0; i < rects.length; i++) {

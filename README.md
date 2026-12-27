@@ -36,9 +36,15 @@ If you prefer running commands yourself, use [`vibe.ps1`](vibe.ps1):
 | **Seed the constitution with a mission** | `./vibe.ps1 new MyApp -Mission "Track daily habits"` |
 | **Preview / apply themes and layouts** | `./vibe.ps1 theme preview` · `./vibe.ps1 theme apply solar-clean` · `./vibe.ps1 layout apply sidebar-deck` |
 | **Add a new feature slice** | `./vibe.ps1 slice Bookmarks` |
+| **…with typed fields** (API validation, AI/MCP tool schema, form, list and tests follow) | `./vibe.ps1 slice Books -Fields "Author!, Year:int(1450-2100), Read:bool, Genre:enum(fiction\|science)"` |
+| **Remove a slice** (unwires it; platform tests move to another slice) | `./vibe.ps1 slice Books -Remove` |
+| **Check this machine** (SDK, Node, Chrome, AI key), with a fix per problem | `./vibe.ps1 doctor` |
 | **Run the web app** | `./vibe.ps1 run` |
-| **Run tests + UI health check** | `./vibe.ps1 check` (also runs the app's `tests/e2e` browser tests against the real app) |
+| **Inner loop**: hot reload + UI audit on every save | `./vibe.ps1 dev` |
+| **Run tests + UI health check** | `./vibe.ps1 check` (also runs the app's `tests/e2e` browser tests against the real app) · `-Quick`: static UI audit only, in seconds |
 | **Self-test the toolkit (maintainers)** | `./vibe.ps1 selftest` (the CI steps locally) |
+
+Apps ship a Claude Code hook (`.claude/settings.json`): after every edit to a web file the static UI audit runs, and any violation goes straight back to Claude (exit 2) so it fixes it before moving on.
 
 ---
 

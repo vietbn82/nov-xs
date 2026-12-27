@@ -8,6 +8,7 @@ param(
     [string]$TargetRoot = '',
     [string]$Theme = 'deep-space',
     [string]$Layout = 'bento-grid',
+    [string]$Fields = '',
     [switch]$InitGit
 )
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,7 @@ $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 $FirstSlice = ConvertTo-PascalIdentifier $FirstSlice 'Workspace'
 Assert-SliceName $ProjectName $templateRoot 'App'
 Assert-SliceName $FirstSlice $templateRoot
+if ($Fields) { ConvertFrom-FieldSpec $Fields $FirstSlice | Out-Null } # fail on a typo before writing anything
 
 # Fail fast on typos instead of silently falling back to defaults.
 $validThemes = Get-CatalogIds (Join-Path $templateRoot '.specify/themes')
@@ -56,6 +58,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.specify') -PathType Cont
     Get-ChildItem -LiteralPath (Get-GoldenRoot $repoRoot) -Recurse -Directory |
         Where-Object Name -in 'bin', 'obj', 'Data', 'TestResults' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Write-TemplateStamp $repoRoot $templateRoot
+    Add-ClaudeSettings $repoRoot $templateRoot | Out-Null
 }
 
 if ($InitGit -and -not (Test-Path -LiteralPath (Join-Path $repoRoot '.git') -PathType Container)) {
@@ -152,6 +155,7 @@ $indexHtml = [System.IO.File]::ReadAllText($indexPath) -replace 'class="app-shel
     -SliceName $FirstSlice `
     -Description $Mission `
     -ProjectName $ProjectName `
+    -Fields $Fields `
     -TargetRoot $repoRoot | Out-Null
 
 Write-Output "Scaffolded $ProjectName (SQLite WAL) with isolated slice '<slice-$routeSlug>' at $repoRoot"

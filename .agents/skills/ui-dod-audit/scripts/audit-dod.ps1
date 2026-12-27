@@ -4,9 +4,18 @@
 param(
     [string]$TargetRoot = '',
     [switch]$SkipTests,
-    [switch]$Json
+    [switch]$Json,
+    # Claude Code PostToolUse hook (.claude/settings.json in every app): reads the hook's JSON on stdin, audits only after
+    # an edit to a web file, and exits 2 with the violations on stderr so Claude sees them and fixes them right away.
+    [switch]$Hook
 )
 $ErrorActionPreference = 'Stop'
+
+if ($Hook) {
+    $payload = try { [Console]::In.ReadToEnd() | ConvertFrom-Json } catch { $null }
+    if ("$($payload.tool_input.file_path)" -notmatch '[\\/]wwwroot[\\/].+\.(css|html|js)$') { exit 0 }
+    $SkipTests = $true # seconds, not minutes: the full gate (tests, browser suite) stays ./vibe.ps1 check
+}
 
 $repoRoot = if ($TargetRoot) {
     (Resolve-Path -LiteralPath $TargetRoot).Path
@@ -140,6 +149,14 @@ if ($slnFile -and -not $SkipTests) {
 
 $passed = ($violations.Count -eq 0) -and $testsPassed
 
+if ($Hook) {
+    if ($passed) { exit 0 }
+    [Console]::Error.WriteLine("Nov-XS UI audit failed after this edit ($($violations.Count) violation(s)); fix before moving on:")
+    foreach ($v in $violations) { [Console]::Error.WriteLine("  - $v") }
+    [Console]::Error.WriteLine('Rules: AGENTS.md (5 Iron Laws), docs/UI_ANTI_BREAKAGE_SYSTEM.md.')
+    exit 2
+}
+
 if ($Json) {
     [PSCustomObject]@{
         Passed     = $passed
@@ -148,7 +165,8 @@ if ($Json) {
     } | ConvertTo-Json -Compress
 } else {
     if ($passed) {
-        Write-Output "✅ DoD Gate Audit PASSED (0 monolith/isolation/token/z-index/secret violations; tests green with 0 warnings)."
+        $tests = if ($slnFile -and -not $SkipTests) { 'tests green with 0 warnings' } else { 'tests not run' }
+        Write-Output "✅ DoD Gate Audit PASSED (0 monolith/isolation/token/z-index/secret violations; $tests)."
     } else {
         Write-Output "❌ DoD Gate Audit FAILED ($($violations.Count) violation(s)):"
         foreach ($v in $violations) {

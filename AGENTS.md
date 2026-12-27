@@ -26,9 +26,9 @@
 - **Zero-Interrogation Rule**: When the user asks to build an app or feature in plain English, **never** interrogate them for `ProjectName` or `FirstSlice`—auto-infer them and run [`./vibe.ps1`](vibe.ps1) immediately.
 - **4-Stage Execution via [`./vibe.ps1`](vibe.ps1)**:
   1. **Bootstrap App**: `./vibe.ps1 new <AppName> [FirstSlice]` (defaults to `../<AppName>` with a fresh Git repo; or `-Here` for current folder).
-  2. **Add Feature Slice**: `./vibe.ps1 slice <SliceName>` (scaffolds `specs/###-<slice>/`, SQLite WAL slice, and `<slice-*>` Web Component).
+  2. **Add Feature Slice**: `./vibe.ps1 slice <SliceName> [-Fields "Author!, Year:int(1450-2100), Read:bool, Genre:enum(a|b)"]` (scaffolds `specs/###-<slice>/`, SQLite WAL slice, and `<slice-*>` Web Component; `-Fields` types the record, and validation, AI/MCP tool schema, form and tests follow). Infer fields from the user's request instead of asking. `-Remove` deletes a slice.
   3. **TDD Implementation**: Customize `src/<App>/Features/<Slice>/`, `wwwroot/components/slice-<name>.js`, and `xUnit` tests.
-  4. **Verify Gate**: `./vibe.ps1 check` (`dotnet test` with warnings-as-errors + UI/token/isolation audit + headless browser suite + the app's `tests/e2e` browser tests) and `./vibe.ps1 run`. Tests use the `TestApp` harness (real app in memory, temp SQLite, fakes, captured logs).
+  4. **Verify Gate**: `./vibe.ps1 check -Quick` (static UI audit, seconds) while iterating, or `./vibe.ps1 dev` (hot reload + audit on save); a failing environment → `./vibe.ps1 doctor`. Then `./vibe.ps1 check` (`dotnet test` with warnings-as-errors + UI/token/isolation audit + headless browser suite + the app's `tests/e2e` browser tests) and `./vibe.ps1 run`. Tests use the `TestApp` harness (real app in memory, temp SQLite, fakes, captured logs).
 
 ## 3. On-Demand Workspace Skills & References
 

@@ -22,7 +22,7 @@ Only ask if the user literally said *"init"* with zero context about what they a
 ## Step 2: Run the 1-Word Bootstrapper
 
 ```powershell
-pwsh -NoProfile -File ./vibe.ps1 new "<ProjectName>" "<FirstSlice>" -Mission "<Mission>"
+pwsh -NoProfile -File ./vibe.ps1 new "<ProjectName>" "<FirstSlice>" -Mission "<Mission>" [-Fields "<Name[!][:type], ...>"]
 ```
 *(Defaults to creating a brand-new sibling directory `../<ProjectName>` with a fresh Git repo without touching `Nov-xs`; use `-Here` to scaffold in the current folder.)*
 
@@ -34,7 +34,7 @@ This script automatically:
 
 ## Step 3: Customize Domain Logic & Verify DoD Gate
 
-1. Tailor `specs/001-<first-slice>/spec.md` and `src/<ProjectName>/Features/<FirstSlice>/` to the user's specific domain fields.
+1. Tailor `specs/001-<first-slice>/spec.md` and `src/<ProjectName>/Features/<FirstSlice>/` to the user's specific domain fields. Faster: infer them from the request and pass `-Fields` (grammar in the [lean-slice skill](../lean-slice/SKILL.md)); the record, validation, AI/MCP tool schema, form and tests are generated to match.
 2. Run the DoD gate **inside the new app** (the template folder has no app, so running it there checks nothing):
    ```powershell
    Set-Location ../<ProjectName>

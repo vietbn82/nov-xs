@@ -64,19 +64,10 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('.specify/templates/app/**/*.csproj') }}
 
-      - name: Scaffold app (../CiApp) and add a second slice
-        run: |
-          ./vibe.ps1 new CiApp -Mission "CI self-test"
-          Set-Location ../CiApp
-          ./vibe.ps1 slice Notes
-
-      - name: DoD gate (tests + UI audit + browser suite)
-        working-directory: ../CiApp
-        run: ./vibe.ps1 check
-
-      - name: Upgrade path is a no-op on a fresh app
-        working-directory: ../CiApp
-        run: ./vibe.ps1 upgrade "$env:GITHUB_WORKSPACE" -Strict
+      # The same steps as a local ./vibe.ps1 selftest (the golden tests ran in the job above): scaffold, a typed-fields
+      # slice + a plain one + removing the first, doctor, quick audit, Claude Code hook, full gate, strict upgrade.
+      - name: Self-test (fresh app in ../CiApp)
+        run: ./vibe.ps1 selftest ../CiApp -SkipGolden
 
       - name: Collect UI audit artifacts
         if: failure()

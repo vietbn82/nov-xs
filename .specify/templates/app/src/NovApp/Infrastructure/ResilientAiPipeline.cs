@@ -51,7 +51,9 @@ public sealed class DeterministicFallbackChatClient : IChatClient
 
     // "list books" -> *_list; "find banana bread" -> *_search(query: "banana bread"); "add oat milk" ->
     // *_create(title: "oat milk"), which the function-invocation loop holds for approval. The tool whose slice name
-    // appears in the prompt wins, else the first one; "add oat milk to groceries" drops the "to groceries".
+    // appears in the prompt wins, else the first one; "add oat milk to groceries" drops the "to groceries". Arguments
+    // follow the tool's JSON schema: title/query go where the schema has them (top level or inside a request object),
+    // and required fields get schema-valid placeholders, so slices with typed fields work offline too.
     private static FunctionCallContent? PlanToolCall(string prompt, ChatOptions? options)
     {
         if (options?.Tools is not { Count: > 0 } tools) return null;
@@ -62,16 +64,38 @@ public sealed class DeterministicFallbackChatClient : IChatClient
             .Where(t => t.Name.EndsWith(suffix, StringComparison.Ordinal))
             .OrderByDescending(t => prompt.Contains(t.Name[..^suffix.Length], StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
-        var arguments = new Dictionary<string, object?>();
-        if (suffix == "_search") arguments["query"] = match.Groups["query"].Value.Trim();
-        if (suffix == "_create" && tool is not null)
+        if (tool is null) return null;
+        var known = new Dictionary<string, string>();
+        if (suffix == "_search") known["query"] = match.Groups["query"].Value.Trim();
+        if (suffix == "_create")
         {
             var title = match.Groups["title"].Value.Trim();
             var target = $" to {tool.Name[..^suffix.Length]}";
-            arguments["title"] = title.EndsWith(target, StringComparison.OrdinalIgnoreCase) && title.Length > target.Length ? title[..^target.Length] : title;
+            known["title"] = title.EndsWith(target, StringComparison.OrdinalIgnoreCase) && title.Length > target.Length ? title[..^target.Length] : title;
         }
 
-        return tool is null ? null : new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, arguments);
+        // Shaped like a real model's parsed arguments: strings as strings, objects as JSON.
+        var arguments = FillObject(tool.JsonSchema, known, prompt).ToDictionary(
+            p => p.Key, p => p.Value is JsonValue v && v.TryGetValue<string>(out var text) ? text : p.Value is null ? null : (object)JsonSerializer.SerializeToElement(p.Value));
+        return new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, arguments);
+    }
+
+    // Known values by property name, nested objects filled recursively, required properties given placeholders.
+    private static JsonObject FillObject(JsonElement schema, Dictionary<string, string> known, string prompt)
+    {
+        var obj = new JsonObject();
+        if (schema.ValueKind != JsonValueKind.Object || !schema.TryGetProperty("properties", out var props) || props.ValueKind != JsonValueKind.Object) return obj;
+        var required = schema.TryGetProperty("required", out var r) && r.ValueKind == JsonValueKind.Array
+            ? r.EnumerateArray().Select(x => x.GetString()).ToHashSet()
+            : [];
+        foreach (var prop in props.EnumerateObject())
+        {
+            if (known.TryGetValue(prop.Name, out var value)) obj[prop.Name] = value;
+            else if (prop.Value.ValueKind == JsonValueKind.Object && prop.Value.TryGetProperty("properties", out _)) obj[prop.Name] = FillObject(prop.Value, known, prompt);
+            else if (required.Contains(prop.Name)) obj[prop.Name] = CreateDefaultNode(prop.Value, prompt);
+        }
+
+        return obj;
     }
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -153,7 +177,7 @@ public sealed class DeterministicFallbackChatClient : IChatClient
         return typeName switch
         {
             "null" => null,
-            "integer" or "number" => JsonValue.Create(0),
+            "integer" or "number" => JsonValue.Create(Number(propSchema, typeName == "integer")),
             "boolean" => JsonValue.Create(false),
             "array" => new JsonArray(),
             "object" => CreateObject(propSchema, prompt),
@@ -164,9 +188,19 @@ public sealed class DeterministicFallbackChatClient : IChatClient
                 "time" => JsonValue.Create("00:00:00"),
                 "uuid" => JsonValue.Create(Guid.Empty),
                 "uri" => JsonValue.Create("http://localhost/"),
+                "email" => JsonValue.Create("user@example.com"),
                 _ => JsonValue.Create(FallbackString(propSchema, prompt))
             }
         };
+    }
+
+    // Zero unless the schema's range excludes it ([Range(1, 5)] -> 1).
+    private static decimal Number(JsonElement propSchema, bool integer)
+    {
+        var min = propSchema.TryGetProperty("minimum", out var lo) && lo.TryGetDecimal(out var a) ? a : (decimal?)null;
+        var max = propSchema.TryGetProperty("maximum", out var hi) && hi.TryGetDecimal(out var b) ? b : (decimal?)null;
+        var value = min > 0 ? min.Value : max < 0 ? max.Value : 0m;
+        return integer ? Math.Ceiling(value) : value;
     }
 
     // Honours "pattern" (TimeSpan and other formatted strings) and "maxLength" (char is a one-character string).

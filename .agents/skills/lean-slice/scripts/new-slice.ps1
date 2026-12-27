@@ -1,12 +1,14 @@
 #!/usr/bin/env pwsh
 # Adds a Lean SpecKit vertical slice: specs/###-<slice> + a renamed copy of the golden app's 'Sample' slice
 # (Features/<Slice>, <slice-*> Web Component, xUnit tests) + Program.cs / index.html wiring.
+# -Fields "Author!, Year:int(1450-2100), Read:bool" adds typed fields (grammar: ConvertFrom-FieldSpec in common.ps1).
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$SliceName,
     [string]$Description = '',
     [string]$ProjectName = '',
-    [string]$TargetRoot = ''
+    [string]$TargetRoot = '',
+    [string]$Fields = ''
 )
 $ErrorActionPreference = 'Stop'
 
@@ -19,6 +21,11 @@ $repoRoot = if ($TargetRoot) {
 
 $SliceName = ConvertTo-PascalIdentifier $SliceName 'Slice'
 Assert-SliceName $SliceName $repoRoot
+# Parse the fields before writing anything: a typo fails here, not halfway through.
+$fieldList = if ($Fields) { @(ConvertFrom-FieldSpec $Fields $SliceName) } else { @() }
+if ($fieldList.Count -and (Test-Path -Path (Join-Path $repoRoot "src/*/Features/$SliceName"))) {
+    throw "Slice '$SliceName' already exists; -Fields only shapes a new slice. Add fields by hand (see the remarks on ${SliceName}Item in ${SliceName}Models.cs)."
+}
 if ($ProjectName) {
     $ProjectName = ConvertTo-PascalIdentifier $ProjectName 'VibeApp'
 }
@@ -93,6 +100,13 @@ if (-not [string]::IsNullOrWhiteSpace($ProjectName)) {
             $safeDesc = $Description.Replace('&', '&amp;').Replace('\', '&#92;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;').Replace("'", '&#39;').Replace('`', '').Replace('$', '')
             $compJs = [System.IO.File]::ReadAllText($compFile).Replace(">$SliceName vertical slice<", ">$safeDesc<")
             [System.IO.File]::WriteAllText($compFile, $compJs, $utf8NoBom)
+        }
+
+        if ($fieldList.Count) {
+            $modelsFile = $created | Where-Object { $_ -like "*${SliceName}Models.cs" } | Select-Object -First 1
+            Add-SliceFields $modelsFile $compFile $fieldList
+            $spec = $specJson.SPEC_FILE
+            [System.IO.File]::AppendAllText($spec, "`n## Fields`n`nEvery item also has Title (required, up to 200 characters) and Notes.`n`n$((Format-FieldSpecLines $fieldList) -join "`n")`n", $utf8NoBom)
         }
 
         # 4. Wire the component into index.html

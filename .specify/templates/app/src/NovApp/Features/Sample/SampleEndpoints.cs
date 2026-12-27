@@ -22,24 +22,23 @@ public static class SampleEndpoints
         .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
             (int limit = 20, CancellationToken ct = default) => sp.GetRequiredService<SampleService>().GetAllAsync(Math.Clamp(limit, 1, 50), ct),
             "sample_list",
-            "Lists the most recently updated Sample items (id, title, notes, version)."))
+            "Lists the most recently updated Sample items with all their fields and version."))
         .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
             (string query, int top = 5, CancellationToken ct = default) => sp.GetRequiredService<SampleService>().SearchAsync(query, Math.Clamp(top, 1, 20), ct),
             "sample_search",
             "Finds Sample items by meaning (semantic search), best match first, with a similarity score."))
         // ponytail: no delete tool on purpose; wrap one in ApprovalRequiredAIFunction if agents must delete.
         .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
-            (string title, string? notes = null, CancellationToken ct = default) =>
+            (SaveSampleRequest request, CancellationToken ct = default) =>
             {
                 // Tool arguments come from a model (or an MCP client): validate exactly like the HTTP endpoint does.
-                var request = new SaveSampleRequest(title, notes);
                 RecordValidation.Validate(request);
                 return sp.GetRequiredService<SampleService>().CreateAsync(request, ct);
             },
             new AIFunctionFactoryOptions
             {
                 Name = "sample_create",
-                Description = "Creates a Sample item. title: up to 200 characters; notes: optional, up to 2000 characters.",
+                Description = "Creates a Sample item from request (title required; every field's type and limits are in the schema).",
                 AdditionalProperties = new Dictionary<string, object?> { [AiEndpoints.WritesData] = true }, // chat asks the user first
             }))
         // MCP extras for external agents: the latest items as a resource, and a ready-made prompt (a slash command in Claude Code).

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
@@ -12,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
 using NovApp.Features.Ai;
 using NovApp.Infrastructure;
+using NovApp.Tests.Features;
 using Xunit;
 
 namespace NovApp.Tests.Infrastructure;
@@ -54,7 +56,7 @@ public sealed class PlatformTests
     {
         await using var app = new TestApp();
         using var client = app.CreateClient();
-        (await client.PostAsJsonAsync("/api/sample", new { title = "tool-visible item" }, Ct)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/sample", SampleTestData.Valid("tool-visible item"), Ct)).EnsureSuccessStatusCode();
 
         // Offline client plans a sample_list call; UseFunctionInvocation runs it; the reply quotes the tool result.
         var run = await AgUiTestClient.RunAsync(client, "list sample", ct: Ct);
@@ -95,7 +97,7 @@ public sealed class PlatformTests
         (await mcp.ListPromptsAsync(cancellationToken: Ct)).Select(p => p.Name).Should().Contain("sample_review");
         (await mcp.ListResourcesAsync(cancellationToken: Ct)).Select(r => r.Uri).Should().Contain("sample://items");
 
-        var result = await mcp.CallToolAsync("sample_create", new Dictionary<string, object?> { ["title"] = "created over MCP" }, cancellationToken: Ct);
+        var result = await mcp.CallToolAsync("sample_create", new Dictionary<string, object?> { ["request"] = JsonSerializer.SerializeToElement(SampleTestData.Valid("created over MCP"), JsonSerializerOptions.Web) }, cancellationToken: Ct);
         result.IsError.Should().NotBe(true);
         result.StructuredContent.Should().NotBeNull("UseStructuredContent returns typed JSON");
         result.StructuredContent!.ToString().Should().Contain("created over MCP");
@@ -310,7 +312,7 @@ public sealed class PlatformTests
         interrupt.GetProperty("reason").GetString().Should().Be("tool_call");
         var toolCallId = interrupt.GetProperty("toolCallId").GetString()!;
         asked.ToolCallName(toolCallId).Should().Be("sample_create");
-        asked.ToolCallArguments(toolCallId).GetProperty("title").GetString().Should().Be("Oat milk");
+        asked.ToolCallArguments(toolCallId).GetProperty("request").GetProperty("title").GetString().Should().Be("Oat milk");
         (await AgUiTestClient.RunAsync(client, "add Rye bread to sample", ct: Ct)).Of("TOOL_CALL_ARGS").Single().GetProperty("delta").GetString()
             .Should().Contain("\"Rye bread\"", "\"to <slice>\" picks the slice and is not part of the title");
         (await client.GetStringAsync("/api/sample", Ct)).Should().NotContain("Oat milk", "nothing runs before approval");

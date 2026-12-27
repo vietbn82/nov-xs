@@ -58,7 +58,8 @@ function makeContext({ url, send, evaluate, navigate, timeoutMs }) {
     },
     /** Text of the first element matching the selector (null if none). */
     text: (selector) => t.eval((s) => document.querySelector(s)?.textContent ?? null, selector),
-    /** A real mouse click in the middle of the element; fails if another element covers that point. */
+    /** A real mouse click in the middle of the element; fails if another element covers that point (a toast over it is
+     *  waited out, as a user would). */
     click: async (selector) => {
       const box = await t.until((s) => {
         const el = document.querySelector(s);
@@ -68,6 +69,7 @@ function makeContext({ url, send, evaluate, navigate, timeoutMs }) {
         if (!r.width || !r.height) return null;
         const x = r.left + r.width / 2, y = r.top + r.height / 2;
         const hit = document.elementFromPoint(x, y);
+        if (hit?.closest('.app-toast-stack') && !el.closest('.app-toast-stack')) return null; // transient: wait it out
         return { x, y, covered: !(hit && (el === hit || el.contains(hit))), by: hit ? `${hit.localName}.${[...hit.classList].join('.')}` : 'nothing' };
       }, selector);
       if (box.covered) throw new Error(`click ${selector}: covered by ${box.by}`);
