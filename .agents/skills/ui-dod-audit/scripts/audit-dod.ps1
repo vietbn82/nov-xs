@@ -17,20 +17,55 @@ $repoRoot = if ($TargetRoot) {
 $violations = [System.Collections.Generic.List[string]]::new()
 
 # 1. Scan wwwroot/ for Anti-Monolith ceilings, Slice Isolation, Token Purity & Top-Layer Hygiene
-$generated = '[\\/](bin|obj|node_modules|\.git)[\\/]'
+# Matched against the path inside the app, so an app that itself lives under e.g. D:\obj\ is still scanned.
+$generated = '(^|[\\/])(bin|obj|node_modules|\.git)[\\/]'
+$relative = { param($file) [System.IO.Path]::GetRelativePath($repoRoot, $file.FullName) }
 $webFiles = Get-ChildItem -Path (Join-Path $repoRoot 'src') -Recurse -File -Include *.css, *.html, *.js -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '[\\/]wwwroot[\\/]' -and $_.FullName -notmatch $generated }
+    Where-Object { (& $relative $_) -match '[\\/]wwwroot[\\/]' -and (& $relative $_) -notmatch $generated }
 
 $hex = '#[0-9a-fA-F]{3,8}\b'
 $rules = @(
     # CSS declaration (property: value) holding a hex colour; selectors like `.a:hover #b0b {` don't count.
-    @{ Ext = '.css'; Name = 'Token Violation (Hex Color)'; Pattern = "(^|[{;])\s*[-\w]+\s*:\s*[^;{}]*$hex(?![^{]*\{)" },
-    # Markup / JS: quoted style/fill/stroke attributes and colour assignments (style.color = '#f00', `color: #fff`).
-    @{ Ext = '.html|.js'; Name = 'Token Violation (Hex Color)'; Pattern = "\b(style|fill|stroke)\s*=\s*[""'][^""']*$hex|\b(color|background(-color)?|border(-color)?|fill|stroke)\s*[:=]\s*[""'``]?[^""'``;]*$hex" },
+    # The lookahead stops at ; or } so a later rule on the same line doesn't hide the declaration.
+    @{ Ext = '.css'; Name = 'Token Violation (Hex Color)'; Pattern = "(^|[{;])\s*[-\w]+\s*:\s*[^;{}]*$hex(?![^{};]*\{)" },
+    # Markup / JS: quoted style/fill/stroke attributes and colour assignments (style.color = '#f00', `color: #fff`,
+    # style.backgroundColor = '#f00'; -match ignores case, so background-?color covers both spellings).
+    @{ Ext = '.html|.js'; Name = 'Token Violation (Hex Color)'; Pattern = "\b(style|fill|stroke)\s*=\s*[""'][^""']*$hex|\b(color|background(-?color)?|border(-?(top|right|bottom|left))?(-?color)?|outline(-?color)?|fill|stroke)\s*[:=]\s*[""'``]?[^""'``;]*$hex" },
     @{ Ext = '*'; Name = 'Token Violation (Pixel Font Size)'; Pattern = 'font(-size)?\s*:(?![^;]*\b(clamp|var|calc)\()[^;]*\b\d+(\.\d+)?px' },
     @{ Ext = '*'; Name = 'Top-Layer Violation (Hardcoded z-index)'; Pattern = 'z-index\s*:\s*-?\d+' },
     @{ Ext = '.css'; Name = 'Layout Jank Violation (max-height transition, use .collapsible 0fr/1fr)'; Pattern = 'transition(-property)?\s*:[^;]*max-height' }
 )
+
+# One line without its comments. Quotes are tracked, so "image/*", '*/*' or "http://x" are never comment markers.
+function Get-CodeText([string]$Text, [bool]$InComment, [bool]$SlashComments) {
+    $code = [System.Text.StringBuilder]::new()
+    $quote = ''
+    for ($k = 0; $k -lt $Text.Length; $k++) {
+        $c = [string]$Text[$k]
+        $next = if ($k + 1 -lt $Text.Length) { [string]$Text[$k + 1] } else { '' }
+        if ($InComment) {
+            if ($c -eq '*' -and $next -eq '/') { $InComment = $false; $k++ }
+            continue
+        }
+        if ($quote) {
+            [void]$code.Append($c)
+            if ($c -eq '\' -and $next) { [void]$code.Append($next); $k++ }
+            elseif ($c -eq $quote) { $quote = '' }
+            continue
+        }
+        if ($c -ceq "'" -or $c -ceq '"' -or $c -ceq '`') { $quote = $c; [void]$code.Append($c); continue }
+        if ($c -eq '/' -and $next -eq '*') { $InComment = $true; $k++; continue }
+        if ($SlashComments -and $c -eq '/' -and $next -eq '/') { break }
+        if ($c -eq '<' -and [string]::CompareOrdinal($Text, $k, '<!--', 0, 4) -eq 0) {
+            $end = $Text.IndexOf('-->', $k + 4)
+            if ($end -lt 0) { break }
+            $k = $end + 2
+            continue
+        }
+        [void]$code.Append($c)
+    }
+    @{ Text = $code.ToString(); InComment = $InComment }
+}
 
 foreach ($file in $webFiles) {
     $lines = @(Get-Content -LiteralPath $file.FullName)
@@ -45,18 +80,9 @@ foreach ($file in $webFiles) {
 
     $inBlockComment = $false
     for ($i = 0; $i -lt $lines.Count; $i++) {
-        $codeLine = $lines[$i]
-        if ($inBlockComment) {
-            $end = $codeLine.IndexOf('*/')
-            if ($end -lt 0) { continue }
-            $codeLine = $codeLine.Substring($end + 2)
-            $inBlockComment = $false
-        }
-        # Drop complete /* */ and <!-- --> comments, then an unterminated /* opener, then // comments (not URLs).
-        $codeLine = $codeLine -replace '/\*.*?\*/', '' -replace '<!--.*?-->', ''
-        $open = $codeLine.IndexOf('/*')
-        if ($open -ge 0) { $codeLine = $codeLine.Substring(0, $open); $inBlockComment = $true }
-        $codeLine = $codeLine -replace '(?<![:"''])//.*$', ''
+        $code = Get-CodeText $lines[$i] $inBlockComment ($file.Extension -eq '.js')
+        $inBlockComment = $code.InComment
+        $codeLine = $code.Text
         if (-not $codeLine.Trim()) { continue }
         $where = "$($file.Name):$($i + 1) -> $($lines[$i].Trim())"
 
@@ -87,11 +113,12 @@ if (Test-Path -LiteralPath $referenceTheme) {
 
 # 2. Scan for accidental secret / API key leaks (cross-platform path filter)
 $codeFiles = Get-ChildItem -Path $repoRoot -Recurse -File -Force -Include *.cs, *.json, *.js, *.mjs, *.html, *.ps1, *.yml, *.yaml, *.config, *.env, .env, .env.* -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch $generated }
+    Where-Object { (& $relative $_) -notmatch $generated }
 
 foreach ($file in $codeFiles) {
     $raw = [System.IO.File]::ReadAllText($file.FullName)
-    if ($raw -match 'AIza[0-9A-Za-z\-_]{35}' -or $raw -match 'sk-(ant-|proj-)?[A-Za-z0-9_-]{24,}' -or $raw -match 'gh[pousr]_[A-Za-z0-9]{36}') {
+    # Anchored so slugs like "risk-mitigation-actions_search" or "task-..." don't read as an sk- key.
+    if ($raw -cmatch '(?<![A-Za-z0-9])AIza[0-9A-Za-z\-_]{35}' -or $raw -cmatch '(?<![A-Za-z0-9])sk-(ant-|proj-)?[A-Za-z0-9_-]{24,}' -or $raw -cmatch '(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{36}') {
         $violations.Add("Security Violation (Potential API Key Leak) in $($file.FullName)")
     }
 }
@@ -101,7 +128,10 @@ $testsPassed = $true
 $slnFile = Get-ChildItem -LiteralPath $repoRoot -File -Filter *.sln* -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($slnFile -and -not $SkipTests) {
     # Warnings already fail the build: generated csproj files set TreatWarningsAsErrors (MTP's dotnet test rejects -warnaserror).
-    & dotnet test --solution $slnFile.FullName | Out-Host
+    # From the app root: its global.json selects Microsoft.Testing.Platform, which `--solution` needs (so `vibe check`
+    # works from any folder).
+    Push-Location -LiteralPath $repoRoot
+    try { & dotnet test --solution $slnFile.FullName | Out-Host } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) {
         $testsPassed = $false
         $violations.Add("Automated Test Suite Failed: dotnet test returned exit code $LASTEXITCODE")

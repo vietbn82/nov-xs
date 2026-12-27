@@ -138,8 +138,15 @@ Two consumers use the same functions:
 
 **Human in the loop (AG-UI interrupts).** When the loop stops on a write tool, the run streams the proposed call (`TOOL_CALL_START/ARGS/END`) and finishes with `RUN_FINISHED { outcome: { type: "interrupt", interrupts: [{ id, reason: "tool_call", toolCallId }] } }`. The client answers with a new run on the same thread: the same messages plus `resume: [{ interruptId, status: "resolved", payload: { approved, toolCall: { callId, name, arguments } } }]`. The adapter turns that into `ToolApprovalRequestContent` + `ToolApprovalResponseContent`, and `UseFunctionInvocation` runs or rejects the call. One answer must cover every open interrupt. Trust model: the client owns the thread, so an edited call is one the user could make anyway through the same `/api` policy. Approval stops the model from acting alone; it is not a boundary against the user.
 
+**What the endpoint accepts.** The thread is client-owned, so all of it is input:
+- Client (frontend) tools are refused (400). With any declared, AGUI.Server 1.0.1 may approve the server's held calls by itself as a "continuation", which would override a Deny. `AiEndpoints.EnforceUserDecisions` also turns any approval that this run's `resume` didn't grant into a denial.
+- Only user, assistant and tool turns reach the model; client `system` and `developer` messages are dropped.
+- Caps: 50 messages, 4,000 characters of text each, 250,000 characters per run including tool calls and results, and a 1 MB request body (413 under Kestrel).
+- A thread the adapter can't convert (unknown role, malformed tool-call arguments) is a 400, not a 500.
+- Every run and every approve/deny decision is logged (run id, thread id, tool name, call id). Prompts and arguments are never logged.
+
 Rules:
-- Validate tool arguments like HTTP input (`Validator.ValidateObject`): a model is an untrusted caller.
+- Validate tool arguments like HTTP input with `RecordValidation.Validate(request)`: a model (or MCP client) is an untrusted caller. `Validator.ValidateObject` reads property attributes only, so on a positional record it accepts anything.
 - Mark data-changing tools `WritesData` so they need approval in chat; add delete tools only with that marker.
 - `/mcp` is on in Development only; elsewhere it needs `Mcp:Enabled=true` **and** `Mcp:ApiKey` (bearer token, constant-time compare).
 - Offline, `DeterministicFallbackChatClient` is a tiny planner ("list …" → `*_list`, "find <q>" → `*_search`, "add <title>" → `*_create`, held for approval), so the tool loop runs for real in tests and CI.
@@ -188,6 +195,14 @@ The chat and embedding pipelines call `.UseOpenTelemetry()`, which emits `gen_ai
 docker run --rm -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire-dashboard:latest
 $env:OTEL_EXPORTER_OTLP_ENDPOINT = 'http://localhost:4317'; ./vibe.ps1 run   # traces at http://localhost:18888
 ```
+
+**Logs** (always on, no exporter needed):
+- One line per HTTP request: method, path, status, duration (`AddHttpLogging`). No query string, headers or bodies; health probes and static files are skipped.
+- Slice events from source-generated `[LoggerMessage]` methods (`created` / `updated` / `deleted` / `write rejected`), by id and version only.
+- The AI audit trail (runs and approve/deny decisions).
+- Problem responses carry `traceId`, and every log line of that request has the same trace id in its scope, so a user's error report finds the server's lines.
+- Format: readable in a terminal. Containers built by `vibe publish` log one JSON object per line with scopes and UTC timestamps (`Logging__Console__FormatterName=json`, set in the `.csproj`).
+- Tests read them through the harness: `new TestApp()` captures every record (`app.Logs`, `FakeLogRecord`).
 
 ---
 

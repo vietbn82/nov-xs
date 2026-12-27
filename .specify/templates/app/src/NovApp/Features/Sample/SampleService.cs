@@ -5,7 +5,8 @@ using NovApp.Infrastructure;
 
 namespace NovApp.Features.Sample;
 
-public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGenerator<string, Embedding<float>> embeddings)
+public sealed partial class SampleService(
+    ISliceStore<SampleItem> store, IEmbeddingGenerator<string, Embedding<float>> embeddings, ILogger<SampleService> logger)
 {
     // Item vectors, cached per (id, version) so only new or edited items are embedded again.
     private readonly ConcurrentDictionary<string, (int Version, float[] Vector)> _vectors = new();
@@ -20,11 +21,13 @@ public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGener
     public Task<SampleItem?> GetAsync(string id, CancellationToken ct = default) =>
         store.GetByIdAsync(id, ct);
 
-    public Task<SampleItem> CreateAsync(SaveSampleRequest request, CancellationToken ct = default)
+    public async Task<SampleItem> CreateAsync(SaveSampleRequest request, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
         var item = new SampleItem(Guid.CreateVersion7().ToString("N"), request.Title.Trim(), request.Notes?.Trim() ?? string.Empty, now, now);
-        return store.UpsertAsync(item.Id, item, ct);
+        var saved = await store.UpsertAsync(item.Id, item, ct);
+        LogCreated(logger, saved.Id);
+        return saved;
     }
 
     /// <summary>Semantic search over the latest items: embed, then rank by SIMD cosine similarity.</summary>
@@ -57,10 +60,14 @@ public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGener
 
         var q = await embeddings.GenerateVectorAsync(query, cancellationToken: ct);
         return [.. items
-            .Select(i => new SampleHit(i, TensorPrimitives.CosineSimilarity(q.Span, vectors[i.Id])))
+            .Select(i => new SampleHit(i, Score(q.Span, vectors[i.Id])))
             .OrderByDescending(h => h.Score)
             .Take(top)];
     }
+
+    // A zero vector (text with no letters or digits, offline) has no direction: cosine would be NaN, which JSON can't carry.
+    private static float Score(ReadOnlySpan<float> query, ReadOnlySpan<float> item) =>
+        TensorPrimitives.CosineSimilarity(query, item) is var score && float.IsFinite(score) ? score : 0f;
 
     /// <param name="expectedVersion">From If-Match; null = last write wins.</param>
     public async Task<(SampleItem? Item, bool Stale)> UpdateAsync(string id, SaveSampleRequest request, int? expectedVersion = null, CancellationToken ct = default)
@@ -69,7 +76,12 @@ public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGener
         try
         {
             if (await store.GetByIdAsync(id, ct) is not { } existing) return (null, false);
-            if (expectedVersion is { } v && v != existing.Version) return (existing, true);
+            if (expectedVersion is { } v && v != existing.Version)
+            {
+                LogStale(logger, id, v, existing.Version);
+                return (existing, true);
+            }
+
             var updated = existing with
             {
                 Title = request.Title.Trim(),
@@ -77,7 +89,9 @@ public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGener
                 UpdatedAtUtc = DateTimeOffset.UtcNow,
                 Version = existing.Version + 1,
             };
-            return (await store.UpsertAsync(id, updated, ct), false);
+            var saved = await store.UpsertAsync(id, updated, ct);
+            LogUpdated(logger, id, saved.Version);
+            return (saved, false);
         }
         finally
         {
@@ -90,12 +104,32 @@ public sealed class SampleService(ISliceStore<SampleItem> store, IEmbeddingGener
         await _writeLock.WaitAsync(ct);
         try
         {
-            if (expectedVersion is { } v && await store.GetByIdAsync(id, ct) is { } existing && existing.Version != v) return (false, true);
-            return (await store.DeleteAsync(id, ct), false);
+            if (expectedVersion is { } v && await store.GetByIdAsync(id, ct) is { } existing && existing.Version != v)
+            {
+                LogStale(logger, id, v, existing.Version);
+                return (false, true);
+            }
+
+            var deleted = await store.DeleteAsync(id, ct);
+            if (deleted) LogDeleted(logger, id);
+            return (deleted, false);
         }
         finally
         {
             _writeLock.Release();
         }
     }
+
+    // Ids and versions only: titles and notes are user content and stay out of the logs.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample item {ItemId} created")]
+    private static partial void LogCreated(ILogger logger, string itemId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample item {ItemId} updated to version {Version}")]
+    private static partial void LogUpdated(ILogger logger, string itemId, int version);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample item {ItemId} deleted")]
+    private static partial void LogDeleted(ILogger logger, string itemId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample item {ItemId} write rejected: expected version {Expected}, current {Current}")]
+    private static partial void LogStale(ILogger logger, string itemId, int expected, int current);
 }

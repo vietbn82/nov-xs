@@ -14,6 +14,11 @@
   <ItemGroup>
     <!-- /home/app is the only path the non-root user owns; mount a volume there to keep the database. -->
     <ContainerEnvironmentVariable Include="DatabasePath" Value="/home/app/app.db" />
+    <!-- Containers: one JSON object per log line (with trace ids) for log collectors; terminals keep the readable format. -->
+    <ContainerEnvironmentVariable Include="Logging__Console__FormatterName" Value="json" />
+    <ContainerEnvironmentVariable Include="Logging__Console__FormatterOptions__IncludeScopes" Value="true" />
+    <ContainerEnvironmentVariable Include="Logging__Console__FormatterOptions__UseUtcTimestamp" Value="true" />
+    <ContainerEnvironmentVariable Include="Logging__Console__FormatterOptions__TimestampFormat" Value="O" />
   </ItemGroup>
 
   <ItemGroup>

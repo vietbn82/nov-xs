@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using AGUI.Abstractions;
 using AGUI.Server;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
 using OpenAI;
@@ -27,6 +28,12 @@ var aiTimeout = TimeSpan.FromSeconds(ai.GetValue("TimeoutSeconds", 60));
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+// One log line per request: method, path, status, duration. No query string, headers or bodies, so no user data.
+builder.Services.AddHttpLogging(o =>
+{
+    o.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+    o.CombineLogs = true;
+});
 builder.Services.AddValidation();
 // AG-UI (Features/Ai): binds RunAgentInput and writes BaseEvent SSE. First in the chain, so the reflection resolver
 // never answers for AG-UI's polymorphic types; it claims nothing else.
@@ -39,9 +46,12 @@ builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
 // went stable); the package is pinned, re-check this call when bumping it.
 // A model without a key would 401 on every call and fail over to the offline client forever: refuse to start instead.
 // Keyless is fine only for a custom endpoint (Ollama, LM Studio, ...), which ignores the placeholder credential.
-if (ai["Model"] is { Length: > 0 } && string.IsNullOrEmpty(ai["ApiKey"]) && string.IsNullOrEmpty(ai["Endpoint"]))
+foreach (var setting in new[] { "Model", "EmbeddingModel" })
 {
-    throw new InvalidOperationException("Ai:Model is set without Ai:ApiKey: set Ai:ApiKey (user-secrets or Ai__ApiKey), or Ai:Endpoint for a keyless local server such as Ollama.");
+    if (ai[setting] is { Length: > 0 } && string.IsNullOrEmpty(ai["ApiKey"]) && string.IsNullOrEmpty(ai["Endpoint"]))
+    {
+        throw new InvalidOperationException($"Ai:{setting} is set without Ai:ApiKey: set Ai:ApiKey (user-secrets or Ai__ApiKey), or Ai:Endpoint for a keyless local server such as Ollama.");
+    }
 }
 var openAi = new Lazy<OpenAIClient>(() => new OpenAIClient(
     new ApiKeyCredential(ai["ApiKey"] is { Length: > 0 } key ? key : "keyless"),
@@ -142,16 +152,21 @@ else
 
 app.Use(async (context, next) =>
 {
-    var headers = context.Response.Headers;
-    headers.XContentTypeOptions = "nosniff";
-    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    // Scalar's UI ships inline scripts, so the dev-only API reference is exempt; the Design Studio gallery injects
-    // theme <style> text. Everything else gets no inline script or style. browser-audit.mjs reads both policies from here.
-    var path = context.Request.Path;
-    if (!path.StartsWithSegments("/scalar"))
+    // Set as the response starts, not now: the exception handler clears headers before writing its 500.
+    context.Response.OnStarting(() =>
     {
-        headers.ContentSecurityPolicy = path.Equals("/theme-gallery.html") ? GalleryCsp : StrictCsp;
-    }
+        var headers = context.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        // Scalar's UI ships inline scripts, so the dev-only API reference is exempt; the Design Studio gallery injects
+        // theme <style> text. Everything else gets no inline script or style. browser-audit.mjs reads both policies from here.
+        var path = context.Request.Path;
+        if (!path.StartsWithSegments("/scalar"))
+        {
+            headers.ContentSecurityPolicy = path.Equals("/theme-gallery.html") ? GalleryCsp : StrictCsp;
+        }
+        return Task.CompletedTask;
+    });
     await next();
 });
 
@@ -173,11 +188,12 @@ if (mcpEnabled && mcpKey is { Length: > 0 })
 
 app.UseDefaultFiles();
 app.UseRouting(); // after UseDefaultFiles so "/" is rewritten to /index.html before endpoint matching
+app.UseHttpLogging(); // after routing, so endpoints can opt out (static files, health probes)
 app.UseAuthorization(); // explicit: with an explicit UseRouting the implicit one would run before endpoint matching
 app.UseRateLimiter();
 app.UseRequestTimeouts();
-app.MapStaticAssets();
-app.MapHealthChecks("/health");
+app.MapStaticAssets().WithHttpLogging(HttpLoggingFields.None); // None = not logged
+app.MapHealthChecks("/health").WithHttpLogging(HttpLoggingFields.None);
 // In-app agent (AG-UI): data-changing tools (e.g. *_create) run only after the user approves them in the assistant.
 app.MapAiEndpoints();
 if (mcpEnabled)

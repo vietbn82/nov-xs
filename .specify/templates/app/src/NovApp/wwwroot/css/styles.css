@@ -228,11 +228,11 @@
   .cmd-item[aria-selected="true"] { background-color: var(--color-bg-elevated); border-color: var(--color-primary); }
 
   /* 3. AI Assistant Native UI Component Primitives */
-  .ai-chat { display: flex; flex-direction: column; height: 100%; min-height: 400px; gap: var(--space-3); }
+  app-ai-assistant, .ai-chat { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--space-3); }
   .ai-chat__bar { padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border); }
   .ai-chat__hint { font-size: var(--font-xs); color: var(--color-text-muted); }
   .ai-chat__form { margin-bottom: 0; }
-  .ai-msgs { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding-inline-end: var(--space-1); }
+  .ai-msgs { flex: 1 1 auto; min-height: 8rem; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding-inline-end: var(--space-1); }
   .ai-bubble {
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
@@ -287,7 +287,9 @@
   .app-dialog__header { margin-bottom: var(--space-4); }
   .app-dialog__title { margin: 0; font-size: var(--font-lg); }
   .app-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: min(100vw, var(--drawer-width)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
-  .app-drawer .app-dialog__panel { height: 100%; overflow-y: auto; }
+  /* Drawer = header + a body that fills the rest, so a child (the AI chat log) can be the scroll container. */
+  .app-drawer .app-dialog__panel { height: 100%; overflow-y: auto; display: flex; flex-direction: column; }
+  .app-drawer .app-dialog__body { flex: 1 1 auto; min-height: 0; }
   .app-toast-stack { position: fixed; inset: auto var(--space-4) var(--space-4) auto; margin: 0; padding: 0; border: none; background: transparent; display: grid; gap: var(--space-2); max-width: min(28rem, calc(100vw - 2 * var(--space-4))); }
   .app-toast { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-sm); background-color: var(--color-bg-elevated); color: var(--color-text-main); border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-float); font-size: var(--font-sm); }
   .app-toast > span { flex: 1 1 auto; overflow-wrap: anywhere; }

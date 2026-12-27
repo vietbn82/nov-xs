@@ -51,7 +51,7 @@ public sealed class DeterministicFallbackChatClient : IChatClient
 
     // "list books" -> *_list; "find banana bread" -> *_search(query: "banana bread"); "add oat milk" ->
     // *_create(title: "oat milk"), which the function-invocation loop holds for approval. The tool whose slice name
-    // appears in the prompt wins, else the first one.
+    // appears in the prompt wins, else the first one; "add oat milk to groceries" drops the "to groceries".
     private static FunctionCallContent? PlanToolCall(string prompt, ChatOptions? options)
     {
         if (options?.Tools is not { Count: > 0 } tools) return null;
@@ -64,7 +64,13 @@ public sealed class DeterministicFallbackChatClient : IChatClient
             .FirstOrDefault();
         var arguments = new Dictionary<string, object?>();
         if (suffix == "_search") arguments["query"] = match.Groups["query"].Value.Trim();
-        if (suffix == "_create") arguments["title"] = match.Groups["title"].Value.Trim();
+        if (suffix == "_create" && tool is not null)
+        {
+            var title = match.Groups["title"].Value.Trim();
+            var target = $" to {tool.Name[..^suffix.Length]}";
+            arguments["title"] = title.EndsWith(target, StringComparison.OrdinalIgnoreCase) && title.Length > target.Length ? title[..^target.Length] : title;
+        }
+
         return tool is null ? null : new FunctionCallContent(Guid.NewGuid().ToString("N"), tool.Name, arguments);
     }
 
@@ -125,6 +131,7 @@ public sealed class DeterministicFallbackChatClient : IChatClient
     private static JsonNode? CreateDefaultNode(JsonElement propSchema, string prompt)
     {
         if (propSchema.ValueKind != JsonValueKind.Object) return JsonValue.Create($"[Fallback] {prompt}");
+        if (propSchema.TryGetProperty("$ref", out _)) return null; // a recursive type (Node.Children): stop here
 
         if (propSchema.TryGetProperty("enum", out var values) &&
             values.ValueKind == JsonValueKind.Array &&
@@ -157,9 +164,22 @@ public sealed class DeterministicFallbackChatClient : IChatClient
                 "time" => JsonValue.Create("00:00:00"),
                 "uuid" => JsonValue.Create(Guid.Empty),
                 "uri" => JsonValue.Create("http://localhost/"),
-                _ => JsonValue.Create($"[Fallback] {prompt}")
+                _ => JsonValue.Create(FallbackString(propSchema, prompt))
             }
         };
+    }
+
+    // Honours "pattern" (TimeSpan and other formatted strings) and "maxLength" (char is a one-character string).
+    private static string FallbackString(JsonElement propSchema, string prompt)
+    {
+        if (propSchema.TryGetProperty("pattern", out var pattern) && pattern.GetString() is { } regex)
+        {
+            string[] candidates = ["00:00:00", "0", "a", "A", "00000000-0000-0000-0000-000000000000", "1970-01-01", "x"];
+            return candidates.FirstOrDefault(c => System.Text.RegularExpressions.Regex.IsMatch(c, regex)) ?? "0";
+        }
+
+        var text = $"[Fallback] {prompt}";
+        return propSchema.TryGetProperty("maxLength", out var max) && max.TryGetInt32(out var n) && n < text.Length ? text[..n] : text;
     }
 }
 

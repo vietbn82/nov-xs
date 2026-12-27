@@ -43,7 +43,7 @@ class AppAiAssistant extends HTMLElement {
         </div>
         <div class="ai-msgs" data-role="messages" role="log" aria-label="Conversation"></div>
         <form class="input-group ai-chat__form">
-          <input class="input-field" type="text" placeholder="Ask AI anything…" aria-label="AI prompt" autocomplete="off" required />
+          <input class="input-field" type="text" placeholder="Ask AI anything…" aria-label="AI prompt" autocomplete="off" required maxlength="4000" />
           <button type="submit" class="btn btn--ai">Send</button>
         </form>
       </div>`;
@@ -90,6 +90,8 @@ class AppAiAssistant extends HTMLElement {
       bubble.textContent = run.text;
       offline = run.offline;
       if (run.interrupts.length) return this.askApproval(bubble, prompt, run.interrupts); // history waits for the outcome
+      // An approved write changed data: slices listening for this reload their lists.
+      if (resume?.some((r) => r.payload.approved)) document.dispatchEvent(new CustomEvent('app:data-changed', { detail: { source: 'ai' } }));
       // Only completed exchanges join the history; the server caps each message at 4000 characters.
       this.#history.push(messages.at(-1), { id: newId(), role: 'assistant', content: bubble.textContent.slice(0, 4000) });
       this.#history = this.#history.slice(-MAX_TURNS);

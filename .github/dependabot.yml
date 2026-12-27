@@ -33,15 +33,6 @@ updates:
       test-tooling:
         patterns: [xunit*, Microsoft.NET.Test.Sdk, AwesomeAssertions]
 
-  - package-ecosystem: dotnet-sdk
-    directory: /.specify/templates/app
-    schedule:
-      interval: weekly
-      day: monday
-    ignore:
-      - dependency-name: "*"
-        update-types: [version-update:semver-major]
-
   - package-ecosystem: github-actions
     directory: /
     schedule:

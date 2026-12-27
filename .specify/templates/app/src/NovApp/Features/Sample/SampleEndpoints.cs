@@ -31,9 +31,9 @@ public static class SampleEndpoints
         .AddSingleton<AITool>(sp => AIFunctionFactory.Create(
             (string title, string? notes = null, CancellationToken ct = default) =>
             {
-                // Tool arguments come from a model: validate exactly like the HTTP endpoint does.
+                // Tool arguments come from a model (or an MCP client): validate exactly like the HTTP endpoint does.
                 var request = new SaveSampleRequest(title, notes);
-                Validator.ValidateObject(request, new ValidationContext(request), validateAllProperties: true);
+                RecordValidation.Validate(request);
                 return sp.GetRequiredService<SampleService>().CreateAsync(request, ct);
             },
             new AIFunctionFactoryOptions

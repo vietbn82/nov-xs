@@ -134,11 +134,38 @@ function ConvertTo-KebabCase([string]$Pascal) {
     return ($Pascal -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant()
 }
 
-# Names that collide with types the generated C# code already uses (Task<>, Results<>, Program, ...).
-$script:ReservedSliceNames = @('Task', 'Results', 'TypedResults', 'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Guid', 'DateTimeOffset', 'CancellationToken', 'Dictionary', 'ArgumentException', 'Xunit', 'AwesomeAssertions', 'Ai')
-function Assert-SliceName([string]$Pascal) {
-    if ($Pascal -in $script:ReservedSliceNames) {
-        throw "Slice name '$Pascal' collides with a type used by the generated C#. Pick a more specific name (e.g. '${Pascal}Board', 'Todo${Pascal}')."
+# A slice named X creates the namespace <App>.Features.X, and an app named X the root namespace X. C# then resolves
+# the simple name X to that namespace inside it, so a type the code there uses by name (Math.Clamp, StatusCodes,
+# List<>, [Required], ...) stops compiling, in every slice at once. Read from the golden app's C# so the list follows
+# the template: slice names are checked against the code under Features/ (the only code inside <App>.Features),
+# app names against all of it. The fixed names are namespaces and folders the code relies on.
+$script:ReservedNames = @{}
+function Get-ReservedNames([string]$Root, [string]$Kind = 'Slice') {
+    if ($script:ReservedNames[$Kind]) { return $script:ReservedNames[$Kind] }
+    $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    'Program', 'Infrastructure', 'Features', 'System', 'Microsoft', 'Tests', 'Xunit', 'AwesomeAssertions', 'Ai', 'AGUI', 'OpenAI', 'OpenTelemetry', 'ModelContextProtocol', 'Scalar' |
+        ForEach-Object { [void]$names.Add($_) }
+    $golden = Get-GoldenRoot $Root
+    $scope = if ($Kind -eq 'Slice') { Join-Path $golden 'src/NovApp/Features' } else { $golden }
+    if (Test-Path -LiteralPath $scope -PathType Container) {
+        # Type positions (not after a '.', which is member access): Static.Member, Generic<, <Arg, Arg>, [Attribute,
+        # new Type(, Type name =, : BaseType. Strings and comments are dropped first.
+        # Zero-width context, so neighbours (Results<NoContent, NotFound, ...>) are all found.
+        $typeUse = '(?<![.\w])[A-Z]\w*(?=\s*\.\s*[A-Z]|\s*<|\??\s+[a-z_]\w*\s*[=;,)])|(?<=[<,]\s*)[A-Z]\w*(?=\s*[>,])|(?<=[\[,]\s*)[A-Z]\w*(?=\s*[(\],])|(?<=\bnew\s+|:\s*)[A-Z]\w*'
+        Get-ChildItem -LiteralPath $scope -Recurse -File -Filter *.cs | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | ForEach-Object {
+            $code = [System.IO.File]::ReadAllText($_.FullName) -replace '"""[\s\S]*?"""', '""' -replace '@"(?:[^"]|"")*"', '""' -replace '"(?:[^"\\\n]|\\.)*"', '""' -replace '/\*[\s\S]*?\*/', '' -replace '(?m)//.*$', ''
+            foreach ($m in [regex]::Matches($code, $typeUse)) {
+                if ($m.Value -cnotmatch 'NovApp|Sample') { [void]$names.Add($m.Value) }
+            }
+        }
+    }
+    $script:ReservedNames[$Kind] = $names
+    return $names
+}
+
+function Assert-SliceName([string]$Pascal, [string]$Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path, [string]$Kind = 'Slice') {
+    if ((Get-ReservedNames $Root $Kind).Contains($Pascal)) {
+        throw "$Kind name '$Pascal' collides with a type or namespace the generated C# uses by name. Pick a more specific name (e.g. '${Pascal}Board', 'Todo${Pascal}')."
     }
 }
 
@@ -168,7 +195,7 @@ function Get-GoldenFiles([string]$GoldenRoot) {
 }
 
 # The files one feature slice owns (copied per `vibe slice`); everything else is the app shell.
-function Test-GoldenSliceFile([string]$Rel) { $Rel -match '(^|/)Features/Sample/|/SampleTests\.cs$|/slice-sample\.js$' }
+function Test-GoldenSliceFile([string]$Rel) { $Rel -match '(^|/)Features/Sample/|/SampleTests\.cs$|/slice-sample\.js$|(^|/)tests/e2e/sample\.e2e\.mjs$' }
 
 # Copies golden files into $To, renaming NovApp / Sample / sample in paths and contents in a single regex pass
 # (so a slice named e.g. 'Resample' is never renamed twice). Existing files are kept. Returns the written paths.
@@ -207,7 +234,10 @@ function Copy-IfChanged([string]$Source, [string]$Destination) {
 }
 
 # Refreshes toolkit-owned files in an app from a newer template. Never touches specs/, .specify/memory/,
-# C# sources, index.html, slice-*.js or the user-owned css (tokens/styles/layout); those are only reported.
+# C# sources, index.html, slice-*.js or the user-owned css. Reported, not copied: Program.cs, Infrastructure/,
+# Features/Ai/, the .csproj files, css/styles.css and app-ai-assistant.js when they differ, and template files of
+# those groups the app doesn't have yet. tokens.css and layout.css are the app's chosen theme and layout: the updated
+# catalogs land in themes/ and layouts/, and `vibe theme apply` / `vibe layout apply` re-apply one.
 function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     if (-not (Test-Path -LiteralPath (Join-Path $TemplateRoot '.specify/templates') -PathType Container)) { throw "Not a Nov-XS template: $TemplateRoot" }
     if ((Resolve-Path -LiteralPath $AppRoot).Path -eq (Resolve-Path -LiteralPath $TemplateRoot).Path) { throw 'Run upgrade inside an app, not in the template itself.' }
@@ -217,7 +247,8 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     foreach ($dir in '.agents', '.specify/scripts', '.specify/templates', '.specify/themes', '.specify/layouts', 'docs') {
         $srcDir = Join-Path $TemplateRoot $dir
         if (-not (Test-Path -LiteralPath $srcDir)) { continue }
-        Get-ChildItem -LiteralPath $srcDir -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|Data|TestResults)[\\/]' } | ForEach-Object {
+        # Relative to the template, so a template that itself lives under e.g. D:\Data\ still copies everything.
+        Get-ChildItem -LiteralPath $srcDir -Recurse -File | Where-Object { [System.IO.Path]::GetRelativePath($srcDir, $_.FullName) -notmatch '(^|[\\/])(bin|obj|Data|TestResults)[\\/]' } | ForEach-Object {
             & $add $_.FullName (Join-Path (Join-Path $AppRoot $dir) ([System.IO.Path]::GetRelativePath($srcDir, $_.FullName)))
         }
     }
@@ -257,6 +288,8 @@ function Invoke-TemplateUpgrade([string]$AppRoot, [string]$TemplateRoot) {
     $text = { param($path, $app) $t = [System.IO.File]::ReadAllText($path).Replace("`r`n", "`n") -replace $wiring, '' -replace '\n{3,}', "`n`n"; if ($app) { $t.Replace('NovApp', $app) } else { $t } }
     $diverged = @($reportOnly | Where-Object { (Test-Path -LiteralPath $_.Dst) -and ((& $text $_.Src $_.App) -cne (& $text $_.Dst)) } |
         ForEach-Object { "$([System.IO.Path]::GetRelativePath($AppRoot, $_.Dst))  (template: $($_.Src))" })
+    $missing = @($reportOnly | Where-Object { -not (Test-Path -LiteralPath $_.Dst) } |
+        ForEach-Object { "$([System.IO.Path]::GetRelativePath($AppRoot, $_.Dst))  (template: $($_.Src))" })
     Write-TemplateStamp $AppRoot $TemplateRoot
-    [pscustomobject]@{ Updated = $updated; Diverged = $diverged }
+    [pscustomobject]@{ Updated = $updated; Diverged = $diverged; Missing = $missing }
 }

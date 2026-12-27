@@ -37,7 +37,8 @@ If you prefer running commands yourself, use [`vibe.ps1`](vibe.ps1):
 | **Preview / apply themes and layouts** | `./vibe.ps1 theme preview` · `./vibe.ps1 theme apply solar-clean` · `./vibe.ps1 layout apply sidebar-deck` |
 | **Add a new feature slice** | `./vibe.ps1 slice Bookmarks` |
 | **Run the web app** | `./vibe.ps1 run` |
-| **Run tests + UI health check** | `./vibe.ps1 check` |
+| **Run tests + UI health check** | `./vibe.ps1 check` (also runs the app's `tests/e2e` browser tests against the real app) |
+| **Self-test the toolkit (maintainers)** | `./vibe.ps1 selftest` (the CI steps locally) |
 
 ---
 

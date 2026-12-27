@@ -1,6 +1,7 @@
 # 1. golden: build + test the golden app (.specify/templates/app) directly; fails fast on C# breakage.
 # 2. scaffold-and-check: scaffold a fresh app from this template, add a slice, and run the full DoD gate
-#    (dotnet tests + static UI audit + headless browser suite) on Linux and Windows.
+#    (dotnet tests + static UI audit + headless browser suite + the app's e2e tests) on Linux and Windows.
+# Locally: ./vibe.ps1 selftest runs the same steps.
 name: ci
 
 on:
@@ -75,7 +76,7 @@ jobs:
 
       - name: Upgrade path is a no-op on a fresh app
         working-directory: ../CiApp
-        run: ./vibe.ps1 upgrade "$env:GITHUB_WORKSPACE"
+        run: ./vibe.ps1 upgrade "$env:GITHUB_WORKSPACE" -Strict
 
       - name: Collect UI audit artifacts
         if: failure()
